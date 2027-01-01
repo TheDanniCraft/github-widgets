@@ -1,19 +1,20 @@
-# The page is the same on every platform, so build it only once.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS page
+# The page and the dependencies are the same on every platform, so prepare them only once.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json vite.config.mjs ./
 RUN npm ci
 COPY src ./src
-RUN npm run build
+RUN npm run build && rm -rf src/page && npm ci --omit=dev
 
-FROM node:24-alpine AS runtime
+# Alpine's own Node.js is much smaller than the official image and comes without npm.
+FROM alpine:3.25 AS runtime
+RUN apk add --no-cache nodejs && addgroup -g 1000 node && adduser -D -u 1000 -G node node
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
-COPY src ./src
-COPY --from=page /app/dist ./dist
-COPY LICENSE THIRD-PARTY-NOTICES.txt ./
-RUN mkdir -p /app/data && chown node:node /app/data
+COPY package.json LICENSE THIRD-PARTY-NOTICES.txt ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/src ./src
+COPY --from=build /app/dist ./dist
+RUN mkdir data && chown node:node data
 USER node
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 EXPOSE 3000
@@ -23,9 +24,10 @@ CMD ["node", "src/server.mjs"]
 FROM runtime AS test
 USER root
 COPY test ./test
+COPY src/page ./src/page
 RUN chown node:node /app
 USER node
 HEALTHCHECK NONE
-CMD ["npm", "test"]
+CMD ["node", "--test"]
 
 FROM runtime AS production
