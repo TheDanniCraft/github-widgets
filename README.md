@@ -6,7 +6,7 @@
 
 <a href="https://widgetbee.dev"><img src="docs/banner.png" alt="Widgetbee: Widgets for your README" width="100%"></a>
 
-[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=241a02&color=ffc21a)](https://widgetbee.dev)
+[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=241a02&color=ffc21a)](https://status.widgetbee.dev)
 [![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/releases)
 [![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](LICENSE)
@@ -110,15 +110,15 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 
 **Coolify:** create an application from the `production` branch of this repository with the Docker Compose build pack. The branch always holds the latest release. Then set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
 
-| Variable                     | Default                             | Description                                                                                             |
-| ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `APP_PORT`                   | `3000`                              | Host port used by Docker Compose                                                                        |
-| `REDIS_URL`                  | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                |
-| `DB_PATH`                    | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                           |
-| `HOST`                       | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                           |
-| `PORT`                       | `3000`                              | Listen port                                                                                             |
-| `NEW_COUNTERS_PER_MINUTE`    | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting. |
-| `IMPRINT_URL`, `PRIVACY_URL` | not set                             | Optional legal links in the page footer                                                                 |
+| Variable                                   | Default                             | Description                                                                                             |
+| ------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`                                 | `3000`                              | Host port used by Docker Compose                                                                        |
+| `REDIS_URL`                                | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                |
+| `DB_PATH`                                  | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                           |
+| `HOST`                                     | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                           |
+| `PORT`                                     | `3000`                              | Listen port                                                                                             |
+| `NEW_COUNTERS_PER_MINUTE`                  | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting. |
+| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL` | not set                             | Optional links in the page footer                                                                       |
 
 Good to know:
 

@@ -170,18 +170,19 @@ test('the built page is served with caching for hashed files only', async () => 
   rmSync(page, { recursive: true });
 });
 
-test('legal links are only published when configured with valid URLs', async () => {
-  for (const [legal, expected] of [
+test('footer links are only published when configured with valid URLs', async () => {
+  for (const [links, expected] of [
     [{}, {}],
     [{ imprint: 'javascript:alert(1)' }, {}],
     [{ imprint: 'https://example.com/imprint' }, { imprint: 'https://example.com/imprint' }],
+    [{ status: 'https://status.example.com' }, { status: 'https://status.example.com' }],
   ]) {
-    const app = createApp(sqliteStore(':memory:'), { legal });
+    const app = createApp(sqliteStore(':memory:'), { links });
     app.listen(0, '127.0.0.1');
     await once(app, 'listening');
     try {
       const site = await (await fetch(`http://127.0.0.1:${app.address().port}/api/site`)).json();
-      assert.deepEqual(site, { legal: expected });
+      assert.deepEqual(site, { links: expected });
     } finally {
       await new Promise((resolve) => app.close(resolve));
     }

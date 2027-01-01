@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: 🟢 Check the status
+    url: https://status.widgetbee.dev
+    about: See if widgetbee.dev has a known problem right now.
   - name: 💬 Ask a question
     url: https://github.com/TheDanniCraft/widgetbee/discussions
     about: Help with embedding, themes or self-hosting.
