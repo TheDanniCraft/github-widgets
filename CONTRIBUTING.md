@@ -79,7 +79,7 @@ AI tools are welcome as help, not as a replacement for understanding.
 
 **Not fine:** unreviewed or generic output, invented test results, mass submissions, or code whose license you did not check.
 
-You are responsible for everything you submit. Pull requests that an AI tool opened without human review are closed automatically, and repeated ones lead to a block.
+You are responsible for everything you submit. Pull requests that an AI tool opened without human review may be closed, and repeated ones lead to a block.
 
 ## Add a widget
 
