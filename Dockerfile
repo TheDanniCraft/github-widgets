@@ -1,8 +1,16 @@
+FROM node:24-alpine AS page
+WORKDIR /app
+COPY package.json package-lock.json vite.config.mjs ./
+RUN npm ci
+COPY src ./src
+RUN npm run build
+
 FROM node:24-alpine AS runtime
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY src ./src
+COPY --from=page /app/dist ./dist
 COPY LICENSE THIRD-PARTY-NOTICES.txt ./
 RUN mkdir -p /app/data && chown node:node /app/data
 USER node

@@ -22,3 +22,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------
+
+The page uses the fonts Gabarito (Copyright 2023 The Gabarito Project Authors, https://github.com/naipefoundry/gabarito) and Figtree (Copyright 2022 The Figtree Project Authors, https://github.com/erikdkennedy/figtree), both under the SIL Open Font License 1.1: https://openfontlicense.org
+
+The licenses of all JavaScript and CSS packages in the page are listed in /licenses.txt of every running instance.

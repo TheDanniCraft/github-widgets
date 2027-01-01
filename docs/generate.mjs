@@ -1,5 +1,5 @@
 // Regenerates the README images with sample data: node docs/generate.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { renderWidget } from '../src/widgets/profile-views.mjs';
 import { weekDays } from '../src/days.mjs';
 import { themes } from '../src/themes.mjs';
@@ -7,13 +7,7 @@ import { themes } from '../src/themes.mjs';
 const end = '2026-11-24';
 const history = weekDays(end).map((day, index) => ({ day, count: [12, 19, 8, 27, 34, 22, 41][index] }));
 const save = (name, svg) => writeFileSync(new URL(name, import.meta.url), svg);
-const sans = 'Inter,-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif';
 const mono = 'ui-monospace,SFMono-Regular,Consolas,monospace';
-
-const logo = readFileSync(new URL('../src/public/logo.svg', import.meta.url), 'utf8').replace(
-  '<svg ',
-  '<svg x="70" y="56" width="44" height="42" ',
-);
 
 // Nested copy of a widget: placed, scaled and without duplicate IDs.
 const nested = (theme, x, y, scale, username = 'your-name') =>
@@ -25,18 +19,8 @@ const nested = (theme, x, y, scale, username = 'your-name') =>
     );
 
 save(
-  'banner.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="Widgetbee: Your profile. Your finishing touch.">
-<rect width="1280" height="420" rx="24" fill="#11100b"/>
-${logo}
-<g font-family="${sans}"><text x="126" y="87" font-size="22" font-weight="650" fill="#f6f1e4">widgetbee<tspan fill="#ffc21a">.</tspan></text>
-<g font-size="68" font-weight="600" letter-spacing="-2.5"><text x="68" y="206" fill="#f6f1e4">Your profile.</text><text x="68" y="282" fill="#ffc21a">Your finishing touch.</text></g>
-<text x="72" y="342" font-size="20" fill="#aaa28c">Little SVG widgets that make your README yours.</text></g>
-<rect x="796" y="48" width="436" height="324" rx="20" fill="#191710" stroke="#353022"/>
-<g>${nested('classic', 814, 75, 1.9)
-    .replace(/#62ad65/g, '#ffc21a')
-    .replace(/fill="#808080"/, 'fill="#aaa28c"')}</g>
-</svg>`,
+  'banner-widget.svg',
+  renderWidget(1284, 41, { theme: 'catppuccin-latte', username: 'octocat' }, history, end),
 );
 
 const luminance = (hex) => {

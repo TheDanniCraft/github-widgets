@@ -3,7 +3,8 @@
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It is the source of truth for the workflow, commit messages and widget structure.
 
 - Requires Node.js 24. Run `npm run lint` and `npm test` before you report a change as done. Never claim a check passed if you did not run it.
-- The server has no framework and one runtime dependency. Do not add dependencies without an agreed issue.
+- The server has no framework and one runtime dependency. The page in `src/page/` is built with React and the free HeroUI components, which are build dependencies. Never use HeroUI Pro. Do not add dependencies without an agreed issue.
+- Run `npm run build` after changing the page.
 - A widget is one file in `src/widgets/` plus one entry in `src/widgets/index.mjs`. Do not add widget-specific code to the server or the page.
 - Query parameters are untrusted. Validate them in `options` and escape every external string in the SVG.
 - Do not store IP addresses, cookies or anything else that identifies visitors.

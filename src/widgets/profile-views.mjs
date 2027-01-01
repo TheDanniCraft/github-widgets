@@ -6,23 +6,24 @@ export default {
   path: 'stats',
   name: 'Profile views',
   category: 'Profile',
-  description: 'A quiet, seven-day view of the visits to your profile. Small enough to fit right in.',
-  caption: 'A little hello, counted.',
-  icon: '<svg viewBox="0 0 48 32" fill="none"><path d="M3 16S11 3 24 3s21 13 21 13-8 13-21 13S3 16 3 16Z"/><circle cx="24" cy="16" r="7"/></svg>',
-  keywords: 'views counter visits stats',
-  intro: 'A small chart. Your colors. A little window into who’s stopping by.',
-  note: 'Counts begin when the embedded image is requested. GitHub caches images, so these totals are an estimate of visits, not unique visitors. Previews never increase the count.',
+  description: 'Shows how often your profile was opened over the last seven days, plus the all-time total.',
+  note: 'Your count starts when the widget is in your README. It counts how often the image is loaded, so it is an estimate and not the number of different people.',
   width: 210,
   height: 144,
   settings: [
     {
       name: 'theme',
       label: 'Theme',
-      help: 'Shared palettes for a profile that feels consistent.',
       choices: 'themes',
     },
   ],
   options: themeOptions,
+  // Example numbers for the page, so that nobody starts with an empty chart.
+  sample: ({ day }) => ({
+    total: 1284,
+    today: 41,
+    history: weekDays(day).map((date, index) => ({ day: date, count: [12, 19, 8, 27, 34, 22, 41][index] })),
+  }),
   // views(key) counts one view on embeds and only reads on previews.
   load: ({ name, views }) => views(name.toLowerCase()),
   render: ({ total, today, history }, { name, day, ...options }) =>

@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { Button } from '@heroui/react';
+import { Choice } from './choice.jsx';
+import { previewUrl } from './embed.mjs';
+
+// Looks like the README on a GitHub profile, so the widget is judged where it will live.
+export function ReadmePreview({ widget, username, options, mode, onModeChange }) {
+  const [failed, setFailed] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const src = previewUrl(widget, username, options);
+
+  return (
+    <div className="readme" data-mode={mode}>
+      <div className="readme-bar">
+        <p>
+          {username} <span>/</span> README<span>.md</span>
+        </p>
+        <Choice
+          label="README background"
+          size="sm"
+          options={[
+            ['light', 'Light'],
+            ['dark', 'Dark'],
+          ]}
+          value={mode}
+          onChange={onModeChange}
+        />
+      </div>
+      <p className="readme-title">Hi there 👋</p>
+      <p>I’m {username}. Nice to see you here!</p>
+      <div className="readme-widget" style={{ minHeight: widget.height }}>
+        {failed === src ? (
+          <div role="alert">
+            <p>The preview did not load.</p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() => {
+                setFailed(null);
+                setAttempt(attempt + 1);
+              }}
+            >
+              Load again
+            </Button>
+          </div>
+        ) : (
+          <img
+            key={attempt}
+            src={src}
+            width={widget.width}
+            height={widget.height}
+            alt={`${widget.name} of ${username}${widget.hasSample ? ' with example numbers' : ''}`}
+            onError={() => setFailed(src)}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
