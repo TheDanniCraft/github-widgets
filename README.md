@@ -3,10 +3,11 @@
 <a href="https://widgets.thedannicraft.de"><img src="docs/banner.svg" alt="GitHub Widgets: Your profile. Your finishing touch." width="100%"></a>
 
 [![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgets.thedannicraft.de%2Fhealthz&label=live%20instance&style=flat-square&labelColor=121814&color=b5ec79)](https://widgets.thedannicraft.de)
+[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/github-widgets/ci.yml?branch=master&label=CI&style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/github-widgets/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/github/license/TheDanniCraft/github-widgets?style=flat-square&labelColor=121814&color=b5ec79)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/TheDanniCraft/github-widgets?style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/github-widgets/stargazers)
 
-**[Create your widget](https://widgets.thedannicraft.de)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting)
+**[Create your widget](https://widgets.thedannicraft.de)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
 
 </div>
 
@@ -38,8 +39,14 @@ Or write it yourself and replace `YOUR-USERNAME`:
 
 ```html
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=dracula">
-  <img src="https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=catppuccin-latte" alt="Profile views">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=dracula"
+  />
+  <img
+    src="https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=catppuccin-latte"
+    alt="Profile views"
+  />
 </picture>
 ```
 
@@ -61,10 +68,10 @@ These are eight of more than 70 themes. Browse the rest on the [configuration pa
 
 ## Options
 
-| Parameter | Description |
-| --- | --- |
-| `theme` | Theme ID, for example `dracula`, `nord` or `tokyonight`. Default: `classic`. |
-| `accent` | Custom bar color as six hex digits without `#`, for example `accent=ff79c6`. |
+| Parameter | Description                                                                  |
+| --------- | ---------------------------------------------------------------------------- |
+| `theme`   | Theme ID, for example `dracula`, `nord` or `tokyonight`. Default: `classic`. |
+| `accent`  | Custom bar color as six hex digits without `#`, for example `accent=ff79c6`. |
 
 ## What the numbers mean
 
@@ -96,15 +103,15 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 
 **Coolify:** create an application from this repository with the Docker Compose build pack, set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `APP_PORT` | `3000` | Host port used by Docker Compose |
-| `REDIS_URL` | not set | Use Redis for storage. Docker Compose sets this for you. |
-| `DB_PATH` | `data/counters.sqlite` | SQLite file, used when `REDIS_URL` is not set |
-| `HOST` | `127.0.0.1` | Listen address. The container uses `0.0.0.0`. |
-| `PORT` | `3000` | Listen port |
-| `NEW_COUNTERS_PER_MINUTE` | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting. |
-| `IMPRINT_URL`, `PRIVACY_URL` | not set | Optional legal links in the page footer |
+| Variable                     | Default                             | Description                                                                                             |
+| ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`                   | `3000`                              | Host port used by Docker Compose                                                                        |
+| `REDIS_URL`                  | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                |
+| `DB_PATH`                    | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                           |
+| `HOST`                       | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                           |
+| `PORT`                       | `3000`                              | Listen port                                                                                             |
+| `NEW_COUNTERS_PER_MINUTE`    | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting. |
+| `IMPRINT_URL`, `PRIVACY_URL` | not set                             | Optional legal links in the page footer                                                                 |
 
 Good to know:
 
@@ -116,40 +123,37 @@ Good to know:
 
 ## Endpoints
 
-| Endpoint | Counts a view | Returns |
-| --- | --- | --- |
-| `GET /stats/:name` | yes | The widget as SVG |
-| `GET /preview/profile-views.svg?username=:name` | no | The widget as SVG |
-| `GET /api/counters/:name` | no | Total, today and the last seven days as JSON |
-| `GET /api/widgets` | no | All widgets with their settings as JSON |
-| `GET /api/themes` | no | All themes as JSON |
-| `GET /healthz` | no | Health status, including the database connection |
+| Endpoint                                        | Counts a view | Returns                                          |
+| ----------------------------------------------- | ------------- | ------------------------------------------------ |
+| `GET /stats/:name`                              | yes           | The widget as SVG                                |
+| `GET /preview/profile-views.svg?username=:name` | no            | The widget as SVG                                |
+| `GET /api/counters/:name`                       | no            | Total, today and the last seven days as JSON     |
+| `GET /api/widgets`                              | no            | All widgets with their settings as JSON          |
+| `GET /api/themes`                               | no            | All themes as JSON                               |
+| `GET /healthz`                                  | no            | Health status, including the database connection |
 
 Names are case-insensitive, 1 to 64 characters, and may contain letters, numbers, `_` and `-`. They must start with a letter or number.
 
-## Development
+## Contributing
+
+Ideas, widgets, themes and fixes are welcome. A new widget takes one file:
 
 ```sh
-npm test
+npm ci
+npm run dev
 ```
 
-The Redis test is skipped unless `TEST_REDIS_URL` is set. To run everything against a throwaway Redis:
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, the pull request rules and how to build a widget. Questions go to the [discussions](https://github.com/TheDanniCraft/github-widgets/discussions), security problems to [SECURITY.md](SECURITY.md).
 
-```sh
-docker compose -f compose.test.yaml -p github-widgets-test up --build --abort-on-container-exit --exit-code-from tests
-docker compose -f compose.test.yaml -p github-widgets-test down
-```
-
-| File | Purpose |
-| --- | --- |
-| `server.mjs` | HTTP server and routes |
-| `widgets/` | One file per widget, plus the list of all widgets |
-| `stores.mjs` | SQLite and Redis storage |
-| `themes.mjs`, `community-themes.mjs` | Theme palettes |
-| `public/` | Gallery and configuration page |
-| `docs/generate.mjs` | Regenerates the README images |
-
-Want to add a widget? It takes one file. See [CONTRIBUTING.md](CONTRIBUTING.md).
+| Path                | Purpose                                           |
+| ------------------- | ------------------------------------------------- |
+| `src/server.mjs`    | HTTP server and routes                            |
+| `src/widgets/`      | One file per widget, plus the list of all widgets |
+| `src/stores.mjs`    | SQLite and Redis storage                          |
+| `src/themes.mjs`    | Theme palettes                                    |
+| `src/public/`       | Gallery and configuration page                    |
+| `test/`             | Tests                                             |
+| `docs/generate.mjs` | Regenerates the README images                     |
 
 ## Credits
 

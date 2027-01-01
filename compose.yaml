@@ -10,7 +10,7 @@ services:
       IMPRINT_URL: ${IMPRINT_URL:-}
       PRIVACY_URL: ${PRIVACY_URL:-}
     ports:
-      - "127.0.0.1:${APP_PORT:-3000}:3000"
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
     depends_on:
       redis:
         condition: service_healthy
@@ -19,11 +19,12 @@ services:
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+    command:
+      ['redis-server', '--appendonly', 'yes', '--appendfsync', 'everysec', '--maxmemory-policy', 'noeviction']
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 10s
       timeout: 3s
       retries: 5

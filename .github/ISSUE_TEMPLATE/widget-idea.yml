@@ -1,0 +1,33 @@
+name: ✨ Widget idea
+description: Suggest a new widget
+title: '[Widget]: '
+labels: [widget]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should the widget show?
+      description: A sketch or an example image helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Where does the data come from?
+      description: For example a public API. Mention it if the data needs a token or an account.
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Which settings should it have?
+      description: Besides the theme.
+  - type: dropdown
+    id: build
+    attributes:
+      label: Do you want to build it?
+      options:
+        - Yes, I would like to open a pull request
+        - No, I only want to share the idea
+    validations:
+      required: true
