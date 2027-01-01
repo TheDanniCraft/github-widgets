@@ -23,7 +23,9 @@ const layout = {
 const count = {
   name: 'count',
   label: 'Posts',
-  choices: ['3', '1', '2', '4', '5'].map((value) => ({ value, label: value })),
+  standard: '3',
+  uselessIf: { layout: 'featured' },
+  choices: ['1', '2', '3', '4', '5'].map((value) => ({ value, label: value })),
 };
 const heading = visibility('heading', 'Name of the blog');
 const dates = visibility('dates', 'Dates');
@@ -31,9 +33,15 @@ const dates = visibility('dates', 'Dates');
 // Found automatically. The page offers what inspect finds in the feed.
 const fields = [
   ['title', 'Title'],
-  ['image', 'Picture'],
-  ['date', 'Date'],
-].map(([name, label]) => ({ name, label, type: 'found', section: 'Choose the fields yourself' }));
+  ['image', 'Picture', { layout: 'list' }],
+  ['date', 'Date', { dates: 'hide' }],
+].map(([name, label, uselessIf]) => ({
+  name,
+  label,
+  type: 'found',
+  section: 'Choose the fields yourself',
+  uselessIf,
+}));
 
 const top = ({ heading }) => (heading ? 30 : 0);
 const sizes = {

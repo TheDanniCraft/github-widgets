@@ -112,7 +112,9 @@ export default {
   height: 40,
 
   // Optional. Each setting becomes a select field and a query parameter.
-  // The first choice is the default and stays out of the URL, so never change it after a release.
+  // The default stays out of the URL, so never change it after a release. It is the first choice, or the one
+  // in standard: 'nice'. Sort choices the way people expect, for example small, medium, large.
+  // A setting or choice with uselessIf: { layout: 'compact' } disappears where it would change nothing.
   // Themes, colors, the card and CSS are there for every widget, do not add them here.
   settings: [
     {
@@ -125,6 +127,7 @@ export default {
     },
   ],
 
+  // keepsOne: true on switches keeps the last one of them on.
   // Other types: 'text' with a placeholder and a maxLength, and visibility() from src/svg.mjs for a switch.
   // isRequired: true asks for a text before people copy the code, isLink: true links the widget to it.
   // section: 'A title' puts rarely needed settings behind a button with that title.
@@ -166,7 +169,7 @@ export default {
 
 ## Add a theme
 
-Add the palette to `originalThemes` in `src/themes.mjs`, or to `src/community-themes.mjs` if it is adapted from GitHub Readme Stats. Check the text on a light and on a dark background and say in the pull request which one it is made for.
+Add the palette to `originalThemes` in `src/themes.mjs`, or to `src/community-themes.mjs` if it is adapted from GitHub Readme Stats. Add its original `background` too. The page puts it into the code where the theme is hard to read without it.
 
 ## Releases
 

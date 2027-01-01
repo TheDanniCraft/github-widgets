@@ -55,18 +55,26 @@ const layout = {
 const count = {
   name: 'count',
   label: 'Languages',
-  choices: ['6', '5', '4', '3', '2', '1'].map((value) => ({ value, label: value })),
+  standard: '6',
+  // The compact layout has room for three.
+  choices: ['1', '2', '3', '4', '5', '6'].map((value) => ({
+    value,
+    label: value,
+    ...(value > 3 && { uselessIf: { layout: 'compact' } }),
+  })),
 };
 const colors = {
   name: 'colors',
   label: 'Language colors',
+  // Own colors replace both.
+  uselessIf: { palette: '.+' },
   choices: [
     { value: 'theme', label: 'From the theme' },
     { value: 'github', label: 'Like on GitHub' },
   ],
 };
 const legend = visibility('legend', 'Legend');
-const percentages = visibility('percent', 'Percentages');
+const percentages = visibility('percent', 'Percentages', { uselessIf: { legend: 'hide' } });
 const hide = {
   name: 'hide',
   label: 'Languages to hide',

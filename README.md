@@ -114,7 +114,7 @@ The pictures show example numbers.
 
 ![Twelve themes, six for light mode and six for dark mode](docs/themes.svg)
 
-Every theme works with every widget. Backgrounds are transparent unless you set one, so pick a theme whose text is readable on your README.
+Every theme works with every widget. Backgrounds are transparent unless you set one. Where a theme is hard to read on a light or dark README, [widgetbee.dev](https://widgetbee.dev) adds its own background to the code.
 
 <details>
 <summary><b>All themes</b></summary>
@@ -240,7 +240,7 @@ Classes: `.heading`, `.post`, `.picture`, `.title`, `.date`, `.dot`
 | Parameter                | Values                                                                                               |
 | ------------------------ | ---------------------------------------------------------------------------------------------------- |
 | `lines`                  | Up to six lines with 60 letters each, separated by `;` and URL-encoded                               |
-| `size`, `align`, `speed` | `medium` (default), `small`, `large`; `left` (default), `center`; `normal` (default), `slow`, `fast` |
+| `size`, `align`, `speed` | `small`, `medium` (default), `large`; `left` (default), `center`; `slow`, `normal` (default), `fast` |
 | `color`                  | `text` (default) or `accent`                                                                         |
 | `cursor`, `repeat`       | `hide` removes the cursor, or stops after the last line                                              |
 
@@ -396,6 +396,7 @@ npm run dev
 | `src/stores.mjs`    | SQLite and Redis storage                          |
 | `src/themes.mjs`    | Theme palettes                                    |
 | `src/style.mjs`     | Colors, card and CSS that every widget shares     |
+| `src/settings.mjs`  | Rules for the settings on the page                |
 | `src/usage.mjs`     | Optional statistics with Umami                    |
 | `src/page/`         | The page, built with React and HeroUI             |
 | `test/`             | Tests                                             |

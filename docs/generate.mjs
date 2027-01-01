@@ -1,6 +1,6 @@
 // Regenerates the theme pictures of the README: node docs/generate.mjs
 import { writeFileSync } from 'node:fs';
-import { isReadable, modes } from '../src/page/embed.mjs';
+import { isReadable, modes, neededBackground } from '../src/page/embed.mjs';
 import { escapeText } from '../src/svg.mjs';
 import { themes } from '../src/themes.mjs';
 
@@ -10,8 +10,9 @@ const columns = 6;
 const tile = { width: 148, height: 88 };
 
 // One theme, drawn like in the theme picker of the page.
-const swatch = ({ id, accent, text, gradient }, mode, x, y) => {
-  const fill = gradient ? `url(#${id})` : modes[mode];
+const swatch = (theme, mode, x, y) => {
+  const { id, accent, text, gradient } = theme;
+  const fill = gradient ? `url(#${id})` : neededBackground(theme, mode) || modes[mode];
   const chart = bars
     .map((value, index) => {
       const height = value * 0.34;

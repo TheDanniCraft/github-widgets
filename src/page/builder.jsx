@@ -12,7 +12,8 @@ import {
   Switch,
   TextField,
 } from '@heroui/react';
-import { chosenValues, embedCode, isReadableOn, modes, noStyle, styleQuery, subjects } from './embed.mjs';
+import { embedCode, isReadable, neededBackground, noStyle, styleQuery, subjects } from './embed.mjs';
+import { chosenValues, isLastPart, shownValue, usefulSettings } from '../settings.mjs';
 import { Connect } from './connect.jsx';
 import { ReadmePreview } from './readme-preview.jsx';
 import { PageLink } from './route.jsx';
@@ -129,10 +130,14 @@ function useInspection(widget, settings, values) {
   return found.address === address ? found : { message: 'Looking …' };
 }
 
-function SwitchSetting({ setting, value, onChange }) {
+function SwitchSetting({ setting, value, onChange, isDisabled }) {
   const [on, off] = setting.choices;
   return (
-    <Switch isSelected={value === on.value} onChange={(isOn) => onChange((isOn ? on : off).value)}>
+    <Switch
+      isDisabled={isDisabled}
+      isSelected={value === on.value}
+      onChange={(isOn) => onChange((isOn ? on : off).value)}
+    >
       <Switch.Content>
         <Switch.Control>
           <Switch.Thumb />
@@ -148,10 +153,10 @@ const fields = { text: TextSetting, switch: SwitchSetting, found: FoundSetting }
 // The page of one widget: settings, preview and code.
 export function Builder({ widget, themes, name: typed, setName, login, canChoose, onExplain }) {
   const [mode, setMode] = useState('light');
-  const [followsMode, setFollowsMode] = useState(true);
   const [picked, setPicked] = useState({ light: 'catppuccin-latte', dark: 'catppuccin-mocha' });
   const [values, setValues] = useState({});
   const [own, setOwn] = useState(noStyle);
+  const [wantsLive, setWantsLive] = useState(false);
   const [asked, setAsked] = useState(false);
   const [copied, setCopied] = useState('');
   const input = useRef(null);
@@ -166,31 +171,44 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
   const inspection = useInspection(widget, settings, chosen);
   const required = settings.find(({ name, isRequired }) => isRequired && !chosen[name]);
   const valid = isNamed && !required;
-  const shownName = useDelayed(subject && !isNamed ? subject.placeholder : name);
-  const slot = followsMode ? mode : 'light';
+  const canBeLive = Boolean(subject && widget.hasSample);
+  // Only real data needs a name. Without one, the example stays.
+  const isLive = wantsLive && isNamed;
+  const shownName = useDelayed(subject && !isNamed ? subject.placeholder : name, isLive ? 800 : 250);
   const shownOwn = useDelayed(own);
   const shownValues = useDelayed(values);
-  const withTheme = (id, style = own, query = chosen) => ({ ...query, theme: id, ...styleQuery(style) });
-  const theme = themes[picked[slot]];
-  const readable = isReadableOn(own.text || theme.text, own.background || theme.gradient?.[1] || modes[mode]);
+  const theme = themes[picked[mode]];
+  const needed = neededBackground(theme, mode, own);
+  const withBackground = (mode, style) => ({
+    ...style,
+    background: style.background || neededBackground(themes[picked[mode]], mode, style),
+  });
+  const withTheme = (mode, style = own, query = chosen) => ({
+    ...query,
+    theme: picked[mode],
+    ...styleQuery(withBackground(mode, style)),
+  });
+  const readable = isReadable(theme, mode, withBackground(mode, own));
 
   const snippet = embedCode(
     widget,
     subject && !isNamed ? subject.standIn : name,
-    withTheme(picked.light),
-    followsMode && picked.dark,
+    withTheme('light'),
+    withTheme('dark'),
     location.origin,
   );
 
   // Widgets that are made of your own words or posts show them as soon as you enter something.
-  const isExample = widget.hasSample && (!settings.some(({ isRequired }) => isRequired) || required);
+  const isExample =
+    widget.hasSample && !isLive && (!settings.some(({ isRequired }) => isRequired) || required);
 
   const error = name && !isNamed ? subject.invalid : asked && subject && !name ? subject.missing : '';
 
   // Settings that few people need are in a section of their own.
+  const useful = usefulSettings(settings, values);
   const sections = [
     ...new Set(
-      settings
+      useful
         .filter(({ type, name }) => type !== 'found' || inspection.choices?.[name])
         .map(({ section }) => section)
         .filter(Boolean),
@@ -211,7 +229,8 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
           hint: inspection.message,
         })}
         {...(setting.type === 'found' && { choices: inspection.choices?.[setting.name] })}
-        value={values[setting.name] ?? setting.choices?.[0].value ?? ''}
+        {...(setting.type === 'switch' && { isDisabled: isLastPart(setting, settings, values) })}
+        value={shownValue(setting, values)}
         onChange={(value) => {
           // What was found in the old entry does not fit the new one.
           const found = setting.isRequired ? settings.filter(({ type }) => type === 'found') : [];
@@ -275,7 +294,7 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
             <Connect widget={widget} login={login} canChoose={canChoose} onExplain={onExplain} />
           )}
 
-          {settings.filter(({ section }) => !section).map(showSetting)}
+          {useful.filter(({ section }) => !section).map(showSetting)}
           {sections.map((section) => (
             <Disclosure key={section} className="own-style">
               <Disclosure.Heading>
@@ -286,42 +305,37 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
               </Disclosure.Heading>
               <Disclosure.Content>
                 <Disclosure.Body className="own-style-body">
-                  {settings.filter((setting) => setting.section === section).map(showSetting)}
+                  {useful.filter((setting) => setting.section === section).map(showSetting)}
                 </Disclosure.Body>
               </Disclosure.Content>
             </Disclosure>
           ))}
 
           <section className="themes" aria-labelledby="themes-title">
-            <div className="themes-heading">
-              <h2 id="themes-title">{followsMode ? `Theme for ${mode} mode` : 'Theme'}</h2>
-              <p>{theme.name}</p>
-            </div>
+            <h2 id="themes-title">Theme</h2>
             <ThemePicker
               themes={themes}
               mode={mode}
-              value={picked[slot]}
-              onChange={(id) => setPicked({ ...picked, [slot]: id })}
+              onModeChange={setMode}
+              picked={picked}
+              onChange={(id) => setPicked({ ...picked, [mode]: id })}
             />
-            <Switch isSelected={followsMode} onChange={setFollowsMode}>
-              <Switch.Content>
-                <Switch.Control>
-                  <Switch.Thumb />
-                </Switch.Control>
-                <Label>Use a second theme in dark mode</Label>
-              </Switch.Content>
-            </Switch>
-            {!readable && (
+            {(needed || !readable) && (
               <p role="status">
-                {own.text || own.background
-                  ? `This text is hard to read ${own.background ? 'on your background' : `in ${mode} mode`}.`
-                  : `${theme.name} is hard to read in ${mode} mode.`}
-                {!followsMode && !own.text && !own.background && ' Use a second theme to fix that.'}
+                {readable
+                  ? `${theme.name} brings its own background, so that it is readable in ${mode} mode.`
+                  : `This is hard to read ${own.background ? 'on your background' : `in ${mode} mode`}.`}
               </p>
             )}
           </section>
 
-          <StyleSettings classes={widget.classes} theme={theme} value={own} onChange={setOwn} />
+          <StyleSettings
+            classes={widget.classes}
+            theme={theme}
+            background={needed}
+            value={own}
+            onChange={setOwn}
+          />
         </div>
 
         <div className="result">
@@ -329,9 +343,21 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
             <ReadmePreview
               widget={widget}
               username={shownName}
-              options={withTheme(picked[slot], shownOwn, chosenValues(settings, shownValues))}
+              options={withTheme(mode, shownOwn, chosenValues(settings, shownValues))}
               mode={mode}
               onModeChange={setMode}
+              isLive={isLive}
+              wantsLive={wantsLive}
+              onLiveChange={
+                canBeLive &&
+                ((live) => {
+                  setWantsLive(live);
+                  if (!live || isNamed) return;
+                  setAsked(true);
+                  // The switch takes the focus itself after the click.
+                  setTimeout(() => input.current?.focus());
+                })
+              }
             />
             <div className="code">
               <pre ref={code} tabIndex={0} aria-label="Code for your README">

@@ -1,17 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  chosenValues,
   contrast,
   embedCode,
   findWidgets,
   isReadable,
+  neededBackground,
   isUsername,
   noStyle,
   previewUrl,
   styleQuery,
   subjects,
 } from '../src/page/embed.mjs';
+import { chosenValues } from '../src/settings.mjs';
 import { themes } from '../src/themes.mjs';
 
 const widget = { id: 'profile-views', path: 'stats', name: 'Profile views', hasSample: true };
@@ -26,14 +27,20 @@ test('usernames follow the rules of GitHub', () => {
 
 test('one theme gives Markdown, two themes give HTML that follows the mode', () => {
   assert.equal(
-    embedCode(widget, 'octocat', { theme: 'nord' }, false, origin),
+    embedCode(widget, 'octocat', { theme: 'nord' }, { theme: 'nord' }, origin),
     '![Profile views of octocat](https://widgetbee.dev/stats/octocat?theme=nord)',
   );
   assert.equal(
-    embedCode(widget, 'octocat', {}, false, origin),
+    embedCode(widget, 'octocat', {}, {}, origin),
     '![Profile views of octocat](https://widgetbee.dev/stats/octocat)',
   );
-  const html = embedCode(widget, 'octocat', { size: 'big', theme: 'nord' }, 'dracula', origin);
+  const html = embedCode(
+    widget,
+    'octocat',
+    { size: 'big', theme: 'nord' },
+    { size: 'big', theme: 'dracula' },
+    origin,
+  );
   assert.match(html, /dark\)" srcset="[^"]+octocat\?size=big&amp;theme=dracula"/);
   assert.match(html, /<img src="[^"]+octocat\?size=big&amp;theme=nord"/);
 });
@@ -41,6 +48,7 @@ test('one theme gives Markdown, two themes give HTML that follows the mode', () 
 test('the preview only asks for example numbers when the widget has them', () => {
   assert.match(previewUrl(widget, 'octocat', {}), /sample=true/);
   assert.doesNotMatch(previewUrl({ ...widget, hasSample: false }, 'octocat', {}), /sample/);
+  assert.doesNotMatch(previewUrl(widget, 'octocat', {}, true), /sample/);
 });
 
 test('themes are sorted by the background they are readable on', () => {
@@ -86,7 +94,7 @@ test('only own styles go into the code', () => {
     widget,
     'octocat',
     styleQuery({ ...own, css: 'text { fill: rgb(1 2 3) }' }),
-    false,
+    styleQuery({ ...own, css: 'text { fill: rgb(1 2 3) }' }),
     origin,
   );
   assert.match(code, /^!\[[^\]]+\]\([^\s()]+\)$/);
@@ -115,11 +123,11 @@ test('repositories can be pasted as an address and are linked in the code', () =
     assert.ok(!isValid(name), name);
   const card = { path: 'repo', name: 'Repository card', subject: 'repository' };
   assert.equal(
-    embedCode(card, 'octocat/Hello-World', {}, false, origin),
+    embedCode(card, 'octocat/Hello-World', {}, {}, origin),
     '[![Repository card of octocat/Hello-World](https://widgetbee.dev/repo/octocat/Hello-World)](https://github.com/octocat/Hello-World)',
   );
   assert.match(
-    embedCode(card, 'a/b', {}, 'dracula', origin),
+    embedCode(card, 'a/b', {}, { theme: 'dracula' }, origin),
     /^<a href="https:\/\/github\.com\/a\/b">[^]+<\/a>$/,
   );
 });
@@ -132,10 +140,28 @@ test('widgets without a name link to the address in their settings', () => {
     settings: [{ name: 'blog', isLink: true }],
   };
   assert.equal(
-    embedCode(blog, '', { blog: 'example.com/a)b' }, false, origin),
+    embedCode(blog, '', { blog: 'example.com/a)b' }, { blog: 'example.com/a)b' }, origin),
     '[![Blog posts](https://widgetbee.dev/blog-posts?blog=example.com%2Fa%29b)](https://example.com/a%29b)',
   );
-  assert.equal(embedCode(blog, '', {}, false, origin), '![Blog posts](https://widgetbee.dev/blog-posts)');
+  assert.equal(embedCode(blog, '', {}, {}, origin), '![Blog posts](https://widgetbee.dev/blog-posts)');
   // No scripts behind the picture.
-  assert.ok(!embedCode(blog, '', { blog: 'javascript:alert(1)' }, false, origin).includes('(javascript:'));
+  assert.ok(
+    !embedCode(blog, '', { blog: 'javascript:alert(1)' }, { blog: 'javascript:alert(1)' }, origin).includes(
+      '(javascript:',
+    ),
+  );
+});
+
+test('every theme is readable in light and dark mode, with its own background where needed', () => {
+  for (const [id, theme] of Object.entries(themes))
+    for (const mode of ['light', 'dark']) {
+      const background = neededBackground(theme, mode);
+      if (background) assert.match(background, /^#[\da-f]{6}$/, id);
+      assert.ok(isReadable(theme, mode, { background }), `${id} in ${mode} mode`);
+    }
+  assert.equal(neededBackground(themes.classic, 'dark'), '');
+  assert.equal(neededBackground(themes.swift, 'light'), '');
+  assert.equal(neededBackground(themes.swift, 'dark'), '#f7f7f7');
+  assert.equal(neededBackground(themes.swift, 'dark', { background: '#ffffff' }), '');
+  assert.equal(neededBackground(themes.swift, 'dark', { text: '#ffffff', accent: '#ffffff' }), '');
 });

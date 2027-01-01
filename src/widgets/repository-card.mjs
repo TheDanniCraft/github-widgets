@@ -71,16 +71,31 @@ const layout = {
   ],
 };
 const owner = visibility('owner', 'Owner');
-const description = visibility('description', 'Description');
-const release = visibility('release', 'Newest release');
+const description = visibility('description', 'Description', { uselessIf: { layout: 'compact' } });
+const release = visibility('release', 'Newest release', { uselessIf: { layout: 'compact' } });
 const activity = visibility('activity', 'Commits of the last year');
+
+// The compact layout has room for three facts, so the later ones only count if earlier ones are hidden.
+const full = (...names) => ({
+  layout: 'compact',
+  ...Object.fromEntries(names.map((name) => [name, 'show'])),
+});
 const facts = [
   ['language', 'Language'],
   ['stars', 'Stars'],
   ['forks', 'Forks'],
-  ['issues', 'Open issues'],
-  ['pulls', 'Open pull requests'],
-].map(([name, label]) => visibility(name, label));
+  ['issues', 'Open issues', full('language', 'stars', 'forks')],
+  [
+    'pulls',
+    'Open pull requests',
+    [
+      full('language', 'stars', 'forks'),
+      full('language', 'stars', 'issues'),
+      full('language', 'forks', 'issues'),
+      full('stars', 'forks', 'issues'),
+    ],
+  ],
+].map(([name, label, uselessIf]) => visibility(name, label, { uselessIf }));
 
 const sizes = {
   card: ({ description, facts, activity }) => ({

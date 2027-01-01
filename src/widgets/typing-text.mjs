@@ -14,15 +14,18 @@ const lines = {
 const size = {
   name: 'size',
   label: 'Size',
+  standard: 'medium',
   choices: [
-    { value: 'medium', label: 'Medium' },
     { value: 'small', label: 'Small' },
+    { value: 'medium', label: 'Medium' },
     { value: 'large', label: 'Large' },
   ],
 };
 const align = {
   name: 'align',
   label: 'Alignment',
+  // The picture is as wide as the longest line, so a single one has nowhere to go.
+  uselessIf: { lines: '[^;]+[;\\s]*' },
   choices: [
     { value: 'left', label: 'Left' },
     { value: 'center', label: 'Centered' },
@@ -31,9 +34,10 @@ const align = {
 const speed = {
   name: 'speed',
   label: 'Speed',
+  standard: 'normal',
   choices: [
-    { value: 'normal', label: 'Normal' },
     { value: 'slow', label: 'Slow' },
+    { value: 'normal', label: 'Normal' },
     { value: 'fast', label: 'Fast' },
   ],
 };
@@ -88,7 +92,7 @@ export default {
   id: 'typing-text',
   path: 'typing',
   name: 'Typing text',
-  category: 'Profile',
+  category: 'Content',
   description: 'Types your own lines, one after the other.',
   note: 'Up to six lines with 60 letters each. People who turned off animations on their device see your first line without movement.',
   subject: 'none',

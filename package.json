@@ -1,6 +1,6 @@
 {
   "name": "widgetbee",
-  "description": "Self-hosted SVG widgets for READMEs, starting with a profile view counter.",
+  "description": "SVG widgets for your GitHub README: stats, languages, star history, blog posts and more. Free and self-hostable.",
   "private": true,
   "license": "MIT",
   "repository": {
