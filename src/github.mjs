@@ -19,11 +19,14 @@ export function githubClient(
   let windowStart = -Infinity;
   let used = 0;
 
-  async function request(query, variables, owner) {
+  async function request(query, variables, owner, ownVariables) {
     const own = await connections?.token(owner);
     if (own)
       try {
-        return { data: await send(own, query, variables), freshFor: connectedFreshFor };
+        return {
+          data: await send(own, query, { ...variables, ...ownVariables }),
+          freshFor: connectedFreshFor,
+        };
       } catch (error) {
         if (error.status === 401) await connections.forget(owner);
       }
@@ -54,7 +57,8 @@ export function githubClient(
 
   // pick turns the response into what the widget needs. Only that is kept.
   // owner is the person the widget belongs to, in lower case.
-  async function github(owner, query, variables, pick = (data) => data) {
+  // ownVariables are only used with the token of that person, for what the shared one must not show.
+  async function github(owner, query, variables, pick = (data) => data, ownVariables) {
     const key = JSON.stringify([owner, query, variables]);
     const entry = cache.get(key) || {};
     if (entry.pending) return entry.pending;
@@ -64,7 +68,7 @@ export function githubClient(
       cache.set(key, values);
       if (cache.size > maxEntries) cache.delete(cache.keys().next().value);
     };
-    const pending = request(query, variables, owner).then(
+    const pending = request(query, variables, owner, ownVariables).then(
       ({ data, freshFor }) => {
         const value = pick(data);
         save({ value, loadedAt: now(), retryAt: now() + freshFor });
