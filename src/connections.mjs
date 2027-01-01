@@ -1,7 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
 
 // Lets people connect their GitHub account through a GitHub App, so that their widgets use their own
-// rate limit. The app asks for no permissions. Tokens are only stored encrypted.
+// rate limit. They can also choose private repositories that count. The app can not read code.
+// Tokens are only stored encrypted.
 const TOKEN_URL = 'https://github.com/login/oauth/access_token';
 
 const random = () => randomBytes(32).toString('base64url');
@@ -9,6 +10,7 @@ const random = () => randomBytes(32).toString('base64url');
 export function githubConnections({
   clientId,
   clientSecret,
+  slug,
   store,
   fetch = globalThis.fetch,
   now = Date.now,
@@ -106,6 +108,20 @@ export function githubConnections({
     },
 
     connect: ({ login, tokens }) => save(login.toLowerCase(), tokens),
+
+    // Where people choose which repositories the app may see, if they have not done that yet.
+    async installUrl({ login, tokens }) {
+      if (!slug) return;
+      const response = await fetch('https://api.github.com/user/installations?per_page=100', {
+        headers: { Authorization: `Bearer ${tokens.token}`, 'User-Agent': 'widgetbee' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!response.ok) return;
+      const { installations } = await response.json();
+      // An organization that uses the app does not count, its repositories are never shown.
+      if (!installations.some(({ account }) => account?.login === login))
+        return `https://github.com/apps/${encodeURIComponent(slug)}/installations/new`;
+    },
 
     // Deletes the token here and takes the permission back on GitHub.
     async disconnect({ login, tokens }) {

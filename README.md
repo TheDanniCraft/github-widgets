@@ -18,11 +18,11 @@
 
 Small, transparent SVG widgets for your GitHub README. Free, open source and without visitor tracking. Use the free hosted version or run your own.
 
-| Widget            | Path                           | Shows                                                                                 |
-| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------- |
-| **Profile views** | `/stats/YOUR-USERNAME`         | Views of the last seven days, the weekly sum and the all-time total                   |
-| **Contributions** | `/contributions/YOUR-USERNAME` | Your contributions as a calendar, dots, one bar per week or as numbers                |
-| **Languages**     | `/languages/YOUR-USERNAME`     | The languages in your public repositories as one bar, a ring, one bar each or compact |
+| Widget            | Path                           | Shows                                                                          |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------ |
+| **Profile views** | `/stats/YOUR-USERNAME`         | Views of the last seven days, the weekly sum and the all-time total            |
+| **Contributions** | `/contributions/YOUR-USERNAME` | Your contributions as a calendar, dots, one bar per week or as numbers         |
+| **Languages**     | `/languages/YOUR-USERNAME`     | The languages in your repositories as one bar, a ring, one bar each or compact |
 
 This one is live and counts views of this README:
 
@@ -160,6 +160,7 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 | `NEW_COUNTERS_PER_MINUTE`                          | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.     |
 | `GITHUB_TOKEN`                                     | not set                             | Turns on Contributions and Languages. Use a classic token without any scope, it then only sees public data. |
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).      |
+| `GITHUB_APP_SLUG`                                  | not set                             | Optional. Lets connected people choose private repositories for Languages.                                  |
 | `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`         | not set                             | Optional links in the page footer                                                                           |
 
 Good to know:
@@ -176,9 +177,12 @@ Contributions and Languages need a `GITHUB_TOKEN`. All widgets share its limit o
 
 On an instance for many people, you can also let them connect their own GitHub account. Their widgets then use their own limit and update more often. To offer this:
 
-1. [Create a GitHub App](https://github.com/settings/apps/new) without any permissions and without a webhook. Allow it for any account.
+1. [Create a GitHub App](https://github.com/settings/apps/new) without a webhook. Allow it for any account. It needs no permissions, or only read access to the repository metadata if private repositories should count.
 2. Set the callback URL to `https://your-domain/auth/github/callback`.
 3. Create a client secret and set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`.
+4. For private repositories in Languages, also set the setup URL to `https://your-domain/auth/github/installed` and `GITHUB_APP_SLUG` to the name in the address of your app, `github.com/apps/NAME`. People then choose their repositories when they connect.
+
+Private contributions do not need this. They count as soon as somebody turns on "Private contributions" on their GitHub profile.
 
 Access tokens are stored encrypted with a key made from the client secret. If you change the secret, people have to connect again.
 

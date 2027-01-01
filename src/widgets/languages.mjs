@@ -10,14 +10,15 @@ import {
   visibility,
 } from '../svg.mjs';
 
-// privacy: PUBLIC matters if somebody uses a token that can see more.
-const QUERY = `query ($login: String!) {
+// The shared token only reads public repositories, even if it could see more. Connected people choose on
+// GitHub which private ones count.
+const QUERY = `query ($login: String!, $privacy: RepositoryPrivacy) {
   user(login: $login) {
     repositories(
       first: 100
       ownerAffiliations: OWNER
       isFork: false
-      privacy: PUBLIC
+      privacy: $privacy
       orderBy: { field: PUSHED_AT, direction: DESC }
     ) {
       nodes {
@@ -28,6 +29,18 @@ const QUERY = `query ($login: String!) {
     }
   }
 }`;
+
+// Only names, colors and sizes of languages are kept, never the names of repositories.
+function pickLanguages({ user }) {
+  if (!user) return {};
+  const languages = new Map();
+  for (const repository of user.repositories.nodes)
+    for (const { size, node } of repository.languages.edges) {
+      const language = languages.get(node.name) || { ...node, size: 0 };
+      languages.set(node.name, { ...language, size: language.size + size });
+    }
+  return { languages: [...languages.values()].sort((a, b) => b.size - a.size) };
+}
 
 const layout = {
   name: 'layout',
@@ -76,7 +89,7 @@ export default {
   name: 'Languages',
   category: 'Profile',
   description: 'Shows which languages you write, as one bar, a ring or a bar for each.',
-  note: 'Counts the code in your own public repositories, without forks. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.',
+  note: 'Counts the code in your own public repositories, without forks. If you connect GitHub, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.',
   width: 440,
   height: 126,
   size: (options) => sizes[options.layout](options),
@@ -108,16 +121,7 @@ export default {
     'percent',
   ],
   load: ({ name, github }) =>
-    github(QUERY, { login: name.toLowerCase() }, ({ user }) => {
-      if (!user) return {};
-      const languages = new Map();
-      for (const repository of user.repositories.nodes)
-        for (const { size, node } of repository.languages.edges) {
-          const language = languages.get(node.name) || { ...node, size: 0 };
-          languages.set(node.name, { ...language, size: language.size + size });
-        }
-      return { languages: [...languages.values()].sort((a, b) => b.size - a.size) };
-    }),
+    github(QUERY, { login: name.toLowerCase(), privacy: 'PUBLIC' }, pickLanguages, { privacy: null }),
   sample: () => ({
     languages: [
       { name: 'TypeScript', color: '#3178c6', size: 46 },

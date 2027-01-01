@@ -129,9 +129,20 @@ export function createApp(
     redirect(res, location, loginCookie(req, [state, verifier, action, widget].join('.'), 600));
   }
 
+  const readLoginCookie = (req) =>
+    (req.headers.cookie?.match(new RegExp(`(?:^|; )${COOKIE}=([^;]*)`))?.[1] || '').split('.');
+
+  // GitHub sends people here after they chose repositories. They already agreed to the login, so GitHub
+  // sends them straight back, and the next numbers include what they chose.
+  function finishChoice(req, res) {
+    const [, , action, widget] = readLoginCookie(req);
+    if (action !== 'choose') return redirect(res, '/', loginCookie(req, '', 0));
+    const { url, state, verifier } = connections.start();
+    redirect(res, url, loginCookie(req, [state, verifier, 'chosen', widget].join('.'), 600));
+  }
+
   async function finishLogin(req, res, url) {
-    const cookie = req.headers.cookie?.match(new RegExp(`(?:^|; )${COOKIE}=([^;]*)`))?.[1] || '';
-    const [state, verifier, action, widget] = cookie.split('.');
+    const [state, verifier, action, widget] = readLoginCookie(req);
     const back = (values) =>
       redirect(
         res,
@@ -144,6 +155,11 @@ export function createApp(
       const person = await connections.identify(code, verifier);
       await connections[action === 'disconnect' ? 'disconnect' : 'connect'](person);
       github?.refresh(person.login.toLowerCase());
+      if (action === 'connect') {
+        const location = await connections.installUrl(person).catch(() => {});
+        if (location)
+          return redirect(res, location, loginCookie(req, ['', '', 'choose', widget].join('.'), 3600));
+      }
       back({ github: action === 'disconnect' ? 'disconnected' : 'connected', username: person.login });
     } catch {
       console.error('GitHub login failed');
@@ -186,6 +202,8 @@ export function createApp(
       }
       if (connections && url.pathname === '/auth/github/callback' && req.method === 'GET')
         return await finishLogin(req, res, url);
+      if (connections && url.pathname === '/auth/github/installed' && req.method === 'GET')
+        return finishChoice(req, res);
       if (url.pathname === '/api/themes') return send(200, 'application/json', JSON.stringify(themes));
       if (url.pathname === '/api/site') return send(200, 'application/json', site);
       const [, first, second, ...rest] = url.pathname.split('/');
@@ -251,10 +269,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const {
     GITHUB_TOKEN: token,
     GITHUB_APP_CLIENT_ID: clientId,
+    GITHUB_APP_SLUG: slug,
     GITHUB_APP_CLIENT_SECRET: clientSecret,
   } = process.env;
   const connections =
-    token && clientId && clientSecret ? githubConnections({ clientId, clientSecret, store }) : undefined;
+    token && clientId && clientSecret
+      ? githubConnections({ clientId, clientSecret, slug, store })
+      : undefined;
   const server = createApp(store, {
     newCountersPerMinute: Number(process.env.NEW_COUNTERS_PER_MINUTE) || 0,
     connections,
