@@ -32,20 +32,23 @@
   /* The cards turn around one point below the banner, like cards in a hand. */
   figure {
     position: absolute;
-    top: 104px;
-    right: 246px;
-    width: 226px;
-    height: 460px;
+    top: 92px;
+    right: 236px;
+    display: flex;
+    align-items: center;
+    width: 244px;
+    height: 244px;
     box-sizing: border-box;
     margin: 0;
-    padding: 26px 18px;
+    padding: 0 20px;
     overflow: hidden;
-    border-radius: 22px;
+    border-radius: 24px;
     box-shadow: 0 0 0 6px #ffc21a;
     transform: rotate(var(--turn));
-    transform-origin: 50% 860px;
+    transform-origin: 50% 800px;
   }
   figure img {
+    flex: none;
     width: var(--size, 100%);
   }
   header {
