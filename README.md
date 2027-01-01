@@ -1,13 +1,13 @@
 <div align="center">
 
-<a href="https://widgets.thedannicraft.de"><img src="docs/banner.svg" alt="Widgetbee: Your profile. Your finishing touch." width="100%"></a>
+<a href="https://widgetbee.dev"><img src="docs/banner.svg" alt="Widgetbee: Your profile. Your finishing touch." width="100%"></a>
 
-[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgets.thedannicraft.de%2Fhealthz&label=live%20instance&style=flat-square&labelColor=121814&color=b5ec79)](https://widgets.thedannicraft.de)
+[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=121814&color=b5ec79)](https://widgetbee.dev)
 [![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=121814&color=b5ec79)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/widgetbee/stargazers)
 
-**[Create your widget](https://widgets.thedannicraft.de)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
+**[Create your widget](https://widgetbee.dev)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
 
 </div>
 
@@ -17,21 +17,21 @@ The first widget is a **profile view counter** with the last seven days, the wee
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://widgets.thedannicraft.de/stats/widgetbee?theme=catppuccin-mocha">
-    <img src="https://widgets.thedannicraft.de/stats/widgetbee?theme=catppuccin-latte" alt="Live view counter of this README" width="210" height="144">
+    <source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/stats/widgetbee?theme=catppuccin-mocha">
+    <img src="https://widgetbee.dev/stats/widgetbee?theme=catppuccin-latte" alt="Live view counter of this README" width="210" height="144">
   </picture>
 </p>
 
 ## Get your widget
 
-1. Open **[widgets.thedannicraft.de](https://widgets.thedannicraft.de)** and pick the Profile views tile.
+1. Open **[widgetbee.dev](https://widgetbee.dev)** and pick the Profile views tile.
 2. Enter your GitHub username and choose a theme.
 3. Copy the Markdown into your profile README.
 
 Or write it yourself and replace `YOUR-USERNAME`:
 
 ```md
-![Profile views](https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=radical)
+![Profile views](https://widgetbee.dev/stats/YOUR-USERNAME?theme=radical)
 ```
 
 <details>
@@ -41,12 +41,9 @@ Or write it yourself and replace `YOUR-USERNAME`:
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=dracula"
+    srcset="https://widgetbee.dev/stats/YOUR-USERNAME?theme=dracula"
   />
-  <img
-    src="https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=catppuccin-latte"
-    alt="Profile views"
-  />
+  <img src="https://widgetbee.dev/stats/YOUR-USERNAME?theme=catppuccin-latte" alt="Profile views" />
 </picture>
 ```
 
@@ -64,7 +61,7 @@ Or write it yourself and replace `YOUR-USERNAME`:
 
 ![Widget previews in eight themes with sample data](docs/themes.svg)
 
-These are eight of more than 70 themes. Browse the rest on the [configuration page](https://widgets.thedannicraft.de) or as [JSON](https://widgets.thedannicraft.de/api/themes). Backgrounds are always transparent, so pick a theme whose text is readable on your README.
+These are eight of more than 70 themes. Browse the rest on the [configuration page](https://widgetbee.dev) or as [JSON](https://widgetbee.dev/api/themes). Backgrounds are always transparent, so pick a theme whose text is readable on your README.
 
 ## Options
 

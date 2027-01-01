@@ -22,7 +22,7 @@
   "dependencies": {
     "redis": "^6.4.0"
   },
-  "homepage": "https://widgets.thedannicraft.de",
+  "homepage": "https://widgetbee.dev",
   "bugs": "https://github.com/TheDanniCraft/widgetbee/issues",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
