@@ -1,4 +1,4 @@
-import { readAddress } from '../feeds.mjs';
+import { readAddress, readField } from '../feeds.mjs';
 import { escapeText, fit, frame, isShown, notice, pickChoice, visibility, wrap } from '../svg.mjs';
 
 const blog = {
@@ -28,12 +28,30 @@ const count = {
 const heading = visibility('heading', 'Name of the blog');
 const dates = visibility('dates', 'Dates');
 
+// Only for feeds that are built in an unusual way.
+const fields = [
+  ['title', 'Title', 'title'],
+  ['image', 'Picture', 'media:content@url'],
+  ['date', 'Date', 'pubDate'],
+].map(([name, label, placeholder]) => ({
+  name,
+  label,
+  type: 'text',
+  placeholder,
+  maxLength: 80,
+  section: 'Map the fields of your feed',
+}));
+
 const top = ({ heading }) => (heading ? 30 : 0);
 const sizes = {
   cards: (options) => ({ width: 420, height: top(options) + options.count * 74 - 6 }),
   list: (options) => ({ width: 420, height: top(options) + options.count * (options.dates ? 40 : 26) }),
   featured: (options) => ({ width: 420, height: top(options) + 262 + (options.dates ? 20 : 0) }),
 };
+
+// A new blog with two posts gets no empty space for a third one.
+const measure = (options, { posts } = {}) =>
+  sizes[options.layout]({ ...options, count: Math.min(options.count, posts?.length || options.count) });
 
 const day = (date) =>
   new Date(date).toLocaleDateString('en-US', {
@@ -94,22 +112,25 @@ export default {
   name: 'Blog posts',
   category: 'Content',
   description: 'Shows the newest posts of your blog, with their pictures.',
-  note: 'Enter the address of your blog, Widgetbee finds the feed itself. This works with Ghost, WordPress, Medium, DEV and every other blog with an RSS or Atom feed. New posts appear within an hour.',
+  note: 'Enter the address of your blog, Widgetbee finds the feed and the pictures itself. This works with Ghost, WordPress, Medium, DEV and every other blog with an RSS or Atom feed. New posts appear within an hour.',
   subject: 'none',
   width: 420,
   height: 246,
-  size: (options) => sizes[options.layout](options),
-  settings: [blog, layout, count, heading, dates],
+  size: measure,
+  settings: [blog, layout, count, heading, dates, ...fields],
   options: (params) => ({
     blog: readAddress(params.get('blog')),
     layout: pickChoice(params, layout),
     count: Number(pickChoice(params, count)),
     heading: isShown(params, heading),
     dates: isShown(params, dates),
+    fields: Object.fromEntries(
+      fields.map(({ name }) => [name, readField(params.get(name))]).filter(([, field]) => field),
+    ),
   }),
   classes: ['heading', 'post', 'picture', 'title', 'date', 'dot'],
-  load: async ({ options, feeds }) =>
-    options.blog ? feeds(options.blog, { withImages: options.layout !== 'list' }) : { isMissing: true },
+  load: async ({ options: { blog, layout, fields }, feeds }) =>
+    blog ? feeds(blog, { fields, imageWidth: { cards: 300, featured: 600 }[layout] }) : { isMissing: true },
   // With an address, the preview shows the real posts, so people see right away if it works.
   sample: ({ options, day }) =>
     options.blog
@@ -128,7 +149,7 @@ export default {
           })),
         },
   render: ({ title, posts, isMissing }, { text, accent, blog, ...options }) => {
-    const size = sizes[options.layout](options);
+    const size = measure(options, { posts });
     if (isMissing) return notice(size, 'Add the address of your blog', text);
     if (!posts) return notice(size, 'This blog has no feed that Widgetbee can read', text);
     if (!posts.length) return notice(size, 'No posts yet', text);

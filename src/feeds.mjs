@@ -162,7 +162,41 @@ function findImage(item, base) {
   return first && resolveUrl(attribute(first, 'src'), base);
 }
 
-export function parseFeed(xml, base, limit = 5) {
+// A field of the feed that people name themselves, for example "media:thumbnail" or "enclosure@url".
+const FIELD = /^[a-z_][\w:-]{0,40}(?:@[a-z_][\w:-]{0,40})?$/i;
+export const readField = (value) => (FIELD.test((value || '').trim()) ? value.trim() : undefined);
+
+function namedField(item, field) {
+  if (!field) return '';
+  const [name, key] = field.split('@');
+  return key ? attribute(tags(item, name)[0] || '', key) : plain(element(item, name));
+}
+
+// The address of a picture can be the text, an attribute or a picture inside the text.
+function namedImage(item, field, base) {
+  if (!field) return;
+  const [name, key] = field.split('@');
+  const [tag = ''] = tags(item, name);
+  const inner = element(item, name);
+  const text = plain(inner);
+  const found =
+    (key && attribute(tag, key)) ||
+    attribute(tag, 'url') ||
+    attribute(tag, 'href') ||
+    (/^(?:https?:\/\/|\/)\S+$/i.test(text) && text);
+  return found ? resolveUrl(found, base) : findImage(inner, base);
+}
+
+// Atom has the address of a post in an attribute, RSS in the text.
+function findLink(item, base) {
+  const links = tags(item, 'link').filter((tag) => attribute(tag, 'href'));
+  const link = links.find((tag) => /^(?:alternate)?$/i.test(attribute(tag, 'rel')));
+  const address = link ? attribute(link, 'href') : plain(element(item, 'link'));
+  return address ? resolveUrl(address, base) : undefined;
+}
+
+// fields can name where the title, the date and the image are. Everything else is found automatically.
+export function parseFeed(xml, base, fields = {}, limit = 5) {
   const name = /<item[\s>]/i.test(xml) ? 'item' : 'entry';
   const [head, ...parts] = xml.split(new RegExp(`<${name}(?=[\\s>])`, 'i'));
   if (!/<(?:rss|feed|rdf:RDF)[\s>]/i.test(head)) return;
@@ -171,12 +205,14 @@ export function parseFeed(xml, base, limit = 5) {
     .slice(0, limit)
     .map((part) => {
       const item = part.slice(0, part.indexOf(`</${name}>`));
-      const written = ['pubDate', 'published', 'dc:date', 'updated'].map((tag) => plain(element(item, tag)));
-      const date = new Date(written.find(Boolean) || NaN);
+      const date = [fields.date, 'pubDate', 'published', 'dc:date', 'updated']
+        .map((field) => new Date(namedField(item, field) || NaN))
+        .find((date) => !Number.isNaN(date.getTime()));
       return {
-        title: plain(element(item, 'title')).slice(0, 300) || 'Untitled',
-        ...(!Number.isNaN(date.getTime()) && { date: date.toISOString().slice(0, 10) }),
-        image: findImage(item, base),
+        title: (namedField(item, fields.title) || plain(element(item, 'title'))).slice(0, 300) || 'Untitled',
+        ...(date && { date: date.toISOString().slice(0, 10) }),
+        link: findLink(item, base),
+        image: namedImage(item, fields.image, base) || findImage(item, base),
       };
     });
   return { title: plain(element(head, 'title')).slice(0, 100), posts };
@@ -201,7 +237,17 @@ const linkedFeed = (html, base) =>
     .find(Boolean);
 
 // Ghost makes small versions of its pictures. The original can be several megabytes.
-const smallImage = (url) => url.replace(/\/content\/images\/(?!size\/|icon\/)/, '/content/images/size/w300/');
+const resized = (url, width) =>
+  url.replace(/\/content\/images\/(?:size\/[^/]+\/)?(?!icon\/)/, `/content/images/size/w${width}/`);
+
+// The picture that a page shows when people share it.
+const sharedImage = (html, base) =>
+  tags(html, 'meta')
+    .filter((tag) =>
+      /^(?:og|twitter):image(?::url)?$/i.test(attribute(tag, 'property') || attribute(tag, 'name')),
+    )
+    .map((tag) => resolveUrl(attribute(tag, 'content'), base))
+    .find(Boolean);
 
 const imageTypes = /^image\/(?:png|jpeg|webp|gif)\b/i;
 
@@ -211,7 +257,7 @@ export function feedClient({
   now = Date.now,
   freshFor = 30 * MINUTE,
   usableFor = 24 * 60 * MINUTE,
-  requestsPerMinute = 120,
+  requestsPerMinute = 300,
   timeout = 8000,
   maxBytes = 40 * MEGABYTE,
 } = {}) {
@@ -234,37 +280,47 @@ export function feedClient({
     throw new Error('Too many redirects');
   }
 
-  async function readFeed(address, signal) {
+  async function readFeed(address, fields, signal) {
     const first = await get(knownFeed(address) || address, 2 * MEGABYTE, signal);
     const text = first.body.toString();
-    const feed = first.status === 200 && parseFeed(text, first.url);
+    const feed = first.status === 200 && parseFeed(text, first.url, fields);
     if (feed) return feed;
     const linked = linkedFeed(text, first.url);
     for (const url of linked ? [linked] : ['/rss/', '/feed/'].map((path) => resolveUrl(path, first.url))) {
       const answer = await get(url, 2 * MEGABYTE, signal).catch(() => {});
-      const found = answer?.status === 200 && parseFeed(answer.body.toString(), answer.url);
+      const found = answer?.status === 200 && parseFeed(answer.body.toString(), answer.url, fields);
       if (found) return found;
     }
   }
 
   // GitHub only shows pictures that are part of the SVG.
-  async function readImage(url, signal) {
-    for (const candidate of new Set([smallImage(url), url])) {
-      const answer = await get(candidate, 200 * 1024, signal).catch(() => {});
+  async function readImage(url, width, signal) {
+    for (const candidate of new Set([resized(url, width), resized(url, 300), url])) {
+      const answer = await get(candidate, 400 * 1024, signal).catch(() => {});
       const type = answer?.type.match(imageTypes)?.[0].toLowerCase();
       if (answer?.status === 200 && type && !answer.isCut)
         return `data:${type};base64,${answer.body.toString('base64')}`;
     }
   }
 
-  async function load(address, withImages) {
+  // Many feeds have no pictures. Then the post itself names one.
+  async function findPicture({ image, link }, width, signal) {
+    const found = image && (await readImage(image, width, signal));
+    if (found || !link) return found;
+    const page = await get(link, 400 * 1024, signal).catch(() => {});
+    const shared = page?.status === 200 && sharedImage(page.body.toString(), page.url);
+    return shared && shared !== image ? readImage(shared, width, signal) : undefined;
+  }
+
+  async function load(address, { imageWidth, fields }) {
     const signal = AbortSignal.timeout(timeout);
-    const feed = await readFeed(address, signal);
+    const feed = await readFeed(address, fields, signal);
     if (!feed) return {};
     const posts = await Promise.all(
-      feed.posts.map(async ({ image, ...post }) => ({
-        ...post,
-        image: withImages && image ? await readImage(image, signal) : undefined,
+      feed.posts.map(async ({ title, date, ...post }) => ({
+        title,
+        date,
+        image: imageWidth ? await findPicture(post, imageWidth, signal) : undefined,
       })),
     );
     return { title: feed.title, posts };
@@ -281,12 +337,13 @@ export function feedClient({
   }
 
   // The newest posts, or an empty object if there is no feed.
-  return async function readPosts(address, { withImages = false } = {}) {
-    const key = JSON.stringify([address, withImages]);
+  // imageWidth is the width of the pictures, without it there are none.
+  return async function readPosts(address, options = {}) {
+    const key = JSON.stringify([address, options.imageWidth, options.fields]);
     const entry = cache.get(key) || {};
     if (entry.pending) return entry.pending;
     if (now() < entry.retryAt) return entry.value;
-    const pending = load(address, withImages).then(
+    const pending = load(address, options).then(
       (value) => {
         // A missing feed may appear soon, for example when somebody corrects a setting of the blog.
         save(key, { value, loadedAt: now(), retryAt: now() + (value.posts ? freshFor : MINUTE) });

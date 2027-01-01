@@ -127,6 +127,7 @@ export default {
 
   // Other types: 'text' with a placeholder and a maxLength, and visibility() from src/svg.mjs for a switch.
   // isRequired: true asks for a text before people copy the code, isLink: true links the widget to it.
+  // section: 'A title' puts rarely needed settings behind a button with that title.
 
   // Turns your query parameters into safe values. They come from the public URL, so validate them.
   options: (params) => ({ tone: params.get('tone') === 'loud' ? 'loud' : 'nice' }),
@@ -149,7 +150,7 @@ export default {
   // Return undefined to show the real data instead.
   sample: () => ({ total: 128 }),
 
-  // Optional, if a setting changes the size: size: (options) => ({ width, height }).
+  // Optional, if a setting or the data changes the size: size: (options, data) => ({ width, height }).
 
   // Returns the SVG. src/svg.mjs has helpers for it. Escape any text that does not come from your own code.
   // text and accent are the colors to use. Set them as attributes, so that CSS can override them.

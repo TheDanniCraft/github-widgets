@@ -121,7 +121,7 @@ export function createApp(
       name,
       day,
     });
-    return applyStyle(svg, widget.size?.(options) || widget, style);
+    return applyStyle(svg, widget.size?.(options, data) || widget, style);
   };
 
   const redirect = (res, location, cookie) => {

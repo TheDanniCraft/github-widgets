@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Button,
+  Disclosure,
   FieldError,
   InputGroup,
   Input,
@@ -128,6 +129,24 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
 
   const error = name && !isNamed ? subject.invalid : asked && subject && !name ? subject.missing : '';
 
+  // Settings that few people need are in a section of their own.
+  const sections = [...new Set(settings.map(({ section }) => section).filter(Boolean))];
+  const showSetting = (setting) => {
+    const Setting = fields[setting.type] || SelectSetting;
+    return (
+      <Setting
+        key={setting.name}
+        setting={setting}
+        {...(setting.isRequired && {
+          inputRef: requiredInput,
+          error: asked && required === setting ? 'Fill this in first, it goes into the code.' : '',
+        })}
+        value={values[setting.name] ?? setting.choices?.[0].value ?? ''}
+        onChange={(value) => setValues({ ...values, [setting.name]: value })}
+      />
+    );
+  };
+
   async function copy() {
     if (!valid) {
       setAsked(true);
@@ -180,21 +199,22 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
             <Connect widget={widget} login={login} canChoose={canChoose} onExplain={onExplain} />
           )}
 
-          {settings.map((setting) => {
-            const Setting = fields[setting.type] || SelectSetting;
-            return (
-              <Setting
-                key={setting.name}
-                setting={setting}
-                {...(setting.isRequired && {
-                  inputRef: requiredInput,
-                  error: asked && required === setting ? 'Fill this in first, it goes into the code.' : '',
-                })}
-                value={values[setting.name] ?? setting.choices?.[0].value ?? ''}
-                onChange={(value) => setValues({ ...values, [setting.name]: value })}
-              />
-            );
-          })}
+          {settings.filter(({ section }) => !section).map(showSetting)}
+          {sections.map((section) => (
+            <Disclosure key={section} className="own-style">
+              <Disclosure.Heading>
+                <Button slot="trigger" variant="tertiary" className="own-style-trigger">
+                  {section}
+                  <Disclosure.Indicator />
+                </Button>
+              </Disclosure.Heading>
+              <Disclosure.Content>
+                <Disclosure.Body className="own-style-body">
+                  {settings.filter((setting) => setting.section === section).map(showSetting)}
+                </Disclosure.Body>
+              </Disclosure.Content>
+            </Disclosure>
+          ))}
 
           <section className="themes" aria-labelledby="themes-title">
             <div className="themes-heading">

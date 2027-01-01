@@ -111,6 +111,7 @@ Some widgets have more:
 | Blog posts               | `layout`                                                                | `cards` (default) with pictures, `list`, `featured` for only the newest post                                                                 |
 | Blog posts               | `count`                                                                 | How many posts to show, `1` to `5`. Default: `3`.                                                                                            |
 | Blog posts               | `heading`, `dates`                                                      | `hide` removes the name of the blog or the dates                                                                                             |
+| Blog posts               | `title`, `image`, `date`                                                | Only for unusual feeds: the field to use, for example `image=media:thumbnail` or `image=enclosure@url` for an attribute                      |
 | Typing text              | `lines`                                                                 | Up to six lines with 60 letters each, separated by `;` and URL-encoded                                                                       |
 | Typing text              | `size`, `align`, `speed`                                                | `medium` (default), `small`, `large`; `left` (default), `center`; `normal` (default), `slow`, `fast`                                         |
 | Typing text              | `color`                                                                 | `text` (default) or `accent`                                                                                                                 |
@@ -142,7 +143,7 @@ Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff9
 - The app stores only daily totals per name. No IP addresses, cookies or visitor identities. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
 - GitHub stats, contributions and languages come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
 - Repository card and Star history only work for public repositories. Private ones look like unknown ones, even if you connect GitHub. Star history adds up the new stars per week that GitHub reports. GitHub does not say who gave them.
-- Blog posts come from the RSS or Atom feed of the blog and are kept in memory for about 30 minutes. This works with Ghost, WordPress, Medium, DEV and every other blog with a feed.
+- Blog posts come from the RSS or Atom feed of the blog and are kept in memory for about 30 minutes. This works with Ghost, WordPress, Medium, DEV and every other blog with a feed. If the feed has no picture for a post, the one that the post shows when people share it is used.
 - Names are not protected: anyone can request a counter and raise its count.
 
 ## Self-hosting

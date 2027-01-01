@@ -90,24 +90,25 @@ test('private repositories look like unknown ones, even if the token can see the
 
 test('widgets without a name only answer at their own path', async (t) => {
   const asked = [];
-  const feeds = async (address, { withImages }) => {
-    asked.push([address, withImages]);
+  const feeds = async (address, { imageWidth, fields }) => {
+    asked.push([address, imageWidth, fields]);
     return { title: 'Blog <3', posts: [{ title: 'First "post"', date: '2026-01-02' }] };
   };
   const get = await start(t, { feeds });
   assert.match((await get('/typing?lines=Hello%20<b>;Bye')).text, /Hello &#60;b&#62;/);
   assert.match((await get('/typing')).text, /Add your text/);
   assert.equal((await get('/typing/alice')).status, 404);
-  const posts = await get('/blog-posts?blog=blog.example.com&layout=list');
+  const posts = await get('/blog-posts?blog=blog.example.com&layout=list&image=cover@src&title=(a');
   assert.match(posts.text, /Blog &#60;3/);
   assert.match(posts.text, /Jan 2, 2026/);
+  assert.match(posts.text, /height="70"/, 'as high as the one post needs');
   // The preview shows real posts as soon as there is an address.
   assert.match((await get('/preview/blog-posts.svg?sample=true&blog=blog.example.com')).text, /First/);
   assert.match((await get('/preview/blog-posts.svg?sample=true')).text, /My blog/);
   assert.match((await get('/blog-posts?blog=127.0.0.1')).text, /Add the address/);
   assert.deepEqual(asked, [
-    ['https://blog.example.com/', false],
-    ['https://blog.example.com/', true],
+    ['https://blog.example.com/', undefined, { image: 'cover@src' }],
+    ['https://blog.example.com/', 300, {}],
   ]);
 });
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { feedClient, isPublicAddress, parseFeed, readAddress } from '../src/feeds.mjs';
+import { feedClient, isPublicAddress, parseFeed, readAddress, readField } from '../src/feeds.mjs';
 
 const ghost = `<?xml version="1.0"?><rss version="2.0"><channel><title><![CDATA[Danni's Blog]]></title>
 <image><url>https://blog.example.com/favicon.png</url><title>Logo</title></image>
@@ -105,14 +105,15 @@ test('reads RSS and Atom', () => {
       {
         title: 'Tips & tricks',
         date: '2025-10-23',
+        link: undefined,
         image: 'https://blog.example.com/content/images/2025/07/a.png',
       },
-      { title: 'Second & last 🐝', image: 'https://blog.example.com/b.jpg' },
+      { title: 'Second & last 🐝', link: undefined, image: 'https://blog.example.com/b.jpg' },
     ],
   });
   const { title, posts } = parseFeed(atom, 'https://example.com/');
   assert.equal(title, 'Notes');
-  assert.deepEqual(posts, [{ title: 'One & two', date: '2026-02-03', image: undefined }]);
+  assert.deepEqual(posts, [{ title: 'One & two', date: '2026-02-03', link: undefined, image: undefined }]);
   assert.equal(parseFeed('<html><item></item></html>', 'https://example.com/'), undefined);
 });
 
@@ -126,7 +127,7 @@ test('finds the feed of a blog and puts small pictures into the answer', async (
     'https://blog.example.com/b.jpg': { type: 'text/html', body: '<script>' },
   });
   const [first, second] = await Promise.all(
-    [1, 2].map(() => feeds('https://blog.example.com/', { withImages: true })),
+    [1, 2].map(() => feeds('https://blog.example.com/', { imageWidth: 300 })),
   );
   assert.equal(first, second);
   assert.equal(first.posts[0].image, `data:image/png;base64,${Buffer.from('png').toString('base64')}`);
@@ -166,4 +167,36 @@ test('keeps posts for a while, also when the blog is down, and limits the reques
   assert.equal((await feeds('https://a.example.com/')).posts.length, 2);
   time = 26 * 60 * 60_000;
   assert.deepEqual(await feeds('https://a.example.com/'), {});
+});
+
+test('takes the picture from the post if the feed has none', async () => {
+  const feed = `<rss><channel><title>A</title><item><title>One</title><link>https://a.example.com/one/</link></item></channel></rss>`;
+  const { asked, feeds } = web({
+    'https://a.example.com/rss': feed,
+    'https://a.example.com/one/': '<head><meta content="/cover.jpg?a=1&amp;b=2" property="og:image"></head>',
+    'https://a.example.com/cover.jpg?a=1&b=2': { type: 'image/jpeg', body: 'jpg' },
+  });
+  const { posts } = await feeds('https://a.example.com/rss', { imageWidth: 300 });
+  assert.match(posts[0].image, /^data:image\/jpeg;base64,/);
+  // A list needs no pictures, so it does not ask for them.
+  asked.length = 0;
+  await feeds('https://a.example.com/rss', {});
+  assert.deepEqual(asked, ['https://a.example.com/rss']);
+});
+
+test('people can name the fields of unusual feeds', () => {
+  const feed = `<rss><channel><title>A</title><item><title>Wrong</title><my:name>Right</my:name>
+<cover><![CDATA[https://a.example.com/c.png]]></cover><thumb src="/t.png"/><box><img src="/i.png"></box>
+<when>2026-05-06</when></item></channel></rss>`;
+  const read = (fields) => parseFeed(feed, 'https://a.example.com/', fields).posts[0];
+  const post = read({ title: 'my:name', date: 'when', image: 'cover' });
+  assert.equal(post.title, 'Right');
+  assert.equal(post.date, '2026-05-06');
+  assert.equal(post.image, 'https://a.example.com/c.png');
+  assert.equal(read({ image: 'thumb@src' }).image, 'https://a.example.com/t.png');
+  assert.equal(read({ image: 'box' }).image, 'https://a.example.com/i.png');
+  assert.equal(read({ title: 'missing' }).title, 'Wrong', 'falls back');
+  assert.equal(readField(' media:content@url '), 'media:content@url');
+  for (const value of [null, '', 'a b', '(a+)+', 'a@', '<x>', 'a'.repeat(60)])
+    assert.equal(readField(value), undefined);
 });
