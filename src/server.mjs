@@ -9,6 +9,7 @@ import { githubClient } from './github.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
 import { applyStyle, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
+import { usageStats } from './usage.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -28,6 +29,13 @@ function perMinute(limit, now = Date.now) {
 // Optional footer links for public instances.
 const validLinks = (links) =>
   Object.fromEntries(Object.entries(links).filter(([, url]) => /^https?:\/\/[^\s"<>]+$/.test(url || '')));
+
+// Who runs a public instance. With a name, an address and an email, the page has an imprint and a privacy policy.
+const list = (text) => (text || '').split(';').flatMap((entry) => entry.trim() || []);
+const readOperator = ({ name, address, email, phone, vatId, providers } = {}) =>
+  name && list(address).length && email
+    ? { name, address: list(address), email, phone, vatId, providers: list(providers) }
+    : undefined;
 
 const types = {
   '.css': 'text/css; charset=utf-8',
@@ -56,11 +64,15 @@ function readPage(directory) {
 
 const escape = (text) => text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
-// Title and description of a widget page, for search engines and link previews.
-const widgetPage = (html, { name, description }) =>
+// Title and description of a page, for search engines and link previews.
+const withTitle = (html, title, description) =>
   html
-    .replace(/<title>[^<]*/, () => `<title>${escape(name)} for your README | Widgetbee`)
+    .replace(/<title>[^<]*/, () => `<title>${escape(title)} | Widgetbee`)
     .replace(/(name="description"\s+content=")[^"]*/, (_, start) => start + escape(description));
+const legalPages = {
+  '/imprint': ['Imprint', 'Who runs this instance of Widgetbee.'],
+  '/privacy': ['Privacy', 'Which data Widgetbee needs, why and for how long.'],
+};
 
 const COOKIE = 'widgetbee-login';
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
@@ -79,6 +91,8 @@ export function createApp(
     github,
     feeds = feedClient(),
     connections,
+    operator: operatorData,
+    usage = usageStats({}),
     widgets: all = collection,
     page = resolve(root, '../dist'),
   } = {},
@@ -93,14 +107,23 @@ export function createApp(
   const byPath = new Map(widgets.map((widget) => [widget.path, widget]));
   const byId = new Map(widgets.map((widget) => [widget.id, widget]));
   const catalog = JSON.stringify(widgets.map(describe));
+  const operator = readOperator(operatorData);
   const site = JSON.stringify({
-    links: validLinks(links),
+    links: { ...validLinks(links), ...(operator && { imprint: '/imprint', privacy: '/privacy' }) },
+    operator,
+    hasGithub: Boolean(github),
+    countsPage: usage.countsPage,
+    countsWidgets: usage.countsWidgets,
     canConnect: Boolean(connections),
     canChoose: Boolean(connections?.canChoose),
   });
   const files = readPage(page);
+  if (usage.script && files.has('/index.html')) {
+    const [type, html] = files.get('/index.html');
+    files.set('/index.html', [type, html.toString().replace('</head>', () => `${usage.script}</head>`)]);
+  }
   const today = () => new Date().toISOString().slice(0, 10);
-  const renderSvg = async (widget, name, params, { count = false, sample = false } = {}) => {
+  const renderSvg = async (widget, name, params, { count = false, sample = false, request } = {}) => {
     const day = today();
     // Widgets with their own counters can prefix the key, for example "stars:name". Names never contain a colon.
     const views = async (key) => store.hit(key, day, count && (await mayCount(key, day)));
@@ -113,6 +136,7 @@ export function createApp(
     const data =
       (sample && widget.sample({ name, day, options })) ||
       (await widget.load({ name, day, options, views, feeds, github: ask }));
+    if (request) usage.widgetUsed(widget, request, { name, options, theme });
     const svg = await widget.render(data, {
       theme,
       accent,
@@ -233,11 +257,20 @@ export function createApp(
           url.pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
         );
       if (url.pathname === '/api/widgets') return send(200, 'application/json', catalog);
+      if (operator && legalPages[url.pathname] && files.has('/index.html')) {
+        const [type, html] = files.get('/index.html');
+        return send(200, type, withTitle(html.toString(), ...legalPages[url.pathname]), 'no-cache');
+      }
       if (isWidgetPage) {
         const widget = byId.get(second);
         if (!widget) return notFound();
         const [type, html] = files.get('/index.html');
-        return send(200, type, widgetPage(html.toString(), widget), 'no-cache');
+        return send(
+          200,
+          type,
+          withTitle(html.toString(), `${widget.name} for your README`, widget.description),
+          'no-cache',
+        );
       }
       // Previews never count.
       if (first === 'preview' && !rest.length && second?.endsWith('.svg')) {
@@ -274,7 +307,7 @@ export function createApp(
       return send(
         200,
         'image/svg+xml',
-        await renderSvg(widget, name, url.searchParams, { count: req.method === 'GET' }),
+        await renderSvg(widget, name, url.searchParams, { count: req.method === 'GET', request: req }),
       );
     } catch {
       console.error('Widget request failed');
@@ -303,6 +336,20 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     newCountersPerMinute: Number(process.env.NEW_COUNTERS_PER_MINUTE) || 0,
     connections,
     github: token ? githubClient(token, { connections }) : undefined,
+    operator: {
+      name: process.env.OPERATOR_NAME,
+      address: process.env.OPERATOR_ADDRESS,
+      email: process.env.OPERATOR_EMAIL,
+      phone: process.env.OPERATOR_PHONE,
+      vatId: process.env.OPERATOR_VAT_ID,
+      providers: process.env.OPERATOR_PROVIDERS,
+    },
+    usage: usageStats({
+      url: process.env.UMAMI_URL,
+      pageId: process.env.UMAMI_PAGE_ID,
+      widgetsId: process.env.UMAMI_WIDGETS_ID,
+      store,
+    }),
     links: {
       status: process.env.STATUS_URL,
       imprint: process.env.IMPRINT_URL,
