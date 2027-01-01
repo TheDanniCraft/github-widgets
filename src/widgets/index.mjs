@@ -1,12 +1,25 @@
+import blogPosts from './blog-posts.mjs';
 import contributions from './contributions.mjs';
 import githubStats from './github-stats.mjs';
 import languages from './languages.mjs';
 import profileViews from './profile-views.mjs';
+import repositoryCard from './repository-card.mjs';
+import starHistory from './star-history.mjs';
+import typingText from './typing-text.mjs';
 import { styleParameters } from '../style.mjs';
 import { themes } from '../themes.mjs';
 
 // Every widget in the collection, in page order. See CONTRIBUTING.md for the format.
-export const widgets = [profileViews, githubStats, contributions, languages];
+export const widgets = [
+  profileViews,
+  githubStats,
+  contributions,
+  languages,
+  repositoryCard,
+  starHistory,
+  blogPosts,
+  typingText,
+];
 
 const themeChoices = Object.entries(themes).map(([value, { name }]) => ({ value, label: name }));
 
@@ -24,9 +37,11 @@ export function describe({
   width,
   height,
   sample,
+  inspect,
   classes = [],
   settings = [],
   needsGithub = false,
+  subject = 'user',
 }) {
   return {
     id,
@@ -38,7 +53,9 @@ export function describe({
     width,
     height,
     hasSample: Boolean(sample),
+    canInspect: Boolean(inspect),
     needsGithub,
+    subject,
     classes: ['card', ...classes],
     settings: [themeSetting, ...settings],
   };
@@ -51,6 +68,8 @@ export function validate(list) {
   for (const widget of list) {
     for (const key of ['id', 'path', 'name', 'category', 'description', 'width', 'height', 'load', 'render'])
       if (!widget[key]) throw new Error(`Widget "${widget.id}" is missing "${key}"`);
+    if (!['user', 'repository', 'none'].includes(widget.subject || 'user'))
+      throw new Error(`Widget "${widget.id}" has an unknown subject`);
     for (const { name } of widget.settings || [])
       if ([...styleParameters, 'username', 'sample'].includes(name))
         throw new Error(`Widget "${widget.id}" can not have a setting called "${name}", every widget has it`);

@@ -18,12 +18,16 @@
 
 Small, transparent SVG widgets for your GitHub README. Free, open source and without visitor tracking. Use the free hosted version or run your own.
 
-| Widget            | Path                           | Shows                                                                          |
-| ----------------- | ------------------------------ | ------------------------------------------------------------------------------ |
-| **Profile views** | `/stats/YOUR-USERNAME`         | Views of the last seven days, the weekly sum and the all-time total            |
-| **GitHub stats**  | `/github-stats/NAME`           | Stars, commits, pull requests and more, for a person or an organization        |
-| **Contributions** | `/contributions/YOUR-USERNAME` | Your contributions as a calendar, dots, one bar per week or as numbers         |
-| **Languages**     | `/languages/YOUR-USERNAME`     | The languages in your repositories as one bar, a ring, one bar each or compact |
+| Widget              | Path                             | Shows                                                                                                     |
+| ------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Profile views**   | `/stats/YOUR-USERNAME`           | Views of the last seven days, the weekly sum and the all-time total                                       |
+| **GitHub stats**    | `/github-stats/NAME`             | Stars, commits, pull requests and more, for a person or an organization                                   |
+| **Contributions**   | `/contributions/YOUR-USERNAME`   | Your contributions as a calendar, dots, one bar per week or as numbers                                    |
+| **Languages**       | `/languages/YOUR-USERNAME`       | The languages in your repositories as one bar, a ring, one bar each or compact                            |
+| **Repository card** | `/repo/OWNER/REPOSITORY`         | The commits of the last year, newest release, stars and more of a public repository, small or as a banner |
+| **Star history**    | `/star-history/OWNER/REPOSITORY` | How the stars of a public repository grew, as a curve or new stars as bars                                |
+| **Blog posts**      | `/blog-posts?blog=YOUR-BLOG`     | The newest posts of your blog, with pictures, as a list or only the newest one                            |
+| **Typing text**     | `/typing?lines=ONE;TWO`          | Your own lines, typed one after the other                                                                 |
 
 This one is live and counts views of this README:
 
@@ -88,27 +92,45 @@ Colors are six hex digits without `#`, for example `accent=ff79c6`. Invalid valu
 
 Some widgets have more:
 
-| Widget                   | Parameter                                                   | Values                                                                                                                                       |
-| ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contributions, Languages | `palette`                                                   | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
-| GitHub stats             | `layout`                                                    | `grid` (default), `list`, `row`                                                                                                              |
-| GitHub stats             | `stars`, `commits`, `pulls`, `issues`, `repos`, `followers` | `hide` removes that number. For organizations, `commits` stands for forks and `followers` for languages.                                     |
-| Contributions            | `layout`                                                    | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
-| Contributions            | `months`, `total`                                           | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
-| Languages                | `layout`                                                    | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
-| Languages                | `count`                                                     | How many languages to show, `1` to `6`. Default: `6`. `compact` shows up to three. The rest is listed as Other.                              |
-| Languages                | `legend`, `percent`                                         | `hide` removes the legend or only the percentages                                                                                            |
-| Languages                | `colors`                                                    | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
-| Languages                | `hide`                                                      | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
+| Widget                   | Parameter                                                                                      | Values                                                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contributions, Languages | `palette`                                                                                      | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
+| GitHub stats             | `layout`                                                                                       | `grid` (default), `list`, `row`                                                                                                              |
+| GitHub stats             | `stars`, `commits`, `pulls`, `issues`, `repos`, `followers`                                    | `hide` removes that number. For organizations, `commits` stands for forks and `followers` for languages.                                     |
+| Contributions            | `layout`                                                                                       | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
+| Contributions            | `months`, `total`                                                                              | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
+| Languages                | `layout`                                                                                       | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
+| Languages                | `count`                                                                                        | How many languages to show, `1` to `6`. Default: `6`. `compact` shows up to three. The rest is listed as Other.                              |
+| Languages                | `legend`, `percent`                                                                            | `hide` removes the legend or only the percentages                                                                                            |
+| Repository card          | `layout`                                                                                       | `banner` (default) for the top of a README, `card`, `compact`. `compact` shows up to three numbers.                                          |
+| Repository card          | `activity`, `release`, `owner`, `description`, `language`, `stars`, `forks`, `issues`, `pulls` | `hide` removes that part                                                                                                                     |
+| Star history             | `layout`                                                                                       | `area` (default), `line`, `bars`                                                                                                             |
+| Star history             | `range`                                                                                        | `all` (default), `year`                                                                                                                      |
+| Star history             | `total`, `axes`                                                                                | `hide` removes the total, or the scale and the dates                                                                                         |
+| Blog posts               | `blog`                                                                                         | Address of your blog or its feed, for example `blog=blog.example.com`                                                                        |
+| Blog posts               | `layout`                                                                                       | `cards` (default) with pictures, `list`, `featured` for only the newest post                                                                 |
+| Blog posts               | `count`                                                                                        | How many posts to show, `1` to `5`. Default: `3`.                                                                                            |
+| Blog posts               | `heading`, `dates`                                                                             | `hide` removes the name of the blog or the dates                                                                                             |
+| Blog posts               | `title`, `image`, `date`                                                                       | The field of the feed to use, for example `image=enclosure@url`. Found automatically, and the page lists what your feed has.                 |
+| Typing text              | `lines`                                                                                        | Up to six lines with 60 letters each, separated by `;` and URL-encoded                                                                       |
+| Typing text              | `size`, `align`, `speed`                                                                       | `medium` (default), `small`, `large`; `left` (default), `center`; `normal` (default), `slow`, `fast`                                         |
+| Typing text              | `color`                                                                                        | `text` (default) or `accent`                                                                                                                 |
+| Typing text              | `cursor`, `repeat`                                                                             | `hide` removes the cursor, or stops after the last line                                                                                      |
+| Languages                | `colors`                                                                                       | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
+| Languages                | `hide`                                                                                         | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
 
 With `css` you can style the card as `.card`, and these parts:
 
-| Widget        | Classes                                                                                                                    |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Profile views | `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`                                                                    |
-| GitHub stats  | `.entry`, `.icon`, `.value`, `.label`, and one for each number, for example `.stars`                                       |
-| Contributions | `.month`, `.cell`, `.level-0` to `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`                             |
-| Languages     | `.heading`, `.name`, `.segment`, `.segment-1` to `.segment-6`, `.segment-other`, `.track`, `.dot`, `.language`, `.percent` |
+| Widget          | Classes                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Profile views   | `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`                                                                                                            |
+| GitHub stats    | `.entry`, `.icon`, `.value`, `.label`, and one for each number, for example `.stars`                                                                               |
+| Contributions   | `.month`, `.cell`, `.level-0` to `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`                                                                     |
+| Languages       | `.heading`, `.name`, `.segment`, `.segment-1` to `.segment-6`, `.segment-other`, `.track`, `.dot`, `.language`, `.percent`                                         |
+| Repository card | `.name`, `.owner`, `.archived`, `.description`, `.release`, `.activity`, `.bar`, `.commits`, `.icon`, `.dot`, `.fact`, and one for each part, for example `.stars` |
+| Star history    | `.total`, `.label`, `.area`, `.line`, `.bar`, `.grid`, `.scale`, `.date`                                                                                           |
+| Blog posts      | `.heading`, `.post`, `.picture`, `.title`, `.date`, `.dot`                                                                                                         |
+| Typing text     | `.line`, `.cursor`                                                                                                                                                 |
 
 Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff93c4 }`. `.card { stroke-width: 6 }` for example becomes `css=.card%7Bstroke-width%3A6%7D`. Fonts and images from other websites do not load in a README.
 
@@ -120,6 +142,8 @@ Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff9
 - Days are counted in UTC.
 - The app stores only daily totals per name. No IP addresses, cookies or visitor identities. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
 - GitHub stats, contributions and languages come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
+- Repository card and Star history only work for public repositories. Private ones look like unknown ones, even if you connect GitHub. Star history adds up the new stars per week that GitHub reports. GitHub does not say who gave them.
+- Blog posts come from the RSS or Atom feed of the blog and are kept in memory for about 30 minutes. This works with Ghost, WordPress, Medium, DEV and every other blog with a feed. If the feed has no picture for a post, the one that the post shows when people share it is used.
 - Names are not protected: anyone can request a counter and raise its count.
 
 ## Self-hosting
@@ -154,18 +178,18 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 
 **Coolify:** create an application from the `production` branch of this repository with the Docker Compose build pack. The branch always holds the latest release. Then set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
 
-| Variable                                           | Default                             | Description                                                                                                               |
-| -------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `APP_PORT`                                         | `3000`                              | Host port used by Docker Compose                                                                                          |
-| `REDIS_URL`                                        | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                                  |
-| `DB_PATH`                                          | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                                             |
-| `HOST`                                             | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                                             |
-| `PORT`                                             | `3000`                              | Listen port                                                                                                               |
-| `NEW_COUNTERS_PER_MINUTE`                          | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.                   |
-| `GITHUB_TOKEN`                                     | not set                             | Turns on GitHub stats, Contributions and Languages. Use a classic token without any scope, it then only sees public data. |
-| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).                    |
-| `GITHUB_APP_SLUG`                                  | not set                             | Optional. Lets connected people choose private repositories for Languages.                                                |
-| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`         | not set                             | Optional links in the page footer                                                                                         |
+| Variable                                           | Default                             | Description                                                                                                       |
+| -------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`                                         | `3000`                              | Host port used by Docker Compose                                                                                  |
+| `REDIS_URL`                                        | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                          |
+| `DB_PATH`                                          | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                                     |
+| `HOST`                                             | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                                     |
+| `PORT`                                             | `3000`                              | Listen port                                                                                                       |
+| `NEW_COUNTERS_PER_MINUTE`                          | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.           |
+| `GITHUB_TOKEN`                                     | not set                             | Turns on all widgets with data from GitHub. Use a classic token without any scope, it then only sees public data. |
+| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).            |
+| `GITHUB_APP_SLUG`                                  | not set                             | Optional. Lets connected people choose private repositories for Languages.                                        |
+| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`         | not set                             | Optional links in the page footer                                                                                 |
 
 Good to know:
 
@@ -177,7 +201,7 @@ Good to know:
 
 ### Data from GitHub
 
-GitHub stats, Contributions and Languages need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
+GitHub stats, Contributions, Languages, Repository card and Star history need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
 
 On an instance for many people, you can also let them connect their own GitHub account. Their widgets then use their own limit and update more often. To offer this:
 
@@ -192,17 +216,18 @@ Access tokens are stored encrypted with a key made from the client secret. If yo
 
 ## Endpoints
 
-| Endpoint                                                    | Counts a view | Returns                                          |
-| ----------------------------------------------------------- | ------------- | ------------------------------------------------ |
-| `GET /stats/:name`                                          | yes           | The widget as SVG                                |
-| `GET /preview/profile-views.svg?username=:name`             | no            | The widget as SVG                                |
-| `GET /preview/profile-views.svg?username=:name&sample=true` | no            | The widget with example numbers as SVG           |
-| `GET /api/counters/:name`                                   | no            | Total, today and the last seven days as JSON     |
-| `GET /api/widgets`                                          | no            | All widgets with their settings as JSON          |
-| `GET /api/themes`                                           | no            | All themes as JSON                               |
-| `GET /healthz`                                              | no            | Health status, including the database connection |
+| Endpoint                                                    | Counts a view | Returns                                            |
+| ----------------------------------------------------------- | ------------- | -------------------------------------------------- |
+| `GET /stats/:name`                                          | yes           | The widget as SVG                                  |
+| `GET /preview/profile-views.svg?username=:name`             | no            | The widget as SVG                                  |
+| `GET /preview/profile-views.svg?username=:name&sample=true` | no            | The widget with example numbers as SVG             |
+| `GET /api/counters/:name`                                   | no            | Total, today and the last seven days as JSON       |
+| `GET /api/widgets`                                          | no            | All widgets with their settings as JSON            |
+| `GET /api/inspect/blog-posts?blog=:address`                 | no            | The blog system and the fields of its feed as JSON |
+| `GET /api/themes`                                           | no            | All themes as JSON                                 |
+| `GET /healthz`                                              | no            | Health status, including the database connection   |
 
-Names are case-insensitive, 1 to 64 characters, and may contain letters, numbers, `_` and `-`. They must start with a letter or number.
+Names are case-insensitive, 1 to 64 characters, and may contain letters, numbers, `_` and `-`. They must start with a letter or number. Widgets for a repository take `OWNER/REPOSITORY` instead, also as `username` of a preview. Widgets like Typing text need no name.
 
 ## Contributing
 

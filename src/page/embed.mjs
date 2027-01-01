@@ -4,6 +4,42 @@ import { defaultRadius, hasCard } from '../style-limits.mjs';
 // Shown until somebody enters a name.
 export const placeholder = 'octocat';
 
+// The field that says whom or what a widget is about. Some widgets need none.
+export const subjects = {
+  user: {
+    label: 'Your GitHub username',
+    placeholder,
+    standIn: 'YOUR-USERNAME',
+    read: (text) => text.trim().replace(/^@/, ''),
+    isValid: (name) => isUsername(name),
+    invalid: 'GitHub usernames only have letters, numbers and single hyphens.',
+    missing: 'Enter your username first, it goes into the code.',
+  },
+  repository: {
+    label: 'Your repository',
+    placeholder: 'octocat/Hello-World',
+    standIn: 'OWNER/REPOSITORY',
+    // People also paste the address of the repository.
+    read: (text) =>
+      text
+        .trim()
+        .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '')
+        .split(/[?#]/)[0]
+        .split('/')
+        .slice(0, 2)
+        .join('/')
+        .replace(/\.git$/, ''),
+    isValid: (name) => {
+      const [owner, repository, ...rest] = name.split('/');
+      return !rest.length && isUsername(owner) && /^(?!\.{1,2}$)[\w.-]{1,100}$/.test(repository || '');
+    },
+    invalid: 'Enter it like on GitHub, for example octocat/Hello-World.',
+    missing: 'Enter your repository first, it goes into the code.',
+  },
+};
+
+export const placeholderFor = ({ subject }) => subjects[subject]?.placeholder || '';
+
 export const isUsername = (name) => /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(name);
 
 // Every word has to appear in the name, the description or the category.
@@ -75,19 +111,42 @@ const query = (options) => {
 };
 
 export const previewUrl = (widget, username, options) =>
-  `/preview/${widget.id}.svg${query({ username, ...(widget.hasSample && { sample: true }), ...options })}`;
+  `/preview/${widget.id}.svg${query({ ...(username && { username }), ...(widget.hasSample && { sample: true }), ...options })}`;
+
+// Where a click on the picture leads. Without a link, GitHub only opens the picture itself.
+function linkOf(widget, name, options) {
+  if (widget.subject === 'repository') return `https://github.com/${name}`;
+  const setting = widget.settings?.find(({ isLink }) => isLink);
+  const address = setting && options[setting.name];
+  if (!address) return '';
+  try {
+    const url = new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`);
+    // These characters would end the link in the code.
+    return url.href.replace(/[()"'<>]/g, (character) => `%${character.charCodeAt(0).toString(16)}`);
+  } catch {
+    return '';
+  }
+}
 
 // With a dark theme, GitHub switches the image together with its own light and dark mode.
 export function embedCode(widget, username, options, darkTheme, origin) {
-  const url = (values) => `${origin}/${widget.path}/${username}${query(values)}`;
-  const alt = `${widget.name} of ${username}`;
-  if (!darkTheme) return `![${alt}](${url(options)})`;
+  const path = [widget.path, username].filter(Boolean).join('/');
+  const url = (values) => `${origin}/${path}${query(values)}`;
+  const alt = username ? `${widget.name} of ${username}` : widget.name;
+  const link = linkOf(widget, username, options);
+  const image = `![${alt}](${url(options)})`;
+  if (!darkTheme) return link ? `[${image}](${link})` : image;
   // Ampersands separate the query parameters and have to be escaped in HTML.
   const html = (values) => url(values).replaceAll('&', '&amp;');
-  return [
+  const picture = [
     '<picture>',
     `  <source media="(prefers-color-scheme: dark)" srcset="${html({ ...options, theme: darkTheme })}" />`,
     `  <img src="${html(options)}" alt="${alt}" />`,
     '</picture>',
-  ].join('\n');
+  ];
+  return (
+    link
+      ? [`<a href="${link.replaceAll('&', '&amp;')}">`, ...picture.map((line) => `  ${line}`), '</a>']
+      : picture
+  ).join('\n');
 }

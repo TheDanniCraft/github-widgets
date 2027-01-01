@@ -193,7 +193,11 @@ test('widgets with GitHub data need a token and answer for unknown names', async
   const withToken = await start({ github });
   try {
     assert.equal((await fetch(without.url + '/languages/alice')).status, 404);
-    assert.equal((await (await fetch(without.url + '/api/widgets')).json()).length, 1);
+    const offered = await (await fetch(without.url + '/api/widgets')).json();
+    assert.deepEqual(
+      offered.map(({ id }) => id),
+      ['profile-views', 'blog-posts', 'typing-text'],
+    );
     for (const path of ['languages', 'contributions'])
       assert.match(await (await fetch(`${withToken.url}/${path}/Alice`)).text(), /does not know this name/);
     assert.deepEqual(asked, ['alice', 'alice']);
@@ -205,4 +209,25 @@ test('widgets with GitHub data need a token and answer for unknown names', async
   } finally {
     for (const { app } of [without, withToken]) await new Promise((resolve) => app.close(resolve));
   }
+});
+
+test('REST requests all count, and a page that fails keeps the old result', async () => {
+  const state = { time: 0, urls: [], isDown: false };
+  const github = githubClient('secret', {
+    now: () => state.time,
+    requestsPerMinute: 3,
+    fetch: async (url) => {
+      state.urls.push(url);
+      return answer([url.at(-1)], !(state.isDown && url.endsWith('2')));
+    },
+  });
+  const read = () =>
+    github.read('alice', ['/a?page=1', '/a?page=2'], (pages) => pages.flat().join(), { freshFor: 1000 });
+  assert.equal(await read(), '1,2');
+  assert.equal(await read(), '1,2');
+  assert.deepEqual(state.urls, ['https://api.github.com/a?page=1', 'https://api.github.com/a?page=2']);
+  await assert.rejects(github.read('alice', ['/b', '/c'], (pages) => pages));
+  state.time = 60_000;
+  state.isDown = true;
+  assert.equal(await read(), '1,2');
 });

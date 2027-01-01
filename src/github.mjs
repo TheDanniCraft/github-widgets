@@ -19,21 +19,19 @@ export function githubClient(
   let windowStart = -Infinity;
   let used = 0;
 
-  async function request(query, variables, owner, ownVariables) {
+  // ask(token, isOwn) makes the requests, count says how many they are.
+  async function request(owner, count, ask) {
     const own = await connections?.token(owner);
     if (own)
       try {
-        return {
-          data: await send(own, query, { ...variables, ...ownVariables }),
-          freshFor: connectedFreshFor,
-        };
+        return { data: await ask(own, true), freshFor: connectedFreshFor };
       } catch (error) {
         if (error.status === 401) await connections.forget(owner);
       }
     if (now() - windowStart >= MINUTE) [windowStart, used] = [now(), 0];
-    if (used >= requestsPerMinute) throw new Error('Too many GitHub requests');
-    used++;
-    return { data: await send(token, query, variables), freshFor };
+    if (used + count > requestsPerMinute) throw new Error('Too many GitHub requests');
+    used += count;
+    return { data: await ask(token, false), freshFor };
   }
 
   async function send(token, query, variables) {
@@ -55,11 +53,41 @@ export function githubClient(
     return data;
   }
 
+  async function read(token, path) {
+    const response = await fetch(`https://api.github.com${path}`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'widgetbee',
+        'X-GitHub-Api-Version': '2026-03-10',
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok)
+      throw Object.assign(new Error(`GitHub answered with ${response.status}`), { status: response.status });
+    return response.json();
+  }
+
   // pick turns the response into what the widget needs. Only that is kept.
   // owner is the person the widget belongs to, in lower case.
   // ownVariables are only used with the token of that person, for what the shared one must not show.
-  async function github(owner, query, variables, pick = (data) => data, ownVariables) {
-    const key = JSON.stringify([owner, query, variables]);
+  const github = (owner, query, variables, pick = (data) => data, ownVariables) =>
+    keep(JSON.stringify([owner, query, variables]), pick, () =>
+      request(owner, 1, (token, isOwn) =>
+        send(token, query, isOwn ? { ...variables, ...ownVariables } : variables),
+      ),
+    );
+
+  // For what only the REST API has. Asks for all paths at once, pick gets the list of answers.
+  github.read = (owner, paths, pick, { freshFor } = {}) =>
+    keep(JSON.stringify([owner, paths]), pick, async () => {
+      const answer = await request(owner, paths.length, (token) =>
+        Promise.all(paths.map((path) => read(token, path))),
+      );
+      return { ...answer, ...(freshFor && { freshFor }) };
+    });
+
+  async function keep(key, pick, load) {
     const entry = cache.get(key) || {};
     if (entry.pending) return entry.pending;
     if (now() < entry.retryAt) return entry.value;
@@ -68,7 +96,7 @@ export function githubClient(
       cache.set(key, values);
       if (cache.size > maxEntries) cache.delete(cache.keys().next().value);
     };
-    const pending = request(query, variables, owner, ownVariables).then(
+    const pending = load().then(
       ({ data, freshFor }) => {
         const value = pick(data);
         save({ value, loadedAt: now(), retryAt: now() + freshFor });

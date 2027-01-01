@@ -2,6 +2,57 @@
 export const escapeText = (value) =>
   String(value).replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
+// Everything that is not allowed in XML, for example control characters from a foreign text.
+const forbidden = /[^\t\n\r\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+const graphemes = new Intl.Segmenter('en');
+const isWide =
+  /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60]|\p{Emoji_Presentation}|\uFE0F/u;
+
+// The letters of a text with the space they take. Emojis and Chinese characters are as wide as two letters.
+export const letters = (value) =>
+  Array.from(graphemes.segment(String(value).replace(forbidden, '')), ({ segment }) => ({
+    letter: segment,
+    width: isWide.test(segment) ? 2 : 1,
+  }));
+export const textWidth = (value) => letters(value).reduce((sum, { width }) => sum + width, 0);
+
+// Cuts a text that is too long for its place. Every letter of the monospace font is 0.6 times its size wide.
+export function fit(value, max) {
+  if (textWidth(value) <= max)
+    return letters(value)
+      .map(({ letter }) => letter)
+      .join('');
+  let result = '';
+  let used = 1;
+  for (const { letter, width } of letters(value)) {
+    if ((used += width) > max) break;
+    result += letter;
+  }
+  return `${result.trimEnd()}…`;
+}
+
+// Breaks a text into lines. What does not fit into the last line is cut off.
+export function wrap(value, max, count) {
+  const words = String(value).split(/\s+/).filter(Boolean);
+  const lines = [];
+  while (words.length && lines.length < count) {
+    if (lines.length === count - 1) {
+      lines.push(fit(words.join(' '), max));
+      break;
+    }
+    let line = words.shift();
+    while (words.length && textWidth(`${line} ${words[0]}`) <= max) line += ` ${words.shift()}`;
+    lines.push(fit(line, max));
+  }
+  return lines;
+}
+
+// Long numbers get short, for example 534K.
+export const short = (value) =>
+  value < 10_000
+    ? number(value)
+    : value.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+
 export const number = (value) => value.toLocaleString('en-US');
 
 export function frame({ width, height }, { title, description = '', text }, content) {
