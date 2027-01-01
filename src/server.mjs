@@ -41,6 +41,7 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
+  '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.txt': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
@@ -69,6 +70,37 @@ const withTitle = (html, title, description) =>
   html
     .replace(/<title>[^<]*/, () => `<title>${escape(title)} | Widgetbee`)
     .replace(/(name="description"\s+content=")[^"]*/, (_, start) => start + escape(description));
+
+// The address people use, for everything that needs a full link. Never taken from a request, because anyone can send any host.
+const readPublicUrl = (text) => {
+  const url = URL.parse(text || '');
+  return url && /^https?:$/.test(url.protocol) ? url.origin : undefined;
+};
+
+// Link previews in chats and social networks, and the one address of a page for search engines.
+function withPreview(html, path, origin) {
+  const title = html.match(/<title>([^<]*)/)?.[1] || 'Widgetbee';
+  const description = html.match(/name="description"\s+content="([^"]*)/)?.[1] || '';
+  const tags = [
+    ['property="og:type"', 'website'],
+    ['property="og:site_name"', 'Widgetbee'],
+    ['property="og:title"', title],
+    ['property="og:description"', description],
+    ...(origin
+      ? [
+          ['property="og:url"', origin + path],
+          ['property="og:image"', `${origin}/social.png`],
+          ['property="og:image:width"', '1200'],
+          ['property="og:image:height"', '630'],
+          ['property="og:image:alt"', 'Widgetbee: widgets for your README'],
+          ['name="twitter:card"', 'summary_large_image'],
+        ]
+      : []),
+  ].map(([name, content]) => `<meta ${name} content="${content}" />`);
+  if (origin) tags.push(`<link rel="canonical" href="${origin}${path}" />`);
+  return html.replace('</head>', () => `${tags.join('')}</head>`);
+}
+
 const legalPages = {
   '/imprint': ['Imprint', 'Who runs this instance of Widgetbee.'],
   '/privacy': ['Privacy', 'Which data Widgetbee needs, why and for how long.'],
@@ -92,6 +124,7 @@ export function createApp(
     feeds = feedClient(),
     connections,
     operator: operatorData,
+    publicUrl,
     usage = usageStats({}),
     widgets: all = collection,
     page = resolve(root, '../dist'),
@@ -118,6 +151,15 @@ export function createApp(
     canChoose: Boolean(connections?.canChoose),
   });
   const files = readPage(page);
+  const origin = readPublicUrl(publicUrl);
+  const sitemap =
+    origin &&
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[
+      '/',
+      ...widgets.map(({ id }) => `/widgets/${id}`),
+    ]
+      .map((path) => `  <url><loc>${origin}${path}</loc></url>\n`)
+      .join('')}</urlset>\n`;
   if (usage.script && files.has('/index.html')) {
     const [type, html] = files.get('/index.html');
     files.set('/index.html', [type, html.toString().replace('</head>', () => `${usage.script}</head>`)]);
@@ -217,6 +259,11 @@ export function createApp(
       });
       res.end(req.method === 'HEAD' ? undefined : body);
     };
+    const sendPage = (path, ...head) => {
+      const [type, html] = files.get('/index.html');
+      const text = head.length ? withTitle(html.toString(), ...head) : html.toString();
+      return send(200, type, withPreview(text, path, origin), 'no-cache');
+    };
     // People get the page, which shows that nothing is here. Everything else gets a short text.
     const notFound = () =>
       files.has('/index.html') && req.headers.accept?.includes('text/html')
@@ -248,7 +295,18 @@ export function createApp(
       const isWidgetPage = first === 'widgets' && second && !rest.length;
       if ((url.pathname === '/' || isWidgetPage) && !files.has('/index.html'))
         return send(503, 'text/plain', 'The page is not built yet. Run "npm run build" and restart.');
-      const file = files.get(url.pathname === '/' ? '/index.html' : url.pathname);
+      if (url.pathname === '/' || url.pathname === '/index.html')
+        return files.has('/index.html') ? sendPage('/') : notFound();
+      if (sitemap && url.pathname === '/sitemap.xml')
+        return send(200, 'application/xml; charset=utf-8', sitemap, 'no-cache');
+      if (sitemap && url.pathname === '/robots.txt')
+        return send(
+          200,
+          'text/plain; charset=utf-8',
+          `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,
+          'no-cache',
+        );
+      const file = files.get(url.pathname);
       // File names in /assets contain a hash of their content.
       if (file)
         return send(
@@ -257,20 +315,12 @@ export function createApp(
           url.pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
         );
       if (url.pathname === '/api/widgets') return send(200, 'application/json', catalog);
-      if (operator && legalPages[url.pathname] && files.has('/index.html')) {
-        const [type, html] = files.get('/index.html');
-        return send(200, type, withTitle(html.toString(), ...legalPages[url.pathname]), 'no-cache');
-      }
+      if (operator && legalPages[url.pathname] && files.has('/index.html'))
+        return sendPage(url.pathname, ...legalPages[url.pathname]);
       if (isWidgetPage) {
         const widget = byId.get(second);
         if (!widget) return notFound();
-        const [type, html] = files.get('/index.html');
-        return send(
-          200,
-          type,
-          withTitle(html.toString(), `${widget.name} for your README`, widget.description),
-          'no-cache',
-        );
+        return sendPage(url.pathname, `${widget.name} for your GitHub README`, widget.description);
       }
       // Previews never count.
       if (first === 'preview' && !rest.length && second?.endsWith('.svg')) {
@@ -344,6 +394,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       vatId: process.env.OPERATOR_VAT_ID,
       providers: process.env.OPERATOR_PROVIDERS,
     },
+    publicUrl: process.env.PUBLIC_URL,
     usage: usageStats({
       url: process.env.UMAMI_URL,
       pageId: process.env.UMAMI_PAGE_ID,
