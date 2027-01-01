@@ -28,19 +28,12 @@ const count = {
 const heading = visibility('heading', 'Name of the blog');
 const dates = visibility('dates', 'Dates');
 
-// Only for feeds that are built in an unusual way.
+// Found automatically. The page offers what inspect finds in the feed.
 const fields = [
-  ['title', 'Title', 'title'],
-  ['image', 'Picture', 'media:content@url'],
-  ['date', 'Date', 'pubDate'],
-].map(([name, label, placeholder]) => ({
-  name,
-  label,
-  type: 'text',
-  placeholder,
-  maxLength: 80,
-  section: 'Map the fields of your feed',
-}));
+  ['title', 'Title'],
+  ['image', 'Picture'],
+  ['date', 'Date'],
+].map(([name, label]) => ({ name, label, type: 'found', section: 'Choose the fields yourself' }));
 
 const top = ({ heading }) => (heading ? 30 : 0);
 const sizes = {
@@ -112,7 +105,7 @@ export default {
   name: 'Blog posts',
   category: 'Content',
   description: 'Shows the newest posts of your blog, with their pictures.',
-  note: 'Enter the address of your blog, Widgetbee finds the feed and the pictures itself. This works with Ghost, WordPress, Medium, DEV and every other blog with an RSS or Atom feed. New posts appear within an hour.',
+  note: 'Enter the address of your blog, Widgetbee recognizes the blog system and finds titles and pictures itself. This works with Ghost, WordPress, Medium, DEV and every other blog with an RSS or Atom feed. New posts appear within an hour.',
   subject: 'none',
   width: 420,
   height: 246,
@@ -129,6 +122,24 @@ export default {
     ),
   }),
   classes: ['heading', 'post', 'picture', 'title', 'date', 'dot'],
+  inspect: async ({ options: { blog }, feeds }) => {
+    if (!blog) return { isProblem: true, message: 'This is not the address of a public website.' };
+    const { posts, engine, fields: found } = await feeds.inspect(blog);
+    if (!posts) return { isProblem: true, message: 'There is no feed at this address.' };
+    const system = engine && [engine.name, engine.version].filter(Boolean).join(' ');
+    return {
+      message: `${system ? `${system} detected` : 'Feed found'}. Title, picture and date are set up for you.`,
+      choices: Object.fromEntries(
+        fields.map(({ name }) => [
+          name,
+          [
+            { value: '', label: 'Automatic', sample: posts[0][name] },
+            ...found[name].map(({ field, sample }) => ({ value: field, label: field, sample })),
+          ],
+        ]),
+      ),
+    };
+  },
   load: async ({ options: { blog, layout, fields }, feeds }) =>
     blog ? feeds(blog, { fields, imageWidth: { cards: 300, featured: 600 }[layout] }) : { isMissing: true },
   // With an address, the preview shows the real posts, so people see right away if it works.

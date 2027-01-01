@@ -29,12 +29,12 @@ export function ReadmePreview({ widget, username, options, mode, onModeChange })
           onChange={onModeChange}
         />
       </div>
-      <p className="readme-title">{isRepository ? username.split('/')[1] : 'Hi there 👋'}</p>
-      <p>
-        {isRepository
-          ? 'This is the README of your project.'
-          : `${username ? `I’m ${username}. ` : ''}Nice to see you here!`}
-      </p>
+      {!isRepository && (
+        <>
+          <p className="readme-title">Hi there 👋</p>
+          <p>{username && `I’m ${username}. `}Nice to see you here!</p>
+        </>
+      )}
       <div className="readme-widget" style={{ minHeight: widget.height }}>
         {failed === src ? (
           <div role="alert">
@@ -61,6 +61,8 @@ export function ReadmePreview({ widget, username, options, mode, onModeChange })
           />
         )}
       </div>
+      {/* Widgets about a repository are at home at the top of its README. */}
+      {isRepository && <p>This is the README of your project.</p>}
     </div>
   );
 }

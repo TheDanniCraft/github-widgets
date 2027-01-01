@@ -150,6 +150,9 @@ export default {
   // Return undefined to show the real data instead.
   sample: () => ({ total: 128 }),
 
+  // Optional. Looks at what people entered and returns { message, isProblem, choices: { setting: [{ value, label,
+  // sample }] } } for the page. Settings of the type 'found' offer these choices: inspect: ({ options, feeds }) => …
+
   // Optional, if a setting or the data changes the size: size: (options, data) => ({ width, height }).
 
   // Returns the SVG. src/svg.mjs has helpers for it. Escape any text that does not come from your own code.

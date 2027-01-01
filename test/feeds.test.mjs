@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { feedClient, isPublicAddress, parseFeed, readAddress, readField } from '../src/feeds.mjs';
+import { feedClient, isPublicAddress, listFields, parseFeed, readAddress, readField } from '../src/feeds.mjs';
 
 const ghost = `<?xml version="1.0"?><rss version="2.0"><channel><title><![CDATA[Danni's Blog]]></title>
 <image><url>https://blog.example.com/favicon.png</url><title>Logo</title></image>
@@ -199,4 +199,27 @@ test('people can name the fields of unusual feeds', () => {
   assert.equal(readField(' media:content@url '), 'media:content@url');
   for (const value of [null, '', 'a b', '(a+)+', 'a@', '<x>', 'a'.repeat(60)])
     assert.equal(readField(value), undefined);
+});
+
+test('recognizes the blog system and lists the fields with examples', async () => {
+  const feed = ghost.replace('<image>', '<generator>Ghost 6.85</generator><image>');
+  const small = 'https://blog.example.com/content/images/size/w300/2025/07/a.png';
+  const { feeds } = web({
+    'https://blog.example.com/rss/': feed,
+    [small]: { type: 'image/png', body: 'png' },
+  });
+  const found = await feeds.inspect('https://blog.example.com/rss/');
+  assert.deepEqual([found.engine.name, found.engine.version], ['Ghost', '6.85']);
+  assert.equal(found.posts[0].title, 'Tips & tricks');
+  assert.deepEqual(found.fields.title, [{ field: 'title', sample: 'Tips & tricks' }]);
+  assert.deepEqual(found.fields.date, [{ field: 'pubDate', sample: '2025-10-23' }]);
+  assert.deepEqual(
+    found.fields.image.map(({ field, sample }) => [field, sample.slice(0, 15)]),
+    [['media:content@url', 'data:image/png;']],
+  );
+  assert.deepEqual(await feeds.inspect('https://nothing.example.com/'), {});
+  // Unclosed sections must not slow the server down.
+  const start = Date.now();
+  listFields(`<rss><item>${'<![CDATA['.repeat(200_000)}</item></rss>`, 'https://example.com/');
+  assert.ok(Date.now() - start < 1000);
 });

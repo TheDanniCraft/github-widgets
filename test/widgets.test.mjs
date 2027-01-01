@@ -94,7 +94,18 @@ test('widgets without a name only answer at their own path', async (t) => {
     asked.push([address, imageWidth, fields]);
     return { title: 'Blog <3', posts: [{ title: 'First "post"', date: '2026-01-02' }] };
   };
+  feeds.inspect = async () => ({
+    engine: { name: 'Ghost', version: '6.85' },
+    posts: [{ title: 'First' }],
+    fields: { title: [{ field: 'title', sample: 'First' }], image: [], date: [] },
+  });
   const get = await start(t, { feeds });
+  const inspection = JSON.parse((await get('/api/inspect/blog-posts?blog=blog.example.com')).text);
+  assert.match(inspection.message, /^Ghost 6\.85 detected/);
+  assert.deepEqual(inspection.choices.title[1], { value: 'title', label: 'title', sample: 'First' });
+  assert.ok(JSON.parse((await get('/api/inspect/blog-posts?blog=10.0.0.1')).text).isProblem);
+  for (const path of ['/api/inspect/typing-text', '/api/inspect/nope', '/api/inspect'])
+    assert.equal((await get(path)).status, 404, path);
   assert.match((await get('/typing?lines=Hello%20<b>;Bye')).text, /Hello &#60;b&#62;/);
   assert.match((await get('/typing')).text, /Add your text/);
   assert.equal((await get('/typing/alice')).status, 404);

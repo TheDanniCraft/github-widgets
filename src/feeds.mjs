@@ -195,27 +195,122 @@ function findLink(item, base) {
   return address ? resolveUrl(address, base) : undefined;
 }
 
-// fields can name where the title, the date and the image are. Everything else is found automatically.
-export function parseFeed(xml, base, fields = {}, limit = 5) {
+// --- Blog systems. What they call themselves, and where their feeds have the best picture.
+
+const engines = [
+  { name: 'Ghost', pattern: /ghost/i, fields: { image: 'media:content@url' } },
+  { name: 'WordPress', pattern: /wordpress/i },
+  { name: 'Medium', pattern: /medium/i, fields: { image: 'content:encoded' } },
+  { name: 'DEV', host: /^dev\.to$/ },
+  { name: 'Substack', pattern: /substack/i, host: /\.substack\.com$/, fields: { image: 'enclosure@url' } },
+  // The thumbnails of Blogger are only 72 pixels wide.
+  { name: 'Blogger', pattern: /blogger/i, fields: { image: 'content' } },
+  { name: 'Hashnode', pattern: /hashnode/i, host: /\.hashnode\.dev$/ },
+  { name: 'Hugo', pattern: /hugo/i },
+  { name: 'Jekyll', pattern: /jekyll/i },
+  { name: 'Eleventy', pattern: /eleventy/i },
+  { name: 'Squarespace', pattern: /squarespace/i },
+  { name: 'Drupal', pattern: /drupal/i },
+];
+
+export function findEngine(head, base) {
+  const [tag = ''] = tags(head, 'generator');
+  const text = plain(element(head, 'generator')).slice(0, 200);
+  const { hostname } = new URL(base);
+  const engine = engines.find(({ pattern, host }) => pattern?.test(text) || host?.test(hostname));
+  if (!engine) return;
+  const version = `${attribute(tag, 'version')} ${text}`.match(/\d{1,4}(?:\.\d{1,4}){1,2}/)?.[0];
+  return { name: engine.name, ...(version && { version }), fields: engine.fields || {} };
+}
+
+// The part before the posts, and the posts.
+function splitFeed(xml, limit) {
   const name = /<item[\s>]/i.test(xml) ? 'item' : 'entry';
   const [head, ...parts] = xml.split(new RegExp(`<${name}(?=[\\s>])`, 'i'));
   if (!/<(?:rss|feed|rdf:RDF)[\s>]/i.test(head)) return;
-  const posts = parts
-    .filter((part) => part.includes(`</${name}>`))
+  const end = `</${name}>`;
+  const items = parts
+    .filter((part) => part.includes(end))
     .slice(0, limit)
-    .map((part) => {
-      const item = part.slice(0, part.indexOf(`</${name}>`));
-      const date = [fields.date, 'pubDate', 'published', 'dc:date', 'updated']
-        .map((field) => new Date(namedField(item, field) || NaN))
-        .find((date) => !Number.isNaN(date.getTime()));
-      return {
-        title: (namedField(item, fields.title) || plain(element(item, 'title'))).slice(0, 300) || 'Untitled',
-        ...(date && { date: date.toISOString().slice(0, 10) }),
-        link: findLink(item, base),
-        image: namedImage(item, fields.image, base) || findImage(item, base),
-      };
-    });
-  return { title: plain(element(head, 'title')).slice(0, 100), posts };
+    .map((part) => part.slice(0, part.indexOf(end)));
+  return { head, items };
+}
+
+const readDate = (text) => {
+  const date = new Date(text || NaN);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10);
+};
+
+// fields can name where the title, the date and the image are. Everything else is found automatically.
+export function parseFeed(xml, base, fields = {}, limit = 5) {
+  const feed = splitFeed(xml, limit);
+  if (!feed) return;
+  const known = findEngine(feed.head, base)?.fields || {};
+  const posts = feed.items.map((item) => {
+    const date = [fields.date, 'pubDate', 'published', 'dc:date', 'updated']
+      .map((field) => readDate(namedField(item, field)))
+      .find(Boolean);
+    return {
+      title: (namedField(item, fields.title) || plain(element(item, 'title'))).slice(0, 300) || 'Untitled',
+      ...(date && { date }),
+      link: findLink(item, base),
+      image:
+        namedImage(item, fields.image, base) || namedImage(item, known.image, base) || findImage(item, base),
+    };
+  });
+  return { title: plain(element(feed.head, 'title')).slice(0, 100), posts };
+}
+
+function withoutCdata(text) {
+  let result = '';
+  let from = 0;
+  for (;;) {
+    const start = text.indexOf('<![CDATA[', from);
+    const end = start < 0 ? -1 : text.indexOf(']]>', start);
+    if (end < 0) return result + text.slice(from, start < 0 ? undefined : start);
+    result += text.slice(from, start);
+    from = end + 3;
+  }
+}
+
+// Everything in the posts that can be a title, a date or a picture, each with an example.
+export function listFields(xml, base) {
+  const found = { title: new Map(), date: new Map(), image: new Map() };
+  const add = (kind, field, sample) => {
+    if (sample && readField(field) && found[kind].size < 8 && !found[kind].has(field))
+      found[kind].set(field, sample);
+  };
+  for (const item of splitFeed(xml, 5)?.items || []) {
+    const seen = new Set();
+    for (const [tag, name] of withoutCdata(item).matchAll(/<([a-z_][\w:-]{0,40})(?:\s[^<>]{0,2000})?>/gi)) {
+      if (seen.has(name) || seen.size > 40) continue;
+      seen.add(name);
+      for (const key of ['url', 'href', 'src']) {
+        const url = attribute(tag, key);
+        if (
+          /\.(?:png|jpe?g|webp|gif)(?:\?|$)/i.test(url) ||
+          (url && /image/i.test(attribute(tag, 'type') + attribute(tag, 'medium')))
+        )
+          add('image', `${name}@${key}`, resolveUrl(url, base));
+      }
+      const content = element(item, name);
+      const text = plain(content);
+      if (/^https?:\/\/\S+\.(?:png|jpe?g|webp|gif)(?:\?\S*)?$/i.test(text))
+        add('image', name, resolveUrl(text, base));
+      else if (content.length > 200 || /<img/i.test(content)) add('image', name, findImage(content, base));
+      if (/^(?:https?:|\d+$)/i.test(text)) continue;
+      if (/\d{4}/.test(text) && text.length < 50 && /date|publish|update|time|created|issued/i.test(name))
+        add('date', name, readDate(text));
+      // Longer texts are the post itself.
+      else if (text.length <= 160) add('title', name, text);
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(found).map(([kind, fields]) => [
+      kind,
+      [...fields].map(([field, sample]) => ({ field, sample })),
+    ]),
+  );
 }
 
 // --- Finding the feed
@@ -236,9 +331,11 @@ const linkedFeed = (html, base) =>
     .map((tag) => resolveUrl(attribute(tag, 'href'), base))
     .find(Boolean);
 
-// Ghost makes small versions of its pictures. The original can be several megabytes.
+// Ghost and Medium have small versions of their pictures. The original can be several megabytes.
 const resized = (url, width) =>
-  url.replace(/\/content\/images\/(?:size\/[^/]+\/)?(?!icon\/)/, `/content/images/size/w${width}/`);
+  url
+    .replace(/\/content\/images\/(?:size\/[^/]+\/)?(?!icon\/)/, `/content/images/size/w${width}/`)
+    .replace(/^(https:\/\/cdn-images-\d\.medium\.com\/max\/)\d+\//, `$1${width}/`);
 
 // The picture that a page shows when people share it.
 const sharedImage = (html, base) =>
@@ -280,15 +377,16 @@ export function feedClient({
     throw new Error('Too many redirects');
   }
 
-  async function readFeed(address, fields, signal) {
+  // read gets the text and the address of a feed and returns nothing if it is none.
+  async function readFeed(address, read, signal) {
     const first = await get(knownFeed(address) || address, 2 * MEGABYTE, signal);
     const text = first.body.toString();
-    const feed = first.status === 200 && parseFeed(text, first.url, fields);
+    const feed = first.status === 200 && read(text, first.url);
     if (feed) return feed;
     const linked = linkedFeed(text, first.url);
     for (const url of linked ? [linked] : ['/rss/', '/feed/'].map((path) => resolveUrl(path, first.url))) {
       const answer = await get(url, 2 * MEGABYTE, signal).catch(() => {});
-      const found = answer?.status === 200 && parseFeed(answer.body.toString(), answer.url, fields);
+      const found = answer?.status === 200 && read(answer.body.toString(), answer.url);
       if (found) return found;
     }
   }
@@ -314,7 +412,7 @@ export function feedClient({
 
   async function load(address, { imageWidth, fields }) {
     const signal = AbortSignal.timeout(timeout);
-    const feed = await readFeed(address, fields, signal);
+    const feed = await readFeed(address, (xml, url) => parseFeed(xml, url, fields), signal);
     if (!feed) return {};
     const posts = await Promise.all(
       feed.posts.map(async ({ title, date, ...post }) => ({
@@ -324,6 +422,41 @@ export function feedClient({
       })),
     );
     return { title: feed.title, posts };
+  }
+
+  // What the feed of a blog offers, for people who want to choose the fields themselves.
+  async function inspect(address) {
+    const signal = AbortSignal.timeout(timeout);
+    const feed = await readFeed(
+      address,
+      (xml, url) => {
+        const parsed = parseFeed(xml, url, {}, 1);
+        return (
+          parsed && {
+            posts: parsed.posts,
+            engine: findEngine(xml.split(/<(?:item|entry)[\s>]/i, 1)[0], url),
+            fields: listFields(xml, url),
+          }
+        );
+      },
+      signal,
+    );
+    if (!feed) return {};
+    const [post] = feed.posts;
+    const [image, ...images] = await Promise.all([
+      post && findPicture(post, 300, signal),
+      ...feed.fields.image.map(({ sample }) => readImage(sample, 300, signal)),
+    ]);
+    return {
+      posts: [{ title: post?.title, date: post?.date, image }],
+      engine: feed.engine,
+      fields: {
+        ...feed.fields,
+        image: feed.fields.image
+          .map(({ field }, index) => ({ field, sample: images[index] }))
+          .filter(({ sample }) => sample),
+      },
+    };
   }
 
   function save(key, values) {
@@ -336,14 +469,11 @@ export function feedClient({
     while (bytes > maxBytes && cache.size > 1) save(cache.keys().next().value);
   }
 
-  // The newest posts, or an empty object if there is no feed.
-  // imageWidth is the width of the pictures, without it there are none.
-  return async function readPosts(address, options = {}) {
-    const key = JSON.stringify([address, options.imageWidth, options.fields]);
+  async function keep(key, load) {
     const entry = cache.get(key) || {};
     if (entry.pending) return entry.pending;
     if (now() < entry.retryAt) return entry.value;
-    const pending = load(address, options).then(
+    const pending = load().then(
       (value) => {
         // A missing feed may appear soon, for example when somebody corrects a setting of the blog.
         save(key, { value, loadedAt: now(), retryAt: now() + (value.posts ? freshFor : MINUTE) });
@@ -358,5 +488,12 @@ export function feedClient({
     );
     save(key, { ...entry, pending });
     return pending;
-  };
+  }
+
+  // The newest posts, or an empty object if there is no feed.
+  // imageWidth is the width of the pictures, without it there are none.
+  const feeds = (address, options = {}) =>
+    keep(JSON.stringify([address, options.imageWidth, options.fields]), () => load(address, options));
+  feeds.inspect = (address) => keep(JSON.stringify(['inspect', address]), () => inspect(address));
+  return feeds;
 }

@@ -249,6 +249,13 @@ export function createApp(
         const sample = url.searchParams.get('sample') === 'true' && Boolean(widget.sample);
         return send(200, 'image/svg+xml', await renderSvg(widget, name, url.searchParams, { sample }));
       }
+      // Widgets can look at what people entered, so that the page can offer fitting choices.
+      if (first === 'api' && second === 'inspect' && rest.length === 1) {
+        const widget = byId.get(rest[0]);
+        if (!widget?.inspect) return notFound();
+        const options = widget.options?.(url.searchParams) || {};
+        return send(200, 'application/json', JSON.stringify(await widget.inspect({ options, feeds })));
+      }
       if (first === 'api' && second === 'counters' && rest.length === 1 && NAME.test(rest[0])) {
         const day = today();
         return send(
