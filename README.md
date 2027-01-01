@@ -1,32 +1,22 @@
-<p align="center">
-  <a href="https://donate.thedannicraft.de/top/widgetbee/visit"><img src="https://donate.thedannicraft.de/readme/top.svg?project=widgetbee" alt="Sponsor of the month"></a>
-</p>
-
 <div align="center">
 
 <a href="https://widgetbee.dev"><img src="docs/banner.png" alt="Widgetbee: Widgets for your README" width="100%"></a>
 
-[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=241a02&color=ffc21a)](https://status.widgetbee.dev)
-[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/releases)
-[![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/stargazers)
+[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/releases) [![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](LICENSE)
 
 **[Create your widget](https://widgetbee.dev)** · [Widgets](#widgets) · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
-
-<a href="https://donate.thedannicraft.de/?project=widgetbee"><img src="https://img.shields.io/badge/Support_Widgetbee-ffc21a?style=for-the-badge&amp;logo=githubsponsors&amp;logoColor=241a02" alt="Support Widgetbee"></a>
 
 </div>
 
 Eight SVG widgets for your GitHub profile or project, all with the same themes. Free, open source and without tracking the people who read your README. Use the free hosted version or run your own.
 
-This one is live and counts views of this README:
+These are live, with the numbers of a real profile and the views of this README:
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/stats/widgetbee?theme=catppuccin-mocha">
-    <img src="https://widgetbee.dev/stats/widgetbee?theme=catppuccin-latte" alt="Live view counter of this README" width="210" height="144">
-  </picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/contributions/TheDanniCraft?theme=catppuccin-mocha"><img src="https://widgetbee.dev/contributions/TheDanniCraft?theme=catppuccin-latte" alt="Contributions of TheDanniCraft in the last year" width="640"></picture>
+  <br>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/github-stats/TheDanniCraft?theme=catppuccin-mocha"><img src="https://widgetbee.dev/github-stats/TheDanniCraft?theme=catppuccin-latte" alt="GitHub stats of TheDanniCraft" width="438"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/stats/widgetbee?theme=catppuccin-mocha"><img src="https://widgetbee.dev/stats/widgetbee?theme=catppuccin-latte" alt="Views of this README" width="210"></picture>
 </p>
 
 ## Get your widget
@@ -405,6 +395,10 @@ npm run dev
 ## Sponsors
 
 Widgetbee is free. If you like it, you can support it once or every month.
+
+<p align="center">
+  <a href="https://donate.thedannicraft.de/top/widgetbee/visit"><img src="https://donate.thedannicraft.de/readme/top.svg?project=widgetbee" alt="Sponsor of the month"></a>
+</p>
 
 <p align="center">
   <a href="https://donate.thedannicraft.de/?project=widgetbee"><img src="https://donate.thedannicraft.de/readme/join.svg?background=ffc21a&amp;border=241a02&amp;text=241a02" alt="Support Widgetbee" title="Support Widgetbee" height="40"></a>
