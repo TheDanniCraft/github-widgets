@@ -12,22 +12,13 @@
 [![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/stargazers)
 
-**[Create your widget](https://widgetbee.dev)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
+**[Create your widget](https://widgetbee.dev)** · [Widgets](#widgets) · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
+
+<a href="https://donate.thedannicraft.de/?project=widgetbee"><img src="https://img.shields.io/badge/Support_Widgetbee-ffc21a?style=for-the-badge&amp;logo=githubsponsors&amp;logoColor=241a02" alt="Support Widgetbee"></a>
 
 </div>
 
-Small, transparent SVG widgets for your GitHub README. Free, open source and without visitor tracking. Use the free hosted version or run your own.
-
-| Widget              | Path                             | Shows                                                                                                     |
-| ------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Profile views**   | `/stats/YOUR-USERNAME`           | Views of the last seven days, the weekly sum and the all-time total                                       |
-| **GitHub stats**    | `/github-stats/NAME`             | Stars, commits, pull requests and more, for a person or an organization                                   |
-| **Contributions**   | `/contributions/YOUR-USERNAME`   | Your contributions as a calendar, dots, one bar per week or as numbers                                    |
-| **Languages**       | `/languages/YOUR-USERNAME`       | The languages in your repositories as one bar, a ring, one bar each or compact                            |
-| **Repository card** | `/repo/OWNER/REPOSITORY`         | The commits of the last year, newest release, stars and more of a public repository, small or as a banner |
-| **Star history**    | `/star-history/OWNER/REPOSITORY` | How the stars of a public repository grew, as a curve or new stars as bars                                |
-| **Blog posts**      | `/blog-posts?blog=YOUR-BLOG`     | The newest posts of your blog, with pictures, as a list or only the newest one                            |
-| **Typing text**     | `/typing?lines=ONE;TWO`          | Your own lines, typed one after the other                                                                 |
+Eight SVG widgets for your GitHub profile or project, all with the same themes. Free, open source and without visitor tracking. Use the free hosted version or run your own.
 
 This one is live and counts views of this README:
 
@@ -41,8 +32,8 @@ This one is live and counts views of this README:
 ## Get your widget
 
 1. Open **[widgetbee.dev](https://widgetbee.dev)** and pick a widget.
-2. Enter your GitHub username and choose a theme for light mode and one for dark mode.
-3. Copy the code into your profile README.
+2. Enter your username, repository or blog and choose a theme for light mode and one for dark mode.
+3. Copy the code into your README.
 
 Or write it yourself and replace `YOUR-USERNAME`:
 
@@ -65,13 +56,74 @@ Or write it yourself and replace `YOUR-USERNAME`:
 
 </details>
 
-![The Widgetbee page with username, themes, README preview and code](docs/page.jpg)
+![The Widgetbee page with the settings of a repository card, a README preview and the code](docs/page.jpg)
+
+## Widgets
+
+### Repository card
+
+A banner for the top of your README: commits of the last year, newest release, stars and more. Also as a small card. `/repo/OWNER/REPOSITORY`
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/repository-card.svg?username=octocat/hello-world&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/repository-card.svg?username=octocat/hello-world&amp;sample=true&amp;theme=catppuccin-latte" alt="Repository card with example numbers" width="560"></picture>
+
+### Profile views
+
+Views of the last seven days, the weekly sum and the all-time total. `/stats/YOUR-USERNAME`
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/profile-views.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/profile-views.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte" alt="Profile views with example numbers" width="210"></picture>
+
+### GitHub stats
+
+Stars, commits, pull requests and more, for a person or an organization. `/github-stats/NAME`
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/github-stats.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/github-stats.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte" alt="GitHub stats with example numbers" width="400"></picture>
+
+### Contributions
+
+Your contributions as a calendar, dots, one bar per week or as numbers. `/contributions/YOUR-USERNAME`
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/contributions.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/contributions.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte" alt="Contributions with example numbers" width="560"></picture>
+
+### Languages
+
+The languages in your repositories as one bar, a ring, one bar each or compact. `/languages/YOUR-USERNAME`
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/languages.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/languages.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte" alt="Languages with example numbers" width="400"></picture>
+
+### Star history
+
+How the stars of a public repository grew, as a curve or new stars as bars. `/star-history/OWNER/REPOSITORY`
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/star-history.svg?username=octocat/hello-world&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/star-history.svg?username=octocat/hello-world&amp;sample=true&amp;theme=catppuccin-latte" alt="Star history with example numbers" width="400"></picture>
+
+### Blog posts
+
+The newest posts of your blog with pictures, as a list or only the newest one. `/blog-posts?blog=YOUR-BLOG`
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/blog-posts.svg?sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/blog-posts.svg?sample=true&amp;theme=catppuccin-latte" alt="Blog posts with examples" width="400"></picture>
+
+### Typing text
+
+Your own lines, typed one after the other. `/typing?lines=ONE;TWO`
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/typing-text.svg?sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/typing-text.svg?sample=true&amp;theme=catppuccin-latte" alt="Typing text with example lines" width="400"></picture>
+
+The pictures show example numbers.
 
 ## Themes
 
-![Widget previews in eight themes with sample data](docs/themes.svg)
+![Twelve themes, six for light mode and six for dark mode](docs/themes.svg)
 
-These are eight of more than 70 themes. Browse the rest on the [page](https://widgetbee.dev) or as [JSON](https://widgetbee.dev/api/themes). Backgrounds are transparent unless you set one, so pick a theme whose text is readable on your README.
+Every theme works with every widget. Backgrounds are transparent unless you set one, so pick a theme whose text is readable on your README.
+
+<details>
+<summary><b>All themes</b></summary>
+
+![All themes with their IDs, sorted by light and dark mode](docs/themes-all.svg)
+
+They are also available as [JSON](https://widgetbee.dev/api/themes).
+
+</details>
 
 ## Options
 
@@ -90,49 +142,115 @@ Every widget has these. You can also click them together on the [page](https://w
 
 Colors are six hex digits without `#`, for example `accent=ff79c6`. Invalid values are ignored.
 
-Some widgets have more:
+Some widgets have more. Open one to see its options and its classes for `css`:
 
-| Widget                   | Parameter                                                                                      | Values                                                                                                                                       |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contributions, Languages | `palette`                                                                                      | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
-| GitHub stats             | `layout`                                                                                       | `grid` (default), `list`, `row`                                                                                                              |
-| GitHub stats             | `stars`, `commits`, `pulls`, `issues`, `repos`, `followers`                                    | `hide` removes that number. For organizations, `commits` stands for forks and `followers` for languages.                                     |
-| Contributions            | `layout`                                                                                       | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
-| Contributions            | `months`, `total`                                                                              | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
-| Languages                | `layout`                                                                                       | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
-| Languages                | `count`                                                                                        | How many languages to show, `1` to `6`. Default: `6`. `compact` shows up to three. The rest is listed as Other.                              |
-| Languages                | `legend`, `percent`                                                                            | `hide` removes the legend or only the percentages                                                                                            |
-| Repository card          | `layout`                                                                                       | `banner` (default) for the top of a README, `card`, `compact`. `compact` shows up to three numbers.                                          |
-| Repository card          | `activity`, `release`, `owner`, `description`, `language`, `stars`, `forks`, `issues`, `pulls` | `hide` removes that part                                                                                                                     |
-| Star history             | `layout`                                                                                       | `area` (default), `line`, `bars`                                                                                                             |
-| Star history             | `range`                                                                                        | `all` (default), `year`                                                                                                                      |
-| Star history             | `total`, `axes`                                                                                | `hide` removes the total, or the scale and the dates                                                                                         |
-| Blog posts               | `blog`                                                                                         | Address of your blog or its feed, for example `blog=blog.example.com`                                                                        |
-| Blog posts               | `layout`                                                                                       | `cards` (default) with pictures, `list`, `featured` for only the newest post                                                                 |
-| Blog posts               | `count`                                                                                        | How many posts to show, `1` to `5`. Default: `3`.                                                                                            |
-| Blog posts               | `heading`, `dates`                                                                             | `hide` removes the name of the blog or the dates                                                                                             |
-| Blog posts               | `title`, `image`, `date`                                                                       | The field of the feed to use, for example `image=enclosure@url`. Found automatically, and the page lists what your feed has.                 |
-| Typing text              | `lines`                                                                                        | Up to six lines with 60 letters each, separated by `;` and URL-encoded                                                                       |
-| Typing text              | `size`, `align`, `speed`                                                                       | `medium` (default), `small`, `large`; `left` (default), `center`; `normal` (default), `slow`, `fast`                                         |
-| Typing text              | `color`                                                                                        | `text` (default) or `accent`                                                                                                                 |
-| Typing text              | `cursor`, `repeat`                                                                             | `hide` removes the cursor, or stops after the last line                                                                                      |
-| Languages                | `colors`                                                                                       | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
-| Languages                | `hide`                                                                                         | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
+<details>
+<summary><b>Repository card</b></summary>
 
-With `css` you can style the card as `.card`, and these parts:
+| Parameter                                                                                      | Values                                                                                              |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `layout`                                                                                       | `banner` (default) for the top of a README, `card`, `compact`. `compact` shows up to three numbers. |
+| `activity`, `release`, `owner`, `description`, `language`, `stars`, `forks`, `issues`, `pulls` | `hide` removes that part                                                                            |
 
-| Widget          | Classes                                                                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Profile views   | `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`                                                                                                            |
-| GitHub stats    | `.entry`, `.icon`, `.value`, `.label`, and one for each number, for example `.stars`                                                                               |
-| Contributions   | `.month`, `.cell`, `.level-0` to `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`                                                                     |
-| Languages       | `.heading`, `.name`, `.segment`, `.segment-1` to `.segment-6`, `.segment-other`, `.track`, `.dot`, `.language`, `.percent`                                         |
-| Repository card | `.name`, `.owner`, `.archived`, `.description`, `.release`, `.activity`, `.bar`, `.commits`, `.icon`, `.dot`, `.fact`, and one for each part, for example `.stars` |
-| Star history    | `.total`, `.label`, `.area`, `.line`, `.bar`, `.grid`, `.scale`, `.date`                                                                                           |
-| Blog posts      | `.heading`, `.post`, `.picture`, `.title`, `.date`, `.dot`                                                                                                         |
-| Typing text     | `.line`, `.cursor`                                                                                                                                                 |
+Classes: `.name`, `.owner`, `.archived`, `.description`, `.release`, `.activity`, `.bar`, `.commits`, `.icon`, `.dot`, `.fact`, and one for each part, for example `.stars`
 
-Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff93c4 }`. `.card { stroke-width: 6 }` for example becomes `css=.card%7Bstroke-width%3A6%7D`. Fonts and images from other websites do not load in a README.
+</details>
+
+<details>
+<summary><b>Profile views</b></summary>
+
+No further options.
+
+Classes: `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`
+
+</details>
+
+<details>
+<summary><b>GitHub stats</b></summary>
+
+| Parameter                                                   | Values                                                                                                   |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `layout`                                                    | `grid` (default), `list`, `row`                                                                          |
+| `stars`, `commits`, `pulls`, `issues`, `repos`, `followers` | `hide` removes that number. For organizations, `commits` stands for forks and `followers` for languages. |
+
+Classes: `.entry`, `.icon`, `.value`, `.label`, and one for each number, for example `.stars`
+
+</details>
+
+<details>
+<summary><b>Contributions</b></summary>
+
+| Parameter         | Values                                                                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `palette`         | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
+| `layout`          | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
+| `months`, `total` | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
+
+Classes: `.month`, `.cell`, `.level-0` to `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`
+
+</details>
+
+<details>
+<summary><b>Languages</b></summary>
+
+| Parameter           | Values                                                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `palette`           | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
+| `layout`            | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
+| `count`             | How many languages to show, `1` to `6`. Default: `6`. `compact` shows up to three. The rest is listed as Other.                              |
+| `legend`, `percent` | `hide` removes the legend or only the percentages                                                                                            |
+| `colors`            | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
+| `hide`              | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
+
+Classes: `.heading`, `.name`, `.segment`, `.segment-1` to `.segment-6`, `.segment-other`, `.track`, `.dot`, `.language`, `.percent`
+
+</details>
+
+<details>
+<summary><b>Star history</b></summary>
+
+| Parameter       | Values                                               |
+| --------------- | ---------------------------------------------------- |
+| `layout`        | `area` (default), `line`, `bars`                     |
+| `range`         | `all` (default), `year`                              |
+| `total`, `axes` | `hide` removes the total, or the scale and the dates |
+
+Classes: `.total`, `.label`, `.area`, `.line`, `.bar`, `.grid`, `.scale`, `.date`
+
+</details>
+
+<details>
+<summary><b>Blog posts</b></summary>
+
+| Parameter                | Values                                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `blog`                   | Address of your blog or its feed, for example `blog=blog.example.com`                                                        |
+| `layout`                 | `cards` (default) with pictures, `list`, `featured` for only the newest post                                                 |
+| `count`                  | How many posts to show, `1` to `5`. Default: `3`.                                                                            |
+| `heading`, `dates`       | `hide` removes the name of the blog or the dates                                                                             |
+| `title`, `image`, `date` | The field of the feed to use, for example `image=enclosure@url`. Found automatically, and the page lists what your feed has. |
+
+Classes: `.heading`, `.post`, `.picture`, `.title`, `.date`, `.dot`
+
+</details>
+
+<details>
+<summary><b>Typing text</b></summary>
+
+| Parameter                | Values                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `lines`                  | Up to six lines with 60 letters each, separated by `;` and URL-encoded                               |
+| `size`, `align`, `speed` | `medium` (default), `small`, `large`; `left` (default), `center`; `normal` (default), `slow`, `fast` |
+| `color`                  | `text` (default) or `accent`                                                                         |
+| `cursor`, `repeat`       | `hide` removes the cursor, or stops after the last line                                              |
+
+Classes: `.line`, `.cursor`
+
+</details>
+
+### Your own CSS
+
+Style the card as `.card` and the parts of a widget with the classes above. Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff93c4 }`. `.card { stroke-width: 6 }` for example becomes `css=.card%7Bstroke-width%3A6%7D`. Fonts and images from other websites do not load in a README.
 
 ## What the numbers mean
 
@@ -178,6 +296,9 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 
 **Coolify:** create an application from the `production` branch of this repository with the Docker Compose build pack. The branch always holds the latest release. Then set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
 
+<details>
+<summary><b>Settings</b></summary>
+
 | Variable                                           | Default                             | Description                                                                                                       |
 | -------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `APP_PORT`                                         | `3000`                              | Host port used by Docker Compose                                                                                  |
@@ -190,6 +311,8 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).            |
 | `GITHUB_APP_SLUG`                                  | not set                             | Optional. Lets connected people choose private repositories for Languages.                                        |
 | `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`         | not set                             | Optional links in the page footer                                                                                 |
+
+</details>
 
 Good to know:
 
@@ -250,11 +373,15 @@ npm run dev
 | `src/style.mjs`     | Colors, card and CSS that every widget shares     |
 | `src/page/`         | The page, built with React and HeroUI             |
 | `test/`             | Tests                                             |
-| `docs/generate.mjs` | Regenerates the README images                     |
+| `docs/generate.mjs` | Regenerates the theme pictures                    |
 
 ## Sponsors
 
-Widgetbee is free. If you like it, you can [support it](https://donate.thedannicraft.de/?project=widgetbee) once or every month.
+Widgetbee is free. If you like it, you can support it once or every month.
+
+<p align="center">
+  <a href="https://donate.thedannicraft.de/?project=widgetbee"><img src="https://donate.thedannicraft.de/readme/join.svg?background=ffc21a&amp;border=241a02&amp;text=241a02" alt="Support Widgetbee" title="Support Widgetbee" height="40"></a>
+</p>
 
 <p align="center">
   <a href="https://donate.thedannicraft.de/#sponsors"><img src="https://donate.thedannicraft.de/readme/wall.svg?who=sponsors" alt="Sponsors"></a>
