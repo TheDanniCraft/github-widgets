@@ -18,14 +18,6 @@ export const notice = (size, message, text) =>
 
 const round = (value) => Number(value.toFixed(2));
 
-export function hexagon(x, y, radius) {
-  const corners = Array.from({ length: 6 }, (_, index) => {
-    const angle = (Math.PI / 3) * index + Math.PI / 6;
-    return `${round(x + radius * Math.cos(angle))} ${round(y + radius * Math.sin(angle))}`;
-  });
-  return `M${corners.join('L')}Z`;
-}
-
 // A part of a ring. start and share are fractions of the full circle.
 export function ringPart(x, y, outer, inner, start, share) {
   const point = (radius, at) => {

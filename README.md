@@ -18,11 +18,11 @@
 
 Small, transparent SVG widgets for your GitHub README. Free, open source and without visitor tracking. Use the free hosted version or run your own.
 
-| Widget            | Path                           | Shows                                                                              |
-| ----------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
-| **Profile views** | `/stats/YOUR-USERNAME`         | Views of the last seven days, the weekly sum and the all-time total                |
-| **Contributions** | `/contributions/YOUR-USERNAME` | Your contributions as a honeycomb, a calendar, one bar per week or as numbers      |
-| **Languages**     | `/languages/YOUR-USERNAME`     | The languages in your public repositories as a bar, a ring, a honeycomb or compact |
+| Widget            | Path                           | Shows                                                                                 |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------- |
+| **Profile views** | `/stats/YOUR-USERNAME`         | Views of the last seven days, the weekly sum and the all-time total                   |
+| **Contributions** | `/contributions/YOUR-USERNAME` | Your contributions as a calendar, dots, one bar per week or as numbers                |
+| **Languages**     | `/languages/YOUR-USERNAME`     | The languages in your public repositories as one bar, a ring, one bar each or compact |
 
 This one is live and counts views of this README:
 
@@ -90,9 +90,9 @@ Some widgets have more:
 | Widget                   | Parameter           | Values                                                                                                                                       |
 | ------------------------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Contributions, Languages | `palette`           | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
-| Contributions            | `layout`            | `honeycomb` (default), `calendar`, `weeks`, `numbers`                                                                                        |
+| Contributions            | `layout`            | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
 | Contributions            | `months`, `total`   | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
-| Languages                | `layout`            | `bar` (default), `compact`, `ring`, `bars`, `honeycomb`                                                                                      |
+| Languages                | `layout`            | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
 | Languages                | `count`             | How many languages to show, `1` to `6`. Default: `6`. `compact` lists up to three below the bar.                                             |
 | Languages                | `legend`, `percent` | `hide` removes the legend or only the percentages                                                                                            |
 | Languages                | `colors`            | `github` (default) or `accent` for shades of the accent color                                                                                |

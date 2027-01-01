@@ -1,7 +1,6 @@
 import {
   escapeText,
   frame,
-  hexagon,
   isShown,
   notice,
   paletteSetting,
@@ -38,7 +37,6 @@ const layout = {
     { value: 'compact', label: 'Compact, top language first' },
     { value: 'ring', label: 'Ring' },
     { value: 'bars', label: 'Bar per language' },
-    { value: 'honeycomb', label: 'Honeycomb' },
   ],
 };
 const count = {
@@ -69,7 +67,6 @@ const sizes = {
   compact: ({ legend }) => ({ width: 210, height: legend ? 144 : 84 }),
   ring: ({ legend }) => ({ width: legend ? 360 : 132, height: 132 }),
   bars: ({ count, legend }) => ({ width: legend ? 400 : 214, height: count * 23 }),
-  honeycomb: ({ legend }) => ({ width: legend ? 440 : 218, height: 132 }),
 };
 
 export default {
@@ -77,7 +74,7 @@ export default {
   path: 'languages',
   name: 'Languages',
   category: 'Profile',
-  description: 'Shows which languages you write, as a bar, a ring or a honeycomb.',
+  description: 'Shows which languages you write, as one bar, a ring or a bar for each.',
   note: 'Counts the code in your own public repositories, without forks. With more than 100 repositories, the most recently updated ones count. The numbers are up to 15 minutes old.',
   width: 440,
   height: 104,
@@ -245,21 +242,5 @@ const layouts = {
         (language) => `<rect ${segment(language)} ${box(language, Math.max(14, language.share * width))}/>`,
       )
       .join('')}</g>`;
-  },
-
-  honeycomb: (shown, text, options) => {
-    const cells = 50;
-    // Everybody gets a cell. If that is too many, the biggest language gives some away.
-    const counts = shown.map((language) => Math.max(1, Math.round(language.share * cells)));
-    counts[0] -= Math.max(0, counts.reduce((sum, value) => sum + value, 0) - cells);
-    const owners = counts.flatMap((value, index) => Array(value).fill(shown[index]));
-    const paths = Array.from({ length: cells }, (_, index) => {
-      const line = index % 5;
-      const shape = `d="${hexagon(14 + Math.floor(index / 5) * 20 + (line % 2) * 10, 31 + line * 17.4, 10)}"`;
-      return owners[index]
-        ? `<path ${segment(owners[index])} ${shape}/>`
-        : `<path class="track" fill="${text}" opacity=".12" ${shape}/>`;
-    });
-    return `<g class="segments">${paths.join('')}</g>${rows(shown, 230, 206, options)}`;
   },
 };

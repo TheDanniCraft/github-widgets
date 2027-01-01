@@ -1,6 +1,5 @@
 import {
   frame,
-  hexagon,
   isShown,
   notice,
   number,
@@ -27,8 +26,8 @@ const layout = {
   name: 'layout',
   label: 'Layout',
   choices: [
-    { value: 'honeycomb', label: 'Honeycomb, half a year' },
     { value: 'calendar', label: 'Calendar, full year' },
+    { value: 'dots', label: 'Dots, half a year' },
     { value: 'weeks', label: 'Bar per week' },
     { value: 'numbers', label: 'Total and streaks' },
   ],
@@ -39,8 +38,8 @@ const total = visibility('total', 'Total');
 
 // top and bottom are the rows for the month names and the total. Without them, the widget gets smaller.
 const sizes = {
-  honeycomb: { width: 440, height: 136, months: 'top', top: 16, bottom: 20 },
   calendar: { width: 640, height: 128, months: 'top', top: 16, bottom: 26 },
+  dots: { width: 440, height: 148, months: 'top', top: 16, bottom: 22 },
   weeks: { width: 440, height: 136, months: 'bottom', top: 40, bottom: 16 },
   numbers: { width: 440, height: 112 },
 };
@@ -58,10 +57,10 @@ export default {
   path: 'contributions',
   name: 'Contributions',
   category: 'Activity',
-  description: 'Shows your contributions of the last months, as a honeycomb, a calendar, bars or numbers.',
+  description: 'Shows your contributions of the last months, as a calendar, dots, bars or numbers.',
   note: 'The numbers come from your public GitHub profile and are up to 15 minutes old. Streaks look back one year.',
-  width: 440,
-  height: 136,
+  width: 640,
+  height: 128,
   size: measure,
   needsGithub: true,
   settings: [layout, months, total, paletteSetting],
@@ -96,9 +95,9 @@ export default {
     const { layout, palette } = options;
     const size = measure(options);
     if (!weeks) return notice(size, 'GitHub does not know this name', text);
-    const shown = layout === 'honeycomb' ? weeks.slice(-26) : weeks;
+    const shown = layout === 'dots' ? weeks.slice(-26) : weeks;
     const count = sum(shown.flat());
-    const period = layout === 'honeycomb' ? 'in the last 26 weeks' : 'in the last year';
+    const period = layout === 'dots' ? 'in the last 26 weeks' : 'in the last year';
     return frame(
       size,
       { title: `${number(count)} contributions of @${name} ${period}`, text },
@@ -156,18 +155,6 @@ export function streaks(days) {
 }
 
 const layouts = {
-  honeycomb: ({ weeks, total, period, months, caption, ...colors }) =>
-    `${months(weeks, 4, 16, 10)}<g class="cells">${weeks
-      .map((week, index) =>
-        week
-          .map((day) => {
-            const row = weekday(day);
-            return `<path ${paint(day, colors)} d="${hexagon(12 + index * 16 + (row % 2) * 8, 26 + row * 13.6, 7.6)}"/>`;
-          })
-          .join(''),
-      )
-      .join('')}</g>${caption(4, 131, total, period)}`,
-
   calendar: ({ weeks, total, period, months, caption, ...colors }) =>
     `${months(weeks, 2, 12, 10)}<g class="cells">${weeks
       .map((week, index) =>
@@ -179,6 +166,18 @@ const layouts = {
           .join(''),
       )
       .join('')}</g>${caption(2, 120, total, period)}`,
+
+  dots: ({ weeks, total, period, months, caption, ...colors }) =>
+    `${months(weeks, 4, 16.8, 10)}<g class="cells">${weeks
+      .map((week, index) =>
+        week
+          .map(
+            (day) =>
+              `<circle ${paint(day, colors)} cx="${(10 + index * 16.8).toFixed(1)}" cy="${24 + weekday(day) * 16}" r="6"/>`,
+          )
+          .join(''),
+      )
+      .join('')}</g>${caption(4, 142, total, period)}`,
 
   weeks: ({ weeks, total, period, months, withTotal, accent, palette }) => {
     const totals = weeks.map(sum);

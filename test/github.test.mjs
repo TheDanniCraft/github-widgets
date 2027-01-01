@@ -80,10 +80,10 @@ test('every layout draws its own size', () => {
 test('contributions count only the shown weeks and keep a streak alive today', () => {
   const weeks = Array.from({ length: 53 }, () => [{ date: '2026-11-22', count: 2, level: 1 }]);
   assert.match(
-    draw(contributions, { weeks }),
+    draw(contributions, { weeks }, 'layout=dots'),
     /52<\/tspan><tspan class="label"> contributions in the last 26 weeks/,
   );
-  assert.match(draw(contributions, { weeks }, 'layout=calendar'), />106</);
+  assert.match(draw(contributions, { weeks }), />106</);
   assert.equal(draw(contributions, { weeks }, 'layout=weeks').match(/class="bar"/g).length, 53);
   const counts = (...values) => values.map((count) => ({ count }));
   assert.deepEqual(streaks(counts(1, 1, 1, 0, 1, 1, 0)), { current: 2, longest: 3 });
