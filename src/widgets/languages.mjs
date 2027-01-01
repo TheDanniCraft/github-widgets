@@ -62,11 +62,12 @@ const hide = {
   maxLength: 200,
 };
 
+// With a legend there is always room for one more line, because the rest is listed as Other.
 const sizes = {
-  bar: ({ count, legend }) => ({ width: 440, height: legend ? 38 + Math.ceil(count / 2) * 22 : 30 }),
+  bar: ({ count, legend }) => ({ width: 440, height: legend ? 38 + Math.ceil((count + 1) / 2) * 22 : 30 }),
   compact: ({ legend }) => ({ width: 210, height: legend ? 144 : 84 }),
   ring: ({ legend }) => ({ width: legend ? 360 : 132, height: 132 }),
-  bars: ({ count, legend }) => ({ width: legend ? 400 : 214, height: count * 23 }),
+  bars: ({ count, legend }) => ({ width: legend ? 400 : 214, height: (legend ? count + 1 : count) * 23 }),
 };
 
 export default {
@@ -77,7 +78,7 @@ export default {
   description: 'Shows which languages you write, as one bar, a ring or a bar for each.',
   note: 'Counts the code in your own public repositories, without forks. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.',
   width: 440,
-  height: 104,
+  height: 126,
   size: (options) => sizes[options.layout](options),
   needsGithub: true,
   settings: [layout, count, legend, percentages, colors, paletteSetting, hide],
@@ -100,6 +101,7 @@ export default {
     'name',
     'segment',
     ...[1, 2, 3, 4, 5, 6].map((place) => `segment-${place}`),
+    'segment-other',
     'track',
     'dot',
     'language',
@@ -123,7 +125,8 @@ export default {
       { name: 'Rust', color: '#dea584', size: 14 },
       { name: 'CSS', color: '#663399', size: 9 },
       { name: 'HTML', color: '#e34c26', size: 6 },
-      { name: 'Shell', color: '#89e051', size: 4 },
+      { name: 'Shell', color: '#89e051', size: 3 },
+      { name: 'Lua', color: '#000080', size: 1 },
     ],
   }),
   render: ({ languages }, { name, text, accent, ...options }) => {
@@ -133,16 +136,29 @@ export default {
     const visible = languages.filter((language) => !hide.includes(language.name.toLowerCase()));
     const total = visible.reduce((sum, language) => sum + language.size, 0);
     if (!total) return notice(size, 'No public code yet', text);
-    const shown = visible.slice(0, count).map((language, index) => ({
-      name: language.name,
-      share: language.size / total,
-      place: index + 1,
-      paint: palette.length
-        ? `fill="${palette[index % palette.length]}"`
-        : colors === 'theme'
-          ? `fill="${accent}" opacity="${[1, 0.8, 0.63, 0.49, 0.37, 0.27][index]}"`
-          : `fill="${/^#[0-9a-f]{6}$/i.test(language.color) ? language.color : '#8b949e'}"`,
-    }));
+    const shown = visible
+      .slice(0, layout === 'compact' ? Math.min(count, 3) : count)
+      .map((language, index) => ({
+        name: language.name,
+        share: language.size / total,
+        percent: Math.round((language.size / total) * 1000) / 10,
+        place: index + 1,
+        paint: palette.length
+          ? `fill="${palette[index % palette.length]}"`
+          : colors === 'theme'
+            ? `fill="${accent}" opacity="${[1, 0.8, 0.63, 0.49, 0.37, 0.27][index]}"`
+            : `fill="${/^#[0-9a-f]{6}$/i.test(language.color) ? language.color : '#8b949e'}"`,
+      }));
+    // Taken from the rounded numbers, so that the list adds up to 100%.
+    const rest = 100 - shown.reduce((sum, language) => sum + language.percent, 0);
+    if (options.legend && visible.length > shown.length && rest >= 0.05)
+      shown.push({
+        name: 'Other',
+        share: 1 - shown.reduce((sum, language) => sum + language.share, 0),
+        percent: rest,
+        place: 'other',
+        paint: `fill="${text}" opacity=".3"`,
+      });
     return frame(
       size,
       {
@@ -155,7 +171,7 @@ export default {
   },
 };
 
-const percent = ({ share }) => `${(share * 100).toFixed(1)}%`;
+const percent = (language) => `${language.percent.toFixed(1)}%`;
 const segment = ({ place, paint }) => `class="segment segment-${place}" ${paint}`;
 
 // Long names are squeezed instead of running into the number.
@@ -175,12 +191,18 @@ const rows = (shown, x, width, options) =>
   options.legend
     ? shown
         .map((language, index) =>
-          row(language, x, 70 + (index - (shown.length - 1) / 2) * 20, width, options),
+          row(
+            language,
+            x,
+            70 + (index - (shown.length - 1) / 2) * (shown.length > 6 ? 18 : 20),
+            width,
+            options,
+          ),
         )
         .join('')
     : '';
 
-// One bar for all languages. What is not shown stays empty.
+// One bar for all languages. Without a legend, what is not shown stays empty.
 function stackedBar(shown, text, { x, y, width, height }) {
   let left = x;
   const parts = shown.map((language) => {
@@ -209,8 +231,9 @@ const layouts = {
     return `<text class="heading" x="10" y="18" font-size="10">Mostly I write</text><text class="name" x="10" y="45" font-size="${size.toFixed(1)}" font-weight="700">${escapeText(name)}</text>${stackedBar(shown, text, { x: 10, y: 60, width: 190, height: 14 })}${
       options.legend
         ? shown
-            .slice(0, 3)
-            .map((language, index) => row(language, 10, 97 + index * 18, 190, options))
+            .map((language, index) =>
+              row(language, 10, shown.length > 3 ? 93 + index * 15 : 97 + index * 18, 190, options),
+            )
             .join('')
         : ''
     }`;
@@ -229,9 +252,10 @@ const layouts = {
   bars: (shown, text, options) => {
     const left = options.legend ? 134 : 4;
     const width = options.legend && !options.percent ? 262 : 206;
+    const top = (language) => shown.indexOf(language) * 23;
     const box = (language, length) =>
-      `x="${left}" y="${4 + (language.place - 1) * 23}" width="${length.toFixed(2)}" height="14" rx="7"`;
-    const line = (language) => 15 + (language.place - 1) * 23;
+      `x="${left}" y="${4 + top(language)}" width="${length.toFixed(2)}" height="14" rx="7"`;
+    const line = (language) => 15 + top(language);
     return `${shown
       .map(
         (language) =>

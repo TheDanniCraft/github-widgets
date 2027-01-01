@@ -101,9 +101,23 @@ test('languages can be hidden and never reach the SVG unescaped', () => {
   const svg = draw(languages, data, 'hide=html,%20Css');
   assert.doesNotMatch(svg, /HTML|CSS|<script>/);
   assert.match(svg, />100\.0%</);
-  assert.equal(draw(languages, data, 'count=2').match(/class="segment /g).length, 2);
   assert.match(draw(languages, data), /class="segment segment-1" fill="#222222"/);
   assert.match(draw(languages, data, 'hide=html,css,%3Cscript%3E'), /No public code yet/);
+});
+
+test('languages that are not shown are listed as Other', () => {
+  const sizes = (...all) => ({ languages: all.map((size, index) => ({ name: `L${index}`, size })) });
+  const percents = (svg) =>
+    [...svg.matchAll(/class="percent"[^>]*>([\d.]+)%/g)].reduce((sum, [, value]) => sum + Number(value), 0);
+  for (const { value } of languages.settings[0].choices)
+    for (const count of [1, 2, 3]) {
+      const svg = draw(languages, sizes(1, 1, 1, 1, 1, 1, 1), `layout=${value}&count=${count}`);
+      assert.match(svg, />Other</, value);
+      assert.equal(svg.match(/class="segment /g).length, count + 1);
+      assert.equal(percents(svg).toFixed(1), '100.0');
+    }
+  assert.doesNotMatch(draw(languages, sizes(3, 2), 'count=2'), /other/i);
+  assert.doesNotMatch(draw(languages, sizes(3, 2), 'count=1&legend=hide'), /other/i);
 });
 
 test('parts can be hidden and own colors replace the others', () => {

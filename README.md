@@ -93,18 +93,18 @@ Some widgets have more:
 | Contributions            | `layout`            | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
 | Contributions            | `months`, `total`   | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
 | Languages                | `layout`            | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
-| Languages                | `count`             | How many languages to show, `1` to `6`. Default: `6`. `compact` lists up to three below the bar.                                             |
+| Languages                | `count`             | How many languages to show, `1` to `6`. Default: `6`. `compact` shows up to three. The rest is listed as Other.                              |
 | Languages                | `legend`, `percent` | `hide` removes the legend or only the percentages                                                                                            |
 | Languages                | `colors`            | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
 | Languages                | `hide`              | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
 
 With `css` you can style the card as `.card`, and these parts:
 
-| Widget        | Classes                                                                                                  |
-| ------------- | -------------------------------------------------------------------------------------------------------- |
-| Profile views | `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`                                                  |
-| Contributions | `.month`, `.cell`, `.level-0` to `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`           |
-| Languages     | `.heading`, `.name`, `.segment`, `.segment-1` to `.segment-6`, `.track`, `.dot`, `.language`, `.percent` |
+| Widget        | Classes                                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Profile views | `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`                                                                    |
+| Contributions | `.month`, `.cell`, `.level-0` to `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`                             |
+| Languages     | `.heading`, `.name`, `.segment`, `.segment-1` to `.segment-6`, `.segment-other`, `.track`, `.dot`, `.language`, `.percent` |
 
 Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff93c4 }`. `.card { stroke-width: 6 }` for example becomes `css=.card%7Bstroke-width%3A6%7D`. Fonts and images from other websites do not load in a README.
 
