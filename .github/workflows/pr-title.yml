@@ -1,0 +1,22 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    steps:
+      # Pull requests are squashed, so the title becomes the commit message.
+      - name: Check for a Conventional Commits title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|test)(\([a-z0-9-]+\))?!?: [^ ].*[^.]$'
+          if [[ "$TITLE" =~ $pattern && ${#TITLE} -le 100 ]]; then exit 0; fi
+          echo "::error::Use a title like 'feat: add streak widget', at most 100 characters and without a final period. See CONTRIBUTING.md."
+          exit 1

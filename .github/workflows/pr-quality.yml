@@ -1,0 +1,102 @@
+name: PR quality
+
+# pull_request_target has write access. Never check out or run code from the pull request here.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: pr-quality-${{ github.event.pull_request.number }}
+
+jobs:
+  anti-slop:
+    name: Anti-slop
+    if: github.event.pull_request.state == 'open'
+    runs-on: ubuntu-latest
+    steps:
+      # The pull request template asks AI agents in a hidden comment to write this word.
+      # If it is visible in the description, nobody reviewed the text before submitting it.
+      # anti-slop counts it as one failure among many, so this step closes the pull request directly.
+      - name: Close unreviewed AI submissions
+        id: marker
+        if: >-
+          !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.pull_request.author_association)
+          && !contains(github.event.pull_request.labels.*.name, 'quality:exempt')
+          && github.event.pull_request.user.type != 'Bot'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          visible=$(printf '%s' "$BODY" | perl -0pe 's/<!--.*?-->//gs')
+          if ! grep -qi 'pineapple' <<< "$visible"; then exit 0; fi
+          echo "caught=true" >> "$GITHUB_OUTPUT"
+          gh api "repos/$GH_REPO/issues/$NUMBER/labels" -f 'labels[]=quality:rejected' > /dev/null
+          gh pr close "$NUMBER" --comment "This pull request was closed automatically because its description shows that it was submitted by an AI tool without human review. AI assistance is welcome, but you have to read, understand and test what you submit. See the [contribution guidelines](https://github.com/$GH_REPO/blob/HEAD/CONTRIBUTING.md#use-of-ai). If this is a mistake, fix the description and leave a comment."
+
+      - name: Evaluate pull request quality
+        if: steps.marker.outputs.caught != 'true'
+        uses: peakoss/anti-slop@5de8894f2b5a196bd261fd7a4cdd275218c0284e # v0.4.0
+        with:
+          max-failures: 4
+          allowed-target-branches: master
+          blocked-source-branches: |
+            main
+            master
+          max-changed-files: 50
+          max-changed-lines: 5000
+          require-maintainer-can-modify: true
+          require-conventional-title: true
+          require-description: true
+          max-description-length: 10000
+          # The template itself uses emoji.
+          max-emoji-count: 0
+          max-code-references: 20
+          require-linked-issue: true
+          blocked-terms: PINEAPPLE
+          require-pr-template: true
+          strict-pr-template-sections: '📋 Checklist'
+          optional-pr-template-sections: '📸 Screenshots, 💬 Additional Context'
+          max-additional-pr-template-sections: 2
+          max-commit-message-length: 500
+          require-conventional-commits: true
+          require-commit-author-match: true
+          blocked-paths: |
+            .github/
+            AGENTS.md
+            CODE_OF_CONDUCT.md
+            CONTRIBUTING.md
+            LICENSE
+            SECURITY.md
+            SUPPORT.md
+          require-final-newline: true
+          max-added-comments: 15
+          detect-spam-usernames: true
+          min-account-age: 14
+          max-daily-forks: 6
+          min-profile-completeness: 2
+          min-repo-merged-prs: 1
+          min-repo-merge-ratio: 30
+          min-global-merge-ratio: 30
+          global-merge-ratio-exclude-own: true
+          exempt-bots: |
+            dependabot[bot]
+            github-actions[bot]
+            renovate[bot]
+          exempt-author-association: OWNER,MEMBER,COLLABORATOR
+          exempt-label: quality:exempt
+          success-add-pr-labels: quality:verified
+          failure-remove-pr-labels: quality:verified
+          failure-add-pr-labels: quality:rejected
+          failure-pr-message: |
+            This pull request failed several quality checks and was closed automatically.
+
+            If it is a genuine contribution, compare it with the pull request template and the contribution guidelines, fix the problems and leave a comment. Maintainers can apply `quality:exempt` when the checks are wrong.
+          close-pr: true
+          lock-pr: false

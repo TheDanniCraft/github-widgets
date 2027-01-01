@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Ask a question
+    url: https://github.com/TheDanniCraft/github-widgets/discussions
+    about: Help with embedding, themes or self-hosting.
+  - name: 🔒 Report a security problem
+    url: https://github.com/TheDanniCraft/github-widgets/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue.

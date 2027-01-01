@@ -1,0 +1,44 @@
+name: 🐛 Bug report
+description: Something does not work as described
+title: '[Bug]: '
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happens?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Embed ...
+        2. Open ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: instance
+    attributes:
+      label: Where does it happen?
+      options:
+        - Hosted instance
+        - Self-hosted with Docker Compose
+        - Self-hosted with Coolify
+        - Self-hosted with Node.js
+        - Local development
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Widget URL
+      description: The URL from your README, if a widget is affected.
+  - type: textarea
+    id: context
+    attributes:
+      label: Screenshots, logs and versions
+      description: Remove secrets and personal data. For self-hosted instances, include the commit you run.

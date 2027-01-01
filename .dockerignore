@@ -2,7 +2,6 @@ node_modules
 data
 .git
 .env
-.test-data-*
 /*.png
 /*.jpg
 /transparent-widget.svg

@@ -12,10 +12,22 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node server.mjs",
-    "test": "node --test"
+    "start": "node src/server.mjs",
+    "dev": "node --watch src/server.mjs",
+    "test": "node --test",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "docs": "node docs/generate.mjs"
   },
   "dependencies": {
-    "redis": "^5.12.1"
+    "redis": "^6.4.0"
+  },
+  "homepage": "https://widgets.thedannicraft.de",
+  "bugs": "https://github.com/TheDanniCraft/github-widgets/issues",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3"
   }
 }
