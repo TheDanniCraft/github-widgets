@@ -22,8 +22,8 @@ function perMinute(limit, now = Date.now) {
 }
 
 // Optional footer links for public instances.
-const legalLinks = (legal) =>
-  Object.fromEntries(Object.entries(legal).filter(([, url]) => /^https?:\/\/[^\s"<>]+$/.test(url || '')));
+const validLinks = (links) =>
+  Object.fromEntries(Object.entries(links).filter(([, url]) => /^https?:\/\/[^\s"<>]+$/.test(url || '')));
 
 const types = {
   '.css': 'text/css; charset=utf-8',
@@ -62,7 +62,7 @@ const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 
 export function createApp(
   store = sqliteStore(resolve(root, '../data/counters.sqlite')),
-  { newCountersPerMinute = 0, legal = {}, widgets = collection, page = resolve(root, '../dist') } = {},
+  { newCountersPerMinute = 0, links = {}, widgets = collection, page = resolve(root, '../dist') } = {},
 ) {
   const allowNewCounter = perMinute(newCountersPerMinute);
   // Existing counters always count. Over the limit, an unknown name still gets its widget, but nothing is stored.
@@ -72,7 +72,7 @@ export function createApp(
   const byPath = new Map(widgets.map((widget) => [widget.path, widget]));
   const byId = new Map(widgets.map((widget) => [widget.id, widget]));
   const catalog = JSON.stringify(widgets.map(describe));
-  const site = JSON.stringify({ legal: legalLinks(legal) });
+  const site = JSON.stringify({ links: validLinks(links) });
   const files = readPage(page);
   const today = () => new Date().toISOString().slice(0, 10);
   const renderSvg = async (widget, name, params, { count = false, sample = false } = {}) => {
@@ -170,7 +170,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     : sqliteStore(process.env.DB_PATH || resolve(root, '../data/counters.sqlite'));
   const server = createApp(store, {
     newCountersPerMinute: Number(process.env.NEW_COUNTERS_PER_MINUTE) || 0,
-    legal: { imprint: process.env.IMPRINT_URL, privacy: process.env.PRIVACY_URL },
+    links: {
+      status: process.env.STATUS_URL,
+      imprint: process.env.IMPRINT_URL,
+      privacy: process.env.PRIVACY_URL,
+    },
   });
   server.listen(port, process.env.HOST || '127.0.0.1', () =>
     console.log(`Widgetbee: http://localhost:${port}`),

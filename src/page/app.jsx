@@ -72,7 +72,7 @@ export function App() {
 
   useEffect(() => {
     Promise.all(['/api/widgets', '/api/themes', '/api/site'].map(load)).then(
-      ([widgets, themes, site]) => setData({ widgets, themes, legal: site.legal }),
+      ([widgets, themes, site]) => setData({ widgets, themes, links: site.links }),
       () => setFailed(true),
     );
   }, []);
@@ -126,8 +126,9 @@ export function App() {
           An open source project by <Link href="https://thedannicraft.de">TheDanniCraft</Link>, not affiliated
           with GitHub.
         </p>
-        {data?.legal.imprint && <Link href={data.legal.imprint}>Imprint</Link>}
-        {data?.legal.privacy && <Link href={data.legal.privacy}>Privacy</Link>}
+        {data?.links.status && <Link href={data.links.status}>Status</Link>}
+        {data?.links.imprint && <Link href={data.links.imprint}>Imprint</Link>}
+        {data?.links.privacy && <Link href={data.links.privacy}>Privacy</Link>}
       </footer>
     </>
   );

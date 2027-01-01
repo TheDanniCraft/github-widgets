@@ -7,6 +7,7 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       NEW_COUNTERS_PER_MINUTE: ${NEW_COUNTERS_PER_MINUTE:-0}
+      STATUS_URL: ${STATUS_URL:-}
       IMPRINT_URL: ${IMPRINT_URL:-}
       PRIVACY_URL: ${PRIVACY_URL:-}
     ports:
