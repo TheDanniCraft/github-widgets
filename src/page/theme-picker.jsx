@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Header, ListBox, SearchField } from '@heroui/react';
+import { Choice } from './choice.jsx';
 import { isReadable, modes, neededBackground } from './embed.mjs';
 
 const bars = [45, 70, 30, 100, 60];
@@ -11,7 +12,7 @@ function Swatch({ theme, mode }) {
       style={{
         background: theme.gradient
           ? `linear-gradient(135deg, ${theme.gradient.join()})`
-          : neededBackground(theme, [mode]) || modes[mode],
+          : neededBackground(theme, mode) || modes[mode],
         color: theme.text,
       }}
       aria-hidden="true"
@@ -26,7 +27,8 @@ function Swatch({ theme, mode }) {
   );
 }
 
-export function ThemePicker({ themes, mode, value, onChange }) {
+// One theme for each mode of GitHub. The tabs also switch the preview.
+export function ThemePicker({ themes, mode, onModeChange, picked, onChange }) {
   const [search, setSearch] = useState('');
   const found = Object.entries(themes)
     .map(([id, theme]) => ({ id, ...theme }))
@@ -38,6 +40,20 @@ export function ThemePicker({ themes, mode, value, onChange }) {
 
   return (
     <div className="picker">
+      <Choice
+        label="Mode of the theme"
+        className="picker-modes"
+        fullWidth
+        options={['light', 'dark'].map((id) => [
+          id,
+          <span key={id}>
+            <small>{id === 'light' ? 'Light mode' : 'Dark mode'}</small>
+            {themes[picked[id]].name}
+          </span>,
+        ])}
+        value={mode}
+        onChange={onModeChange}
+      />
       <SearchField
         aria-label="Search themes"
         value={search}
@@ -58,7 +74,7 @@ export function ThemePicker({ themes, mode, value, onChange }) {
         layout="grid"
         selectionMode="single"
         disallowEmptySelection
-        selectedKeys={[value]}
+        selectedKeys={[picked[mode]]}
         onSelectionChange={([key]) => key && onChange(key)}
         renderEmptyState={() => <p className="picker-empty">No theme is called “{search}”.</p>}
       >

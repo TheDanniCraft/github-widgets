@@ -73,11 +73,9 @@ export function isReadable(theme, mode, { text, accent, background } = {}) {
   return contrast(text || theme.text, ground) >= 3 && contrast(accent || theme.accent, ground) >= 1.5;
 }
 
-// The background that a theme needs to be readable in all of these modes. Usually none.
-export const neededBackground = (theme, shownModes, own = {}) =>
-  own.background || theme.gradient || shownModes.every((mode) => isReadable(theme, mode, own))
-    ? ''
-    : theme.background || '';
+// The background that a theme needs to be readable in this mode. Usually none.
+export const neededBackground = (theme, mode, own = {}) =>
+  own.background || theme.gradient || isReadable(theme, mode, own) ? '' : theme.background || '';
 
 export const noStyle = {
   background: '',
@@ -142,7 +140,8 @@ export function embedCode(widget, username, options, darkOptions, origin) {
   const alt = username ? `${widget.name} of ${username}` : widget.name;
   const link = linkOf(widget, username, options);
   const image = `![${alt}](${url(options)})`;
-  if (!darkOptions) return link ? `[${image}](${link})` : image;
+  // The same in both modes needs only one image.
+  if (JSON.stringify(options) === JSON.stringify(darkOptions)) return link ? `[${image}](${link})` : image;
   // Ampersands separate the query parameters and have to be escaped in HTML.
   const html = (values) => url(values).replaceAll('&', '&amp;');
   const picture = [

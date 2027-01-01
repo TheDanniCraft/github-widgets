@@ -156,11 +156,9 @@ const fields = { text: TextSetting, switch: SwitchSetting, found: FoundSetting }
 // The page of one widget: settings, preview and code.
 export function Builder({ widget, themes, name: typed, setName, login, canChoose, onExplain }) {
   const [mode, setMode] = useState('light');
-  const [followsMode, setFollowsMode] = useState(true);
   const [picked, setPicked] = useState({ light: 'catppuccin-latte', dark: 'catppuccin-mocha' });
   const [values, setValues] = useState({});
   const [own, setOwn] = useState(noStyle);
-  const [addsBackground, setAddsBackground] = useState(true);
   const [wantsLive, setWantsLive] = useState(false);
   const [asked, setAsked] = useState(false);
   const [copied, setCopied] = useState('');
@@ -176,35 +174,30 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
   const inspection = useInspection(widget, settings, chosen);
   const required = settings.find(({ name, isRequired }) => isRequired && !chosen[name]);
   const valid = isNamed && !required;
+  const canBeLive = Boolean(subject && widget.hasSample);
   // Only real data needs a name. Without one, the example stays.
   const isLive = wantsLive && isNamed;
   const shownName = useDelayed(subject && !isNamed ? subject.placeholder : name, isLive ? 800 : 250);
-  const slot = followsMode ? mode : 'light';
   const shownOwn = useDelayed(own);
   const shownValues = useDelayed(values);
-  const theme = themes[picked[slot]];
-  // A single theme is seen in both modes.
-  const modesOf = (slot) => (followsMode ? [slot] : ['light', 'dark']);
-  const needed = neededBackground(theme, modesOf(slot), own);
-  const withBackground = (slot, style) => ({
+  const theme = themes[picked[mode]];
+  const needed = neededBackground(theme, mode, own);
+  const withBackground = (mode, style) => ({
     ...style,
-    background:
-      style.background ||
-      (addsBackground && neededBackground(themes[picked[slot]], modesOf(slot), style)) ||
-      '',
+    background: style.background || neededBackground(themes[picked[mode]], mode, style),
   });
-  const withTheme = (slot, style = own, query = chosen) => ({
+  const withTheme = (mode, style = own, query = chosen) => ({
     ...query,
-    theme: picked[slot],
-    ...styleQuery(withBackground(slot, style)),
+    theme: picked[mode],
+    ...styleQuery(withBackground(mode, style)),
   });
-  const readable = isReadable(theme, mode, withBackground(slot, own));
+  const readable = isReadable(theme, mode, withBackground(mode, own));
 
   const snippet = embedCode(
     widget,
     subject && !isNamed ? subject.standIn : name,
     withTheme('light'),
-    followsMode && withTheme('dark'),
+    withTheme('dark'),
     location.origin,
   );
 
@@ -320,40 +313,19 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
           ))}
 
           <section className="themes" aria-labelledby="themes-title">
-            <div className="themes-heading">
-              <h2 id="themes-title">{followsMode ? `Theme for ${mode} mode` : 'Theme'}</h2>
-              <p>{theme.name}</p>
-            </div>
+            <h2 id="themes-title">Theme</h2>
             <ThemePicker
               themes={themes}
               mode={mode}
-              value={picked[slot]}
-              onChange={(id) => setPicked({ ...picked, [slot]: id })}
+              onModeChange={setMode}
+              picked={picked}
+              onChange={(id) => setPicked({ ...picked, [mode]: id })}
             />
-            <Switch isSelected={followsMode} onChange={setFollowsMode}>
-              <Switch.Content>
-                <Switch.Control>
-                  <Switch.Thumb />
-                </Switch.Control>
-                <Label>Use a second theme in dark mode</Label>
-              </Switch.Content>
-            </Switch>
-            {needed && (
-              <Switch isSelected={addsBackground} onChange={setAddsBackground}>
-                <Switch.Content>
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                  <Label>Add the background of {theme.name}, so that it is readable</Label>
-                </Switch.Content>
-              </Switch>
-            )}
-            {!readable && (
+            {(needed || !readable) && (
               <p role="status">
-                {own.text || own.background
-                  ? `This text is hard to read ${own.background ? 'on your background' : `in ${mode} mode`}.`
-                  : `${theme.name} is hard to read in ${mode} mode.`}
-                {!followsMode && !own.text && !own.background && ' Use a second theme to fix that.'}
+                {readable
+                  ? `${theme.name} brings its own background, so that it is readable in ${mode} mode.`
+                  : `This is hard to read ${own.background ? 'on your background' : `in ${mode} mode`}.`}
               </p>
             )}
           </section>
@@ -361,7 +333,7 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
           <StyleSettings
             classes={widget.classes}
             theme={theme}
-            background={addsBackground && needed}
+            background={needed}
             value={own}
             onChange={setOwn}
           />
@@ -372,18 +344,19 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
             <ReadmePreview
               widget={widget}
               username={shownName}
-              options={withTheme(slot, shownOwn, chosenValues(settings, shownValues))}
+              options={withTheme(mode, shownOwn, chosenValues(settings, shownValues))}
               mode={mode}
               onModeChange={setMode}
               isLive={isLive}
+              wantsLive={wantsLive}
               onLiveChange={
-                subject &&
-                widget.hasSample &&
+                canBeLive &&
                 ((live) => {
                   setWantsLive(live);
                   if (!live || isNamed) return;
                   setAsked(true);
-                  input.current?.focus();
+                  // The switch takes the focus itself after the click.
+                  setTimeout(() => input.current?.focus());
                 })
               }
             />
@@ -399,9 +372,7 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
           <p className="hint" role="status">
             {copied === snippet
               ? 'Now paste it into your README.md on GitHub.'
-              : isExample
-                ? 'The preview shows an example.'
-                : isLive && 'The preview shows real data.'}
+              : isExample && 'The preview shows an example.'}
           </p>
         </div>
       </div>

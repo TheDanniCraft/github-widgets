@@ -1,15 +1,24 @@
 import { useState } from 'react';
-import { Button } from '@heroui/react';
-import { Choice } from './choice.jsx';
+import { Button, Label, Switch } from '@heroui/react';
 import { placeholder, previewUrl } from './embed.mjs';
 
 // Looks like the README on a GitHub profile, so the widget is judged where it will live.
-export function ReadmePreview({ widget, username, options, mode, onModeChange, isLive, onLiveChange }) {
+export function ReadmePreview({
+  widget,
+  username,
+  options,
+  mode,
+  onModeChange,
+  isLive,
+  wantsLive,
+  onLiveChange,
+}) {
   const [failed, setFailed] = useState(null);
   const [attempt, setAttempt] = useState(0);
   // Layouts can have different sizes, so the picture itself says how big it is.
   const [width, setWidth] = useState(widget.width);
   const isRepository = widget.subject === 'repository';
+  const otherMode = mode === 'light' ? 'dark' : 'light';
   const src = previewUrl(widget, username, options, isLive);
 
   return (
@@ -19,27 +28,41 @@ export function ReadmePreview({ widget, username, options, mode, onModeChange, i
           {username || placeholder} <span>/</span> README<span>.md</span>
         </p>
         {onLiveChange && (
-          <Choice
-            label="Data in the preview"
-            size="sm"
-            options={[
-              ['example', 'Example'],
-              ['live', 'Live'],
-            ]}
-            value={isLive ? 'live' : 'example'}
-            onChange={(data) => onLiveChange(data === 'live')}
-          />
+          <Switch className="readme-live" size="sm" isSelected={wantsLive} onChange={onLiveChange}>
+            <Switch.Content>
+              <Label>Live data</Label>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+            </Switch.Content>
+          </Switch>
         )}
-        <Choice
-          label="README background"
+        <Button
+          isIconOnly
           size="sm"
-          options={[
-            ['light', 'Light'],
-            ['dark', 'Dark'],
-          ]}
-          value={mode}
-          onChange={onModeChange}
-        />
+          variant="ghost"
+          className="readme-mode"
+          aria-label={`Show the README in ${otherMode} mode`}
+          onPress={() => onModeChange(otherMode)}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            {mode === 'light' ? (
+              <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+            ) : (
+              <path d="M20 14.5A8.5 8.5 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z" />
+            )}
+          </svg>
+        </Button>
       </div>
       {!isRepository && (
         <>

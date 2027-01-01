@@ -12,7 +12,7 @@ const tile = { width: 148, height: 88 };
 // One theme, drawn like in the theme picker of the page.
 const swatch = (theme, mode, x, y) => {
   const { id, accent, text, gradient } = theme;
-  const fill = gradient ? `url(#${id})` : neededBackground(theme, [mode]) || modes[mode];
+  const fill = gradient ? `url(#${id})` : neededBackground(theme, mode) || modes[mode];
   const chart = bars
     .map((value, index) => {
       const height = value * 0.34;
