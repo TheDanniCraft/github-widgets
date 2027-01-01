@@ -2,7 +2,8 @@ FROM node:24-alpine AS runtime
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.mjs stores.mjs widget.mjs themes.mjs community-themes.mjs ./
+COPY server.mjs stores.mjs days.mjs themes.mjs community-themes.mjs ./
+COPY widgets ./widgets
 COPY LICENSE THIRD-PARTY-NOTICES.txt ./
 COPY public ./public
 RUN mkdir -p /app/data && chown node:node /app/data

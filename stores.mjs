@@ -2,7 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {createClient} from 'redis';
-import {weekDays} from './widget.mjs';
+import {weekDays} from './days.mjs';
 
 export function sqliteStore(path) {
   if (path !== ':memory:') mkdirSync(dirname(path),{recursive:true});

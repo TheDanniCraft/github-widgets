@@ -1,20 +1,25 @@
-import {themes, resolveTheme} from './themes.mjs';
-export {themes} from './themes.mjs';
+import {themes, resolveTheme, themeOptions} from '../themes.mjs';
+import {weekDays} from '../days.mjs';
 
-export function options(params) {
-  const theme = resolveTheme(params.get('theme'));
-  const accent = /^[0-9a-f]{6}$/i.test(params.get('accent') || '') ? `#${params.get('accent')}` : themes[theme].accent;
-  const username = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(params.get('username') || '') ? params.get('username') : '';
-  return {theme, accent, username};
-}
-
-export function weekDays(endDay) {
-  return Array.from({length:7},(_,index)=>{
-    const date=new Date(`${endDay}T00:00:00Z`);
-    date.setUTCDate(date.getUTCDate()-6+index);
-    return date.toISOString().slice(0,10);
-  });
-}
+export default {
+  id:'profile-views',
+  path:'stats',
+  name:'Profile views',
+  category:'Profile',
+  description:'A quiet, seven-day view of the visits to your profile. Small enough to fit right in.',
+  caption:'A little hello, counted.',
+  icon:'<svg viewBox="0 0 48 32" fill="none"><path d="M3 16S11 3 24 3s21 13 21 13-8 13-21 13S3 16 3 16Z"/><circle cx="24" cy="16" r="7"/></svg>',
+  keywords:'views counter visits stats',
+  intro:'A small chart. Your colors. A little window into who’s stopping by.',
+  note:'Counts begin when the embedded image is requested. GitHub caches images, so these totals are an estimate of visits, not unique visitors. Previews never increase the count.',
+  width:210,
+  height:144,
+  settings:[{name:'theme',label:'Theme',help:'Shared palettes for a profile that feels consistent.',choices:'themes'}],
+  options:themeOptions,
+  // views(key) counts one view on embeds and only reads on previews.
+  load:({name,views})=>views(name.toLowerCase()),
+  render:({total,today,history},{name,day,...options})=>renderWidget(total,today,{...options,username:name},history,day),
+};
 
 export function renderWidget(total,today,{theme='classic',accent=themes[resolveTheme(theme)].accent,username=''}={},history=[],endDay=new Date().toISOString().slice(0,10)) {
   const days=weekDays(endDay);

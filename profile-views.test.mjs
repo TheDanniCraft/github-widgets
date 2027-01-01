@@ -1,7 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {renderWidget,weekDays,options,themes} from './widget.mjs';
+import profileViews,{renderWidget} from './widgets/profile-views.mjs';
+import {weekDays} from './days.mjs';
+import {themes} from './themes.mjs';
 import {sqliteStore} from './stores.mjs';
+
+const options=params=>({...profileViews.options(params),username:params.get('username')||''});
 
 test('seven-day window crosses month/year boundaries and zero-fills missing days',async()=>{
   assert.deepEqual(weekDays('2026-01-03'),['2025-12-28','2025-12-29','2025-12-30','2025-12-31','2026-01-01','2026-01-02','2026-01-03']);
@@ -39,7 +43,6 @@ test('shared named palettes, obsolete mode ignored, and username escaping',()=>{
   }
   assert.equal(options(new URLSearchParams('theme=light')).theme,'classic');
   assert.equal(options(new URLSearchParams('theme=unknown')).theme,'classic');
-  assert.equal(options(new URLSearchParams('username=%3Cscript%3E')).username,'');
   const svg=renderWidget(0,0,{username:'<script>&'});
   assert.doesNotMatch(svg,/<script>/);
   assert.match(svg,/&lt;script&gt;&amp;/);

@@ -1,6 +1,8 @@
 // Regenerates the README images with sample data: node docs/generate.mjs
 import {writeFileSync} from 'node:fs';
-import {renderWidget, weekDays, themes} from '../widget.mjs';
+import {renderWidget} from '../widgets/profile-views.mjs';
+import {weekDays} from '../days.mjs';
+import {themes} from '../themes.mjs';
 
 const end = '2026-11-24';
 const history = weekDays(end).map((day, index) => ({day, count: [12, 19, 8, 27, 34, 22, 41][index]}));

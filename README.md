@@ -119,8 +119,9 @@ Good to know:
 | Endpoint | Counts a view | Returns |
 | --- | --- | --- |
 | `GET /stats/:name` | yes | The widget as SVG |
-| `GET /preview.svg?username=:name` | no | The widget as SVG |
+| `GET /preview/profile-views.svg?username=:name` | no | The widget as SVG |
 | `GET /api/counters/:name` | no | Total, today and the last seven days as JSON |
+| `GET /api/widgets` | no | All widgets with their settings as JSON |
 | `GET /api/themes` | no | All themes as JSON |
 | `GET /healthz` | no | Health status, including the database connection |
 
@@ -142,13 +143,13 @@ docker compose -f compose.test.yaml -p github-widgets-test down
 | File | Purpose |
 | --- | --- |
 | `server.mjs` | HTTP server and routes |
-| `widget.mjs` | SVG rendering |
+| `widgets/` | One file per widget, plus the list of all widgets |
 | `stores.mjs` | SQLite and Redis storage |
 | `themes.mjs`, `community-themes.mjs` | Theme palettes |
 | `public/` | Gallery and configuration page |
 | `docs/generate.mjs` | Regenerates the README images |
 
-Issues and pull requests are welcome.
+Want to add a widget? It takes one file. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 

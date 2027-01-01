@@ -90,3 +90,42 @@ test('legal links appear only when configured with valid URLs',async()=>{
     }finally{await new Promise(resolve=>app.close(resolve));}
   }
 });
+
+// A second widget, so the tests prove that nothing is tied to profile views.
+const greeting={
+  id:'greeting',path:'hello',name:'Greeting <3',category:'Fun',description:'Says hello.',width:120,height:40,
+  settings:[{name:'tone',label:'Tone',choices:[{value:'nice',label:'Nice'},{value:'loud',label:'Loud'}]}],
+  options:params=>({tone:params.get('tone')==='loud'?'loud':'nice'}),
+  load:({name,views})=>views('hello:'+name.toLowerCase()),
+  render:({total},{name,tone})=>`<svg xmlns="http://www.w3.org/2000/svg"><text>${tone} ${name} ${total}</text></svg>`,
+};
+const profileViews=(await import('./widgets/profile-views.mjs')).default;
+
+test('additional widgets get their own embed, preview, tile, settings and counters',async()=>{
+  const app=createApp(sqliteStore(':memory:'),{widgets:[profileViews,greeting]});app.listen(0,'127.0.0.1');await once(app,'listening');
+  const base=`http://127.0.0.1:${app.address().port}`;
+  const text=async path=>(await fetch(base+path)).text();
+  try{
+    assert.match(await text('/hello/Alice?tone=loud'),/loud Alice 1</);
+    assert.match(await text('/preview/greeting.svg?username=Alice'),/nice Alice 1</);
+    assert.match(await text('/preview/profile-views.svg?username=Alice'),/Profile views: 0/);
+    assert.match(await text('/stats/alice'),/Profile views: 1 /);
+    assert.match(await text('/hello/alice'),/nice alice 2</);
+    for(const path of ['/hello','/hello/','/hello/a/b','/hello/%3Cb%3E','/preview/nope.svg?username=a','/api/counters/hello:alice','/greeting/alice'])assert.equal((await fetch(base+path)).status,404,path);
+    const html=await text('/');
+    assert.match(html,/2 widgets/);
+    assert.match(html,/<h3>Greeting &lt;3<\/h3>/);
+    assert.doesNotMatch(html,/<!-- (widget|legal)/);
+    const catalog=JSON.parse(await text('/api/widgets'));
+    assert.deepEqual(catalog.map(({id})=>id),['profile-views','greeting']);
+    assert.ok(catalog[0].settings[0].choices.length>50);
+    assert.equal(catalog[1].settings[0].choices[1].value,'loud');
+  }finally{await new Promise(resolve=>app.close(resolve));}
+});
+
+test('broken or conflicting widgets fail at startup',()=>{
+  const start=widgets=>{const store=sqliteStore(':memory:');try{createApp(store,{widgets});}finally{store.close();}};
+  assert.throws(()=>start([greeting,{...greeting,id:'other'}]),/already taken/);
+  assert.throws(()=>start([{...greeting,path:'api'}]),/already taken/);
+  assert.throws(()=>start([{...greeting,render:undefined}]),/missing "render"/);
+});
