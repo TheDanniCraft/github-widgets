@@ -47,7 +47,6 @@ test('shared named palettes, unknown themes, and username escaping', () => {
     assert.match(renderWidget(1, 1, config), /@DanielTrui/);
     assert.ok(renderWidget(1, 1, config).includes(palette.text));
     assert.equal('preview' in palette, false);
-    assert.equal('background' in palette, false);
     assert.doesNotMatch(renderWidget(0, 0, config), /<rect|<image|<foreignObject|background/);
   }
   assert.equal(options(new URLSearchParams('theme=unknown')).theme, 'classic');

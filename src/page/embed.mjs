@@ -67,10 +67,17 @@ export function contrast(first, second) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-// Text of most themes is made for one background and nearly disappears on the other.
-export const isReadable = (theme, mode) => isReadableOn(theme.text, theme.gradient?.[1] || modes[mode]);
+// Most themes are made for one background and nearly disappear on the other. Own colors count first.
+export function isReadable(theme, mode, { text, accent, background } = {}) {
+  const ground = background || theme.gradient?.[1] || modes[mode];
+  return contrast(text || theme.text, ground) >= 3 && contrast(accent || theme.accent, ground) >= 1.5;
+}
 
-export const isReadableOn = (text, background) => contrast(text, background) >= 3;
+// The background that a theme needs to be readable in all of these modes. Usually none.
+export const neededBackground = (theme, shownModes, own = {}) =>
+  own.background || theme.gradient || shownModes.every((mode) => isReadable(theme, mode, own))
+    ? ''
+    : theme.background || '';
 
 export const noStyle = {
   background: '',
@@ -110,8 +117,8 @@ const query = (options) => {
   return text && `?${text}`;
 };
 
-export const previewUrl = (widget, username, options) =>
-  `/preview/${widget.id}.svg${query({ ...(username && { username }), ...(widget.hasSample && { sample: true }), ...options })}`;
+export const previewUrl = (widget, username, options, isLive = false) =>
+  `/preview/${widget.id}.svg${query({ ...(username && { username }), ...(widget.hasSample && !isLive && { sample: true }), ...options })}`;
 
 // Where a click on the picture leads. Without a link, GitHub only opens the picture itself.
 function linkOf(widget, name, options) {
@@ -128,19 +135,19 @@ function linkOf(widget, name, options) {
   }
 }
 
-// With a dark theme, GitHub switches the image together with its own light and dark mode.
-export function embedCode(widget, username, options, darkTheme, origin) {
+// With options for dark mode, GitHub switches the image together with its own light and dark mode.
+export function embedCode(widget, username, options, darkOptions, origin) {
   const path = [widget.path, username].filter(Boolean).join('/');
   const url = (values) => `${origin}/${path}${query(values)}`;
   const alt = username ? `${widget.name} of ${username}` : widget.name;
   const link = linkOf(widget, username, options);
   const image = `![${alt}](${url(options)})`;
-  if (!darkTheme) return link ? `[${image}](${link})` : image;
+  if (!darkOptions) return link ? `[${image}](${link})` : image;
   // Ampersands separate the query parameters and have to be escaped in HTML.
   const html = (values) => url(values).replaceAll('&', '&amp;');
   const picture = [
     '<picture>',
-    `  <source media="(prefers-color-scheme: dark)" srcset="${html({ ...options, theme: darkTheme })}" />`,
+    `  <source media="(prefers-color-scheme: dark)" srcset="${html(darkOptions)}" />`,
     `  <img src="${html(options)}" alt="${alt}" />`,
     '</picture>',
   ];

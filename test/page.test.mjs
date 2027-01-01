@@ -6,6 +6,7 @@ import {
   embedCode,
   findWidgets,
   isReadable,
+  neededBackground,
   isUsername,
   noStyle,
   previewUrl,
@@ -33,7 +34,13 @@ test('one theme gives Markdown, two themes give HTML that follows the mode', () 
     embedCode(widget, 'octocat', {}, false, origin),
     '![Profile views of octocat](https://widgetbee.dev/stats/octocat)',
   );
-  const html = embedCode(widget, 'octocat', { size: 'big', theme: 'nord' }, 'dracula', origin);
+  const html = embedCode(
+    widget,
+    'octocat',
+    { size: 'big', theme: 'nord' },
+    { size: 'big', theme: 'dracula' },
+    origin,
+  );
   assert.match(html, /dark\)" srcset="[^"]+octocat\?size=big&amp;theme=dracula"/);
   assert.match(html, /<img src="[^"]+octocat\?size=big&amp;theme=nord"/);
 });
@@ -41,6 +48,7 @@ test('one theme gives Markdown, two themes give HTML that follows the mode', () 
 test('the preview only asks for example numbers when the widget has them', () => {
   assert.match(previewUrl(widget, 'octocat', {}), /sample=true/);
   assert.doesNotMatch(previewUrl({ ...widget, hasSample: false }, 'octocat', {}), /sample/);
+  assert.doesNotMatch(previewUrl(widget, 'octocat', {}, true), /sample/);
 });
 
 test('themes are sorted by the background they are readable on', () => {
@@ -119,7 +127,7 @@ test('repositories can be pasted as an address and are linked in the code', () =
     '[![Repository card of octocat/Hello-World](https://widgetbee.dev/repo/octocat/Hello-World)](https://github.com/octocat/Hello-World)',
   );
   assert.match(
-    embedCode(card, 'a/b', {}, 'dracula', origin),
+    embedCode(card, 'a/b', {}, { theme: 'dracula' }, origin),
     /^<a href="https:\/\/github\.com\/a\/b">[^]+<\/a>$/,
   );
 });
@@ -138,4 +146,18 @@ test('widgets without a name link to the address in their settings', () => {
   assert.equal(embedCode(blog, '', {}, false, origin), '![Blog posts](https://widgetbee.dev/blog-posts)');
   // No scripts behind the picture.
   assert.ok(!embedCode(blog, '', { blog: 'javascript:alert(1)' }, false, origin).includes('(javascript:'));
+});
+
+test('every theme is readable in light and dark mode, with its own background where needed', () => {
+  for (const [id, theme] of Object.entries(themes))
+    for (const shown of [['light'], ['dark'], ['light', 'dark']]) {
+      const background = neededBackground(theme, shown);
+      if (background) assert.match(background, /^#[\da-f]{6}$/, id);
+      for (const mode of shown) assert.ok(isReadable(theme, mode, { background }), `${id} in ${mode} mode`);
+    }
+  assert.equal(neededBackground(themes.classic, ['light', 'dark']), '');
+  assert.equal(neededBackground(themes.swift, ['light']), '');
+  assert.equal(neededBackground(themes.swift, ['dark']), '#f7f7f7');
+  assert.equal(neededBackground(themes.swift, ['dark'], { background: '#ffffff' }), '');
+  assert.equal(neededBackground(themes.swift, ['dark'], { text: '#ffffff', accent: '#ffffff' }), '');
 });

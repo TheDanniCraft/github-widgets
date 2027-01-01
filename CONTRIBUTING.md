@@ -166,7 +166,7 @@ export default {
 
 ## Add a theme
 
-Add the palette to `originalThemes` in `src/themes.mjs`, or to `src/community-themes.mjs` if it is adapted from GitHub Readme Stats. Check the text on a light and on a dark background and say in the pull request which one it is made for.
+Add the palette to `originalThemes` in `src/themes.mjs`, or to `src/community-themes.mjs` if it is adapted from GitHub Readme Stats. Add its original `background` too. The page puts it into the code where the theme is hard to read without it.
 
 ## Releases
 

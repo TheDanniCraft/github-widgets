@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Header, ListBox, SearchField } from '@heroui/react';
-import { isReadable, modes } from './embed.mjs';
+import { isReadable, modes, neededBackground } from './embed.mjs';
 
 const bars = [45, 70, 30, 100, 60];
 
@@ -9,7 +9,9 @@ function Swatch({ theme, mode }) {
     <span
       className="swatch"
       style={{
-        background: theme.gradient ? `linear-gradient(135deg, ${theme.gradient.join()})` : modes[mode],
+        background: theme.gradient
+          ? `linear-gradient(135deg, ${theme.gradient.join()})`
+          : neededBackground(theme, [mode]) || modes[mode],
         color: theme.text,
       }}
       aria-hidden="true"
@@ -31,7 +33,7 @@ export function ThemePicker({ themes, mode, value, onChange }) {
     .filter(({ id, name }) => `${id} ${name}`.toLowerCase().includes(search.trim().toLowerCase()));
   const groups = [
     { name: `Made for ${mode} mode`, items: found.filter((theme) => isReadable(theme, mode)) },
-    { name: `Hard to read in ${mode} mode`, items: found.filter((theme) => !isReadable(theme, mode)) },
+    { name: 'With their own background', items: found.filter((theme) => !isReadable(theme, mode)) },
   ].filter(({ items }) => items.length);
 
   return (

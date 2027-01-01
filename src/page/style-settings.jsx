@@ -80,7 +80,7 @@ function NumberSetting({ label, unit, range, step, value, onChange }) {
 }
 
 // Colors, card and CSS. Every widget has them, the server applies them in src/style.mjs.
-export function StyleSettings({ classes, theme, value, onChange }) {
+export function StyleSettings({ classes, theme, background, value, onChange }) {
   const set = (name) => (next) => onChange({ ...value, [name]: next });
   const changed = Object.keys(styleQuery(value)).length > 0;
   return (
@@ -123,7 +123,7 @@ export function StyleSettings({ classes, theme, value, onChange }) {
               onChange={set('accent')}
             />
           </div>
-          {hasCard({ ...value, gradient: theme.gradient }) && (
+          {hasCard({ ...value, gradient: theme.gradient || background }) && (
             <NumberSetting
               label="Corners"
               unit=" px"

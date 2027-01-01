@@ -114,7 +114,7 @@ The pictures show example numbers.
 
 ![Twelve themes, six for light mode and six for dark mode](docs/themes.svg)
 
-Every theme works with every widget. Backgrounds are transparent unless you set one, so pick a theme whose text is readable on your README.
+Every theme works with every widget. Backgrounds are transparent unless you set one. Where a theme is hard to read on a light or dark README, [widgetbee.dev](https://widgetbee.dev) adds its own background to the code.
 
 <details>
 <summary><b>All themes</b></summary>
