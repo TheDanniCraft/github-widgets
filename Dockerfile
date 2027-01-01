@@ -1,12 +1,12 @@
 # The page is the same on every platform, so build it only once.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS page
+FROM --platform=$BUILDPLATFORM node:26-alpine AS page
 WORKDIR /app
 COPY package.json package-lock.json vite.config.mjs ./
 RUN npm ci
 COPY src ./src
 RUN npm run build
 
-FROM node:24-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
