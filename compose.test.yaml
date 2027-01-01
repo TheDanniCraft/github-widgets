@@ -1,0 +1,21 @@
+# Isolated test database: no host ports or persistent volumes.
+services:
+  tests:
+    build:
+      context: .
+      target: test
+    environment:
+      TEST_REDIS_URL: redis://redis-test:6379
+    depends_on:
+      redis-test:
+        condition: service_healthy
+  redis-test:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 10

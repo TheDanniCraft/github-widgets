@@ -1,0 +1,21 @@
+{
+  "name": "github-widgets",
+  "description": "Self-hosted SVG widgets for GitHub READMEs, starting with a profile view counter.",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheDanniCraft/github-widgets.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "redis": "^5.12.1"
+  }
+}

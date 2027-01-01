@@ -1,0 +1,10 @@
+data/
+node_modules/
+.test-data-*/
+.env
+.env.*
+!.env.example
+.DS_Store
+/*.png
+/*.jpg
+/transparent-widget.svg
