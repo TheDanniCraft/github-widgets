@@ -75,7 +75,7 @@ export default {
   name: 'Languages',
   category: 'Profile',
   description: 'Shows which languages you write, as one bar, a ring or a bar for each.',
-  note: 'Counts the code in your own public repositories, without forks. With more than 100 repositories, the most recently updated ones count. The numbers are up to 30 minutes old.',
+  note: 'Counts the code in your own public repositories, without forks. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.',
   width: 440,
   height: 104,
   size: (options) => sizes[options.layout](options),

@@ -30,6 +30,14 @@ function Questions({ widget, canConnect }) {
       </>,
     ],
     ...(widget?.note ? [['How are the numbers counted?', widget.note]] : []),
+    ...(canConnect
+      ? [
+          [
+            'Why should I connect GitHub?',
+            'GitHub limits how many requests an app can make per hour. Without a connection, everyone shares one limit, so numbers are kept for a while before they update. If too many people use Widgetbee at once, the limit can run out and your numbers stop updating until it is free again. When you connect, your widgets use your own limit and update more often. The app asks for no permissions, so it only sees what is public, and you can disconnect at any time.',
+          ],
+        ]
+      : []),
     [
       'Do you track my visitors?',
       `No. Widgetbee saves one number per day and name. It does not save IP addresses or who looked at your profile.${canConnect ? ' If you connect GitHub, it also saves your username and an encrypted access token until you disconnect.' : ''}`,

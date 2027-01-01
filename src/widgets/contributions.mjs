@@ -58,7 +58,7 @@ export default {
   name: 'Contributions',
   category: 'Activity',
   description: 'Shows your contributions of the last months, as a calendar, dots, bars or numbers.',
-  note: 'The numbers come from your public GitHub profile and are up to 30 minutes old. Streaks look back one year.',
+  note: 'The numbers come from your public GitHub profile and update regularly, not right away. Streaks look back one year.',
   width: 640,
   height: 128,
   size: measure,

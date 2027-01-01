@@ -35,8 +35,8 @@ export function Connect({ widget, login }) {
       )}
       <p>
         {isConnected
-          ? 'Your widgets now use your own GitHub limit and update every 5 minutes.'
-          : 'Get your own GitHub limit and new numbers every 5 minutes. Without it, everyone shares one limit and numbers can be 30 minutes old. No permissions needed.'}
+          ? 'Your widgets now use your own GitHub limit and update more often.'
+          : 'Optional. Keeps your numbers fresh, even when many people use Widgetbee.'}
       </p>
       <div className="connect-actions">
         {!isConnected && (

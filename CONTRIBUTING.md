@@ -134,7 +134,7 @@ export default {
   load: ({ name, views }) => views(`greeting:${name.toLowerCase()}`),
 
   // For data from GitHub, set needsGithub: true and call github(query, variables, pick) here. It uses the
-  // GraphQL API and keeps the result of pick for 30 minutes. The widget is hidden without a GITHUB_TOKEN.
+  // GraphQL API and keeps the result of pick for a while. The widget is hidden without a GITHUB_TOKEN.
 
   // Optional. Example data for the page, in the same format as load returns it.
   sample: () => ({ total: 128 }),

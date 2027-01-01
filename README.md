@@ -115,7 +115,7 @@ Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff9
 - Counting starts with the first embed. Earlier profile visits cannot be recovered.
 - Days are counted in UTC.
 - The app stores only daily totals per name. No IP addresses, cookies or visitor identities. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
-- Contributions and languages come from the public GitHub API. They are up to 30 minutes old and only kept in memory. If you connect GitHub, they update every 5 minutes.
+- Contributions and languages come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
 - Names are not protected: anyone can request a counter and raise its count.
 
 ## Self-hosting
@@ -172,9 +172,9 @@ Good to know:
 
 ### Data from GitHub
 
-Contributions and Languages need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for 30 minutes. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
+Contributions and Languages need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
 
-On an instance for many people, you can also let them connect their own GitHub account. Their widgets then use their own limit and update every 5 minutes. To offer this:
+On an instance for many people, you can also let them connect their own GitHub account. Their widgets then use their own limit and update more often. To offer this:
 
 1. [Create a GitHub App](https://github.com/settings/apps/new) without any permissions and without a webhook. Allow it for any account.
 2. Set the callback URL to `https://your-domain/auth/github/callback`.
