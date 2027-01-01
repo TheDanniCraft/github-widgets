@@ -186,7 +186,14 @@ test('footer links are only published when configured with valid URLs', async ()
     await once(app, 'listening');
     try {
       const site = await (await fetch(`http://127.0.0.1:${app.address().port}/api/site`)).json();
-      assert.deepEqual(site, { links: expected, canConnect: false, canChoose: false });
+      assert.deepEqual(site, {
+        links: expected,
+        hasGithub: false,
+        countsPage: false,
+        countsWidgets: false,
+        canConnect: false,
+        canChoose: false,
+      });
     } finally {
       await new Promise((resolve) => app.close(resolve));
     }

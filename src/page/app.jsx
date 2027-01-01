@@ -3,6 +3,7 @@ import { Accordion, Link, Spinner } from '@heroui/react';
 import { Builder } from './builder.jsx';
 import { LoginButton, readLogin } from './connect.jsx';
 import { Gallery } from './gallery.jsx';
+import { legalPages } from './legal.jsx';
 import { repository, support } from './links.mjs';
 import { PageLink, useRoute } from './route.jsx';
 import { Broken, NotFound } from './trouble.jsx';
@@ -17,7 +18,7 @@ const load = (path) =>
 
 const whyConnect = 'Why should I connect GitHub?';
 
-function Questions({ widget, canConnect, canChoose, open, setOpen }) {
+function Questions({ widget, canConnect, canChoose, countsWidgets, open, setOpen }) {
   const questions = [
     [
       'Where do I paste the code?',
@@ -62,7 +63,7 @@ function Questions({ widget, canConnect, canChoose, open, setOpen }) {
       : []),
     [
       'Do you track my visitors?',
-      `No. Widgetbee saves one number per day and name. It does not save IP addresses or who looked at your profile.${canConnect ? ' If you connect GitHub, it also saves your username and an encrypted access token until you disconnect.' : ''}`,
+      `No. Widgetbee saves one number per day and name. It does not save IP addresses or who looked at your profile.${countsWidgets ? ' It counts how often each widget is loaded, but not who looks at it.' : ''}${canConnect ? ' If you connect GitHub, it also saves your username and an encrypted access token until you disconnect.' : ''}`,
     ],
     [
       'Can I host it myself?',
@@ -94,6 +95,13 @@ function Questions({ widget, canConnect, canChoose, open, setOpen }) {
   );
 }
 
+const FooterLink = ({ href, ...props }) =>
+  href.startsWith('/') ? (
+    <PageLink className="link" href={href} {...props} />
+  ) : (
+    <Link href={href} {...props} />
+  );
+
 export function App() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -101,7 +109,7 @@ export function App() {
   // The name stays while people look at other widgets, separately for people and repositories.
   const [names, setNames] = useState({ user: login.username || '' });
   const [open, setOpen] = useState(new Set());
-  const { widgetId, isKnown } = useRoute();
+  const { path, widgetId, isKnown } = useRoute();
   const widget = data?.widgets.find(({ id }) => id === widgetId);
 
   useEffect(() => {
@@ -119,12 +127,18 @@ export function App() {
       .scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'start' });
   }
 
-  const isLost = !isKnown || Boolean(data && widgetId && !widget);
+  const Legal = legalPages[path];
+  const title = { '/imprint': 'Imprint', '/privacy': 'Privacy' }[path];
+  const hasLegal = Boolean(data?.operator && Legal);
+  // Until the data is there, it is open whether this instance has an imprint.
+  const isLost =
+    (!isKnown && (!Legal || Boolean(data && !data.operator))) || Boolean(data && widgetId && !widget);
 
   useEffect(() => {
     if (isLost) document.title = 'Page not found | Widgetbee';
+    else if (hasLegal) document.title = `${title} | Widgetbee`;
     else if (data) document.title = widget ? `${widget.name} for your README | Widgetbee` : startTitle;
-  }, [data, widget, isLost]);
+  }, [data, widget, isLost, hasLegal, title]);
 
   return (
     <>
@@ -155,11 +169,13 @@ export function App() {
       {data && isKnown && !widgetId && (
         <Gallery widgets={data.widgets} suggestUrl={`${repository}/issues/new/choose`} />
       )}
-      {data && !isLost && (
+      {hasLegal && <Legal {...data} />}
+      {data && !isLost && !hasLegal && (
         <Questions
           widget={widget}
           canConnect={data.canConnect}
           canChoose={data.canChoose}
+          countsWidgets={data.countsWidgets}
           open={open}
           setOpen={setOpen}
         />
@@ -176,8 +192,8 @@ export function App() {
           with GitHub.
         </p>
         {data?.links.status && <Link href={data.links.status}>Status</Link>}
-        {data?.links.imprint && <Link href={data.links.imprint}>Imprint</Link>}
-        {data?.links.privacy && <Link href={data.links.privacy}>Privacy</Link>}
+        {data?.links.imprint && <FooterLink href={data.links.imprint}>Imprint</FooterLink>}
+        {data?.links.privacy && <FooterLink href={data.links.privacy}>Privacy</FooterLink>}
       </footer>
     </>
   );

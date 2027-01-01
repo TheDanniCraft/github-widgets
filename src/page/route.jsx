@@ -11,7 +11,7 @@ export function useRoute() {
     return () => removeEventListener('popstate', update);
   }, []);
   const widgetId = path.match(/^\/widgets\/([^/]+)$/)?.[1];
-  return { widgetId, isKnown: path === '/' || Boolean(widgetId) };
+  return { path, widgetId, isKnown: path === '/' || Boolean(widgetId) };
 }
 
 // A normal link that switches pages without loading everything again.

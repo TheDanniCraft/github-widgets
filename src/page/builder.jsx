@@ -231,6 +231,7 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
     try {
       await navigator.clipboard.writeText(snippet);
       setCopied(snippet);
+      window.umami?.track('Copy code', { widget: widget.id });
     } catch {
       getSelection().selectAllChildren(code.current);
     }

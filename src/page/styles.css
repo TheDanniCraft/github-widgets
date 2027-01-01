@@ -45,6 +45,7 @@ h2,
 .builder,
 .questions,
 .trouble,
+.legal,
 .bottom {
   width: min(1240px, 100% - 64px);
   margin-inline: auto;
@@ -653,6 +654,50 @@ h1 {
 
 .bottom p {
   margin-right: auto;
+}
+
+.legal {
+  margin-block: 24px 64px;
+  padding: clamp(24px, 5vw, 56px);
+  border-radius: 28px;
+  background: #fff;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.legal > * {
+  max-width: 68ch;
+}
+
+.legal h1 {
+  font-size: clamp(38px, 6vw, 60px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.legal h2 {
+  margin-top: 36px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.legal :is(p, ul, address) {
+  margin-top: 12px;
+  font-style: normal;
+}
+
+.legal ul {
+  padding-left: 22px;
+  list-style: disc;
+}
+
+.legal li + li {
+  margin-top: 8px;
+}
+
+.legal address span {
+  display: block;
 }
 
 .waiting {

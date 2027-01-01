@@ -18,7 +18,7 @@
 
 </div>
 
-Eight SVG widgets for your GitHub profile or project, all with the same themes. Free, open source and without visitor tracking. Use the free hosted version or run your own.
+Eight SVG widgets for your GitHub profile or project, all with the same themes. Free, open source and without tracking the people who read your README. Use the free hosted version or run your own.
 
 This one is live and counts views of this README:
 
@@ -258,7 +258,7 @@ Style the card as `.card` and the parts of a widget with the classes above. Ever
 - GitHub serves README images through its own proxy and cache, so some views never reach your instance.
 - Counting starts with the first embed. Earlier profile visits cannot be recovered.
 - Days are counted in UTC.
-- The app stores only daily totals per name. No IP addresses, cookies or visitor identities. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
+- The app stores only daily totals per name. No IP addresses, no cookies and nothing about the people who read your README. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
 - GitHub stats, contributions and languages come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
 - Repository card and Star history only work for public repositories. Private ones look like unknown ones, even if you connect GitHub. Star history adds up the new stars per week that GitHub reports. GitHub does not say who gave them.
 - Blog posts come from the RSS or Atom feed of the blog and are kept in memory for about 30 minutes. This works with Ghost, WordPress, Medium, DEV and every other blog with a feed. If the feed has no picture for a post, the one that the post shows when people share it is used.
@@ -299,18 +299,22 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 <details>
 <summary><b>Settings</b></summary>
 
-| Variable                                           | Default                             | Description                                                                                                       |
-| -------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `APP_PORT`                                         | `3000`                              | Host port used by Docker Compose                                                                                  |
-| `REDIS_URL`                                        | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                          |
-| `DB_PATH`                                          | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                                     |
-| `HOST`                                             | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                                     |
-| `PORT`                                             | `3000`                              | Listen port                                                                                                       |
-| `NEW_COUNTERS_PER_MINUTE`                          | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.           |
-| `GITHUB_TOKEN`                                     | not set                             | Turns on all widgets with data from GitHub. Use a classic token without any scope, it then only sees public data. |
-| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).            |
-| `GITHUB_APP_SLUG`                                  | not set                             | Optional. Lets connected people choose private repositories for Languages.                                        |
-| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`         | not set                             | Optional links in the page footer                                                                                 |
+| Variable                                                  | Default                             | Description                                                                                                       |
+| --------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`                                                | `3000`                              | Host port used by Docker Compose                                                                                  |
+| `REDIS_URL`                                               | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                          |
+| `DB_PATH`                                                 | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                                     |
+| `HOST`                                                    | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                                     |
+| `PORT`                                                    | `3000`                              | Listen port                                                                                                       |
+| `NEW_COUNTERS_PER_MINUTE`                                 | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.           |
+| `GITHUB_TOKEN`                                            | not set                             | Turns on all widgets with data from GitHub. Use a classic token without any scope, it then only sees public data. |
+| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`        | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).            |
+| `GITHUB_APP_SLUG`                                         | not set                             | Optional. Lets connected people choose private repositories for Languages.                                        |
+| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`                | not set                             | Optional links in the page footer                                                                                 |
+| `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`     | not set                             | Optional. Together they turn on the pages [Imprint and Privacy](#imprint-and-privacy).                            |
+| `OPERATOR_PHONE`, `OPERATOR_VAT_ID`, `OPERATOR_PROVIDERS` | not set                             | Optional details for these pages                                                                                  |
+| `UMAMI_URL`                                               | not set                             | Optional. Address of your own Umami for [statistics](#statistics).                                                |
+| `UMAMI_PAGE_ID`, `UMAMI_WIDGETS_ID`                       | not set                             | Website IDs in Umami for visits of the page and for the use of widgets. Each works on its own.                    |
 
 </details>
 
@@ -336,6 +340,27 @@ On an instance for many people, you can also let them connect their own GitHub a
 Private contributions do not need this. They count as soon as somebody turns on "Private contributions" on their GitHub profile.
 
 Access tokens are stored encrypted with a key made from the client secret. If you change the secret, people have to connect again.
+
+### Statistics
+
+Both kinds are off until you set them up with your own [Umami](https://umami.is):
+
+- `UMAMI_PAGE_ID` counts visits of the page, without cookies, and how often the code of a widget is copied.
+- `UMAMI_WIDGETS_ID` counts which widgets are used and how often. The server reports each time GitHub loads a widget for a README. Umami gets a code that is calculated from the name, not the name itself. People who read a README are never reported.
+
+Use two websites in Umami, so that the numbers do not mix. In the one for widgets, read it like this:
+
+| In Umami | Means                                                   |
+| -------- | ------------------------------------------------------- |
+| Visitors | People and organizations whose widgets are in use       |
+| Views    | How often GitHub loaded widgets                         |
+| Pages    | The widgets, with their theme and layout in the address |
+
+GitHub does not say in which README a widget is. A [code search](https://github.com/search?type=code&q=widgetbee.dev) finds the public ones.
+
+### Imprint and privacy
+
+Public instances often need both. Set `OPERATOR_NAME`, `OPERATOR_ADDRESS` and `OPERATOR_EMAIL`, and Widgetbee shows them at `/imprint` and `/privacy`. The privacy policy describes only what your instance does, for example Umami only if you use it. Separate the lines of the address with a semicolon, and also the companies in `OPERATOR_PROVIDERS`. Please check both pages before you publish them, this is not legal advice. To use your own pages instead, set `IMPRINT_URL` and `PRIVACY_URL`.
 
 ## Endpoints
 
@@ -371,6 +396,7 @@ npm run dev
 | `src/stores.mjs`    | SQLite and Redis storage                          |
 | `src/themes.mjs`    | Theme palettes                                    |
 | `src/style.mjs`     | Colors, card and CSS that every widget shares     |
+| `src/usage.mjs`     | Optional statistics with Umami                    |
 | `src/page/`         | The page, built with React and HeroUI             |
 | `test/`             | Tests                                             |
 | `docs/generate.mjs` | Regenerates the theme pictures                    |
