@@ -48,8 +48,8 @@ const colors = {
   name: 'colors',
   label: 'Language colors',
   choices: [
+    { value: 'theme', label: 'From the theme' },
     { value: 'github', label: 'Like on GitHub' },
-    { value: 'accent', label: 'Shades of the accent color' },
   ],
 };
 const legend = visibility('legend', 'Legend');
@@ -139,8 +139,8 @@ export default {
       place: index + 1,
       paint: palette.length
         ? `fill="${palette[index % palette.length]}"`
-        : colors === 'accent'
-          ? `fill="${accent}" opacity="${[1, 0.75, 0.55, 0.4, 0.28, 0.18][index]}"`
+        : colors === 'theme'
+          ? `fill="${accent}" opacity="${[1, 0.8, 0.63, 0.49, 0.37, 0.27][index]}"`
           : `fill="${/^#[0-9a-f]{6}$/i.test(language.color) ? language.color : '#8b949e'}"`,
     }));
     return frame(

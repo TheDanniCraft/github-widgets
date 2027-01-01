@@ -95,7 +95,7 @@ Some widgets have more:
 | Languages                | `layout`            | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
 | Languages                | `count`             | How many languages to show, `1` to `6`. Default: `6`. `compact` lists up to three below the bar.                                             |
 | Languages                | `legend`, `percent` | `hide` removes the legend or only the percentages                                                                                            |
-| Languages                | `colors`            | `github` (default) or `accent` for shades of the accent color                                                                                |
+| Languages                | `colors`            | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
 | Languages                | `hide`              | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
 
 With `css` you can style the card as `.card`, and these parts:

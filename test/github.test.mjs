@@ -102,7 +102,7 @@ test('languages can be hidden and never reach the SVG unescaped', () => {
   assert.doesNotMatch(svg, /HTML|CSS|<script>/);
   assert.match(svg, />100\.0%</);
   assert.equal(draw(languages, data, 'count=2').match(/class="segment /g).length, 2);
-  assert.match(draw(languages, data, 'colors=accent'), /class="segment segment-1" fill="#222222"/);
+  assert.match(draw(languages, data), /class="segment segment-1" fill="#222222"/);
   assert.match(draw(languages, data, 'hide=html,css,%3Cscript%3E'), /No public code yet/);
 });
 
