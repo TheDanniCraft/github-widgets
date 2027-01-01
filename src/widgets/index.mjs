@@ -1,11 +1,12 @@
 import contributions from './contributions.mjs';
+import githubStats from './github-stats.mjs';
 import languages from './languages.mjs';
 import profileViews from './profile-views.mjs';
 import { styleParameters } from '../style.mjs';
 import { themes } from '../themes.mjs';
 
 // Every widget in the collection, in page order. See CONTRIBUTING.md for the format.
-export const widgets = [profileViews, contributions, languages];
+export const widgets = [profileViews, githubStats, contributions, languages];
 
 const themeChoices = Object.entries(themes).map(([value, { name }]) => ({ value, label: name }));
 

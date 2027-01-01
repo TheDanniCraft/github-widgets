@@ -21,6 +21,7 @@ Small, transparent SVG widgets for your GitHub README. Free, open source and wit
 | Widget            | Path                           | Shows                                                                          |
 | ----------------- | ------------------------------ | ------------------------------------------------------------------------------ |
 | **Profile views** | `/stats/YOUR-USERNAME`         | Views of the last seven days, the weekly sum and the all-time total            |
+| **GitHub stats**  | `/github-stats/NAME`           | Stars, commits, pull requests and more, for a person or an organization        |
 | **Contributions** | `/contributions/YOUR-USERNAME` | Your contributions as a calendar, dots, one bar per week or as numbers         |
 | **Languages**     | `/languages/YOUR-USERNAME`     | The languages in your repositories as one bar, a ring, one bar each or compact |
 
@@ -87,22 +88,25 @@ Colors are six hex digits without `#`, for example `accent=ff79c6`. Invalid valu
 
 Some widgets have more:
 
-| Widget                   | Parameter           | Values                                                                                                                                       |
-| ------------------------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Contributions, Languages | `palette`           | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
-| Contributions            | `layout`            | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
-| Contributions            | `months`, `total`   | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
-| Languages                | `layout`            | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
-| Languages                | `count`             | How many languages to show, `1` to `6`. Default: `6`. `compact` shows up to three. The rest is listed as Other.                              |
-| Languages                | `legend`, `percent` | `hide` removes the legend or only the percentages                                                                                            |
-| Languages                | `colors`            | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
-| Languages                | `hide`              | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
+| Widget                   | Parameter                                                   | Values                                                                                                                                       |
+| ------------------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Contributions, Languages | `palette`                                                   | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
+| GitHub stats             | `layout`                                                    | `grid` (default), `list`, `row`                                                                                                              |
+| GitHub stats             | `stars`, `commits`, `pulls`, `issues`, `repos`, `followers` | `hide` removes that number. For organizations, `commits` stands for forks and `followers` for languages.                                     |
+| Contributions            | `layout`                                                    | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
+| Contributions            | `months`, `total`                                           | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
+| Languages                | `layout`                                                    | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
+| Languages                | `count`                                                     | How many languages to show, `1` to `6`. Default: `6`. `compact` shows up to three. The rest is listed as Other.                              |
+| Languages                | `legend`, `percent`                                         | `hide` removes the legend or only the percentages                                                                                            |
+| Languages                | `colors`                                                    | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
+| Languages                | `hide`                                                      | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
 
 With `css` you can style the card as `.card`, and these parts:
 
 | Widget        | Classes                                                                                                                    |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Profile views | `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`                                                                    |
+| GitHub stats  | `.entry`, `.icon`, `.value`, `.label`, and one for each number, for example `.stars`                                       |
 | Contributions | `.month`, `.cell`, `.level-0` to `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`                             |
 | Languages     | `.heading`, `.name`, `.segment`, `.segment-1` to `.segment-6`, `.segment-other`, `.track`, `.dot`, `.language`, `.percent` |
 
@@ -115,7 +119,7 @@ Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff9
 - Counting starts with the first embed. Earlier profile visits cannot be recovered.
 - Days are counted in UTC.
 - The app stores only daily totals per name. No IP addresses, cookies or visitor identities. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
-- Contributions and languages come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
+- GitHub stats, contributions and languages come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
 - Names are not protected: anyone can request a counter and raise its count.
 
 ## Self-hosting
@@ -150,18 +154,18 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 
 **Coolify:** create an application from the `production` branch of this repository with the Docker Compose build pack. The branch always holds the latest release. Then set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
 
-| Variable                                           | Default                             | Description                                                                                                 |
-| -------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `APP_PORT`                                         | `3000`                              | Host port used by Docker Compose                                                                            |
-| `REDIS_URL`                                        | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                    |
-| `DB_PATH`                                          | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                               |
-| `HOST`                                             | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                               |
-| `PORT`                                             | `3000`                              | Listen port                                                                                                 |
-| `NEW_COUNTERS_PER_MINUTE`                          | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.     |
-| `GITHUB_TOKEN`                                     | not set                             | Turns on Contributions and Languages. Use a classic token without any scope, it then only sees public data. |
-| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).      |
-| `GITHUB_APP_SLUG`                                  | not set                             | Optional. Lets connected people choose private repositories for Languages.                                  |
-| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`         | not set                             | Optional links in the page footer                                                                           |
+| Variable                                           | Default                             | Description                                                                                                               |
+| -------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`                                         | `3000`                              | Host port used by Docker Compose                                                                                          |
+| `REDIS_URL`                                        | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                                  |
+| `DB_PATH`                                          | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                                             |
+| `HOST`                                             | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                                             |
+| `PORT`                                             | `3000`                              | Listen port                                                                                                               |
+| `NEW_COUNTERS_PER_MINUTE`                          | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.                   |
+| `GITHUB_TOKEN`                                     | not set                             | Turns on GitHub stats, Contributions and Languages. Use a classic token without any scope, it then only sees public data. |
+| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).                    |
+| `GITHUB_APP_SLUG`                                  | not set                             | Optional. Lets connected people choose private repositories for Languages.                                                |
+| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`         | not set                             | Optional links in the page footer                                                                                         |
 
 Good to know:
 
@@ -173,7 +177,7 @@ Good to know:
 
 ### Data from GitHub
 
-Contributions and Languages need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
+GitHub stats, Contributions and Languages need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
 
 On an instance for many people, you can also let them connect their own GitHub account. Their widgets then use their own limit and update more often. To offer this:
 
