@@ -1,0 +1,25 @@
+# Turns the ticked types in pull_request_template.md into labels. Keep both files in step.
+version: 1
+
+labels:
+  - label: widget
+    type: pull_request
+    body: '(?m)^- \[[xX]\] ✨ New widget\r?$'
+  - label: theme
+    type: pull_request
+    body: '(?m)^- \[[xX]\] 🎨 New theme\r?$'
+  - label: bug
+    type: pull_request
+    body: '(?m)^- \[[xX]\] 🐛 Bug fix\r?$'
+  - label: enhancement
+    type: pull_request
+    body: '(?m)^- \[[xX]\] 🔧 Other feature or improvement\r?$'
+  - label: documentation
+    type: pull_request
+    body: '(?m)^- \[[xX]\] 🧾 Documentation\r?$'
+  - label: maintenance
+    type: pull_request
+    body: '(?m)^- \[[xX]\] 🧹 Refactor, tests, CI or maintenance\r?$'
+  - label: breaking change
+    type: pull_request
+    body: '(?m)^- \[[xX]\] 💥 Breaking change'

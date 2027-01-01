@@ -19,7 +19,8 @@
     "test": "node --test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "docs": "node docs/generate.mjs"
+    "docs": "node docs/generate.mjs",
+    "prepare": "husky || true"
   },
   "dependencies": {
     "redis": "^6.4.0"
@@ -27,6 +28,7 @@
   "homepage": "https://widgetbee.dev",
   "bugs": "https://github.com/TheDanniCraft/widgetbee/issues",
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@fontsource-variable/figtree": "^6.0.1",
     "@fontsource-variable/gabarito": "^6.0.1",
@@ -36,6 +38,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
+    "husky": "^9.1.7",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

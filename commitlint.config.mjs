@@ -1,0 +1,27 @@
+// Checks commit messages and pull request titles, see CONTRIBUTING.md.
+export default {
+  // The default pattern does not know the "!" of a breaking change.
+  parserPreset: {
+    parserOpts: {
+      headerPattern: /^(\w*)(?:\(([^)]*)\))?!?: (.*)$/,
+      headerCorrespondence: ['type', 'scope', 'subject'],
+    },
+  },
+  rules: {
+    'body-leading-blank': [2, 'always'],
+    'footer-leading-blank': [2, 'always'],
+    'header-max-length': [2, 'always', 100],
+    'scope-case': [2, 'always', 'lower-case'],
+    'subject-empty': [2, 'never'],
+    'subject-full-stop': [2, 'never', '.'],
+    'type-case': [2, 'always', 'lower-case'],
+    'type-empty': [2, 'never'],
+    'type-enum': [
+      2,
+      'always',
+      ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'test'],
+    ],
+  },
+  helpUrl:
+    'https://github.com/TheDanniCraft/widgetbee/blob/master/CONTRIBUTING.md#commit-messages-and-titles',
+};

@@ -1,0 +1,20 @@
+# Sections of the generated release notes. A pull request is listed under the first one that fits its labels.
+changelog:
+  exclude:
+    labels: [quality:rejected]
+    authors: [renovate]
+  categories:
+    - title: 💥 Breaking changes
+      labels: [breaking change]
+    - title: ✨ New widgets
+      labels: [widget]
+    - title: 🎨 New themes
+      labels: [theme]
+    - title: 🔧 Improvements
+      labels: [enhancement]
+    - title: 🐛 Fixes
+      labels: [bug]
+    - title: 🧾 Documentation
+      labels: [documentation]
+    - title: 🧹 Other changes
+      labels: ['*']

@@ -77,6 +77,8 @@ docs: explain reverse proxy setup
 
 Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Mark breaking changes with `!`, for example `feat!: rename embed path`.
 
+`npm ci` sets up Git hooks for this: your commit message is checked when you commit, and `npm run lint` runs when you push. The same checks run on the pull request.
+
 ## Use of AI
 
 AI tools are welcome as help, not as a replacement for understanding.
