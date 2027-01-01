@@ -184,7 +184,7 @@ On an instance for many people, you can also let them connect their own GitHub a
 1. [Create a GitHub App](https://github.com/settings/apps/new) without a webhook. Allow it for any account. It needs no permissions, or only read access to the repository metadata if private repositories should count.
 2. Set the callback URL to `https://your-domain/auth/github/callback`.
 3. Create a client secret and set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`.
-4. For private repositories in Languages, also set the setup URL to `https://your-domain/auth/github/installed` and `GITHUB_APP_SLUG` to the name in the address of your app, `github.com/apps/NAME`. People then choose their repositories when they connect.
+4. For private repositories in Languages, also set the setup URL to `https://your-domain/auth/github/installed` and `GITHUB_APP_SLUG` to the name in the address of your app, `github.com/apps/NAME`. People can then add private repositories after they connect.
 
 Private contributions do not need this. They count as soon as somebody turns on "Private contributions" on their GitHub profile.
 

@@ -84,7 +84,7 @@ function SwitchSetting({ setting, value, onChange }) {
 const fields = { text: TextSetting, switch: SwitchSetting };
 
 // The page of one widget: settings, preview and code.
-export function Builder({ widget, themes, username, setUsername, login, onExplain }) {
+export function Builder({ widget, themes, username, setUsername, login, canChoose, onExplain }) {
   const [mode, setMode] = useState('light');
   const [followsMode, setFollowsMode] = useState(true);
   const [picked, setPicked] = useState({ light: 'catppuccin-latte', dark: 'catppuccin-mocha' });
@@ -105,7 +105,7 @@ export function Builder({ widget, themes, username, setUsername, login, onExplai
   const shownValues = useDelayed(values);
   const withTheme = (id, style = own, query = chosen) => ({ ...query, theme: id, ...styleQuery(style) });
   const theme = themes[picked[slot]];
-  const readable = isReadableOn(own.text || theme.text, own.background || modes[mode]);
+  const readable = isReadableOn(own.text || theme.text, own.background || theme.gradient?.[1] || modes[mode]);
 
   const snippet = embedCode(
     widget,
@@ -168,7 +168,9 @@ export function Builder({ widget, themes, username, setUsername, login, onExplai
             <FieldError>{error}</FieldError>
           </TextField>
 
-          {login && widget.needsGithub && <Connect widget={widget} login={login} onExplain={onExplain} />}
+          {login && widget.needsGithub && (
+            <Connect widget={widget} login={login} canChoose={canChoose} onExplain={onExplain} />
+          )}
 
           {settings.map((setting) => {
             const Setting = fields[setting.type] || SelectSetting;

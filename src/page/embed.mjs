@@ -32,7 +32,7 @@ export function contrast(first, second) {
 }
 
 // Text of most themes is made for one background and nearly disappears on the other.
-export const isReadable = (theme, mode) => isReadableOn(theme.text, modes[mode]);
+export const isReadable = (theme, mode) => isReadableOn(theme.text, theme.gradient?.[1] || modes[mode]);
 
 export const isReadableOn = (text, background) => contrast(text, background) >= 3;
 

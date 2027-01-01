@@ -38,7 +38,9 @@ const escapeCss = (css) =>
 // Puts a finished widget on a card. Without own styles, the widget stays exactly as it is.
 export function applyStyle(svg, { width, height }, style) {
   const { background, border, radius, rotate, css } = style;
-  if (!background && !border && !rotate && !css) return svg;
+  // An own background replaces the gradient of a theme.
+  const gradient = !background && style.gradient;
+  if (!background && !gradient && !border && !rotate && !css) return svg;
   const withCard = hasCard(style);
   const padding = withCard ? PADDING : 0;
   const edge = withCard ? EDGE : 0;
@@ -53,9 +55,11 @@ export function applyStyle(svg, { width, height }, style) {
   // Attributes, not CSS, so that every own rule wins.
   const start = [
     css && `<style>${escapeCss(css)}</style>`,
+    gradient &&
+      `<defs><linearGradient id="card-gradient" x2="1" y2="1">${gradient.map((stop, index) => `<stop offset="${index / (gradient.length - 1)}" stop-color="${stop}"/>`).join('')}</linearGradient></defs>`,
     `<g class="widget"${turn}>`,
     withCard &&
-      `<rect class="card" x="${-PADDING}" y="${-PADDING}" width="${card[0]}" height="${card[1]}" rx="${radius}" fill="${background || 'none'}" stroke="${border || 'none'}" stroke-width="2"/>`,
+      `<rect class="card" x="${-PADDING}" y="${-PADDING}" width="${card[0]}" height="${card[1]}" rx="${radius}" fill="${background || (gradient ? 'url(#card-gradient)' : 'none')}" stroke="${border || 'none'}" stroke-width="2"/>`,
   ]
     .filter(Boolean)
     .join('');

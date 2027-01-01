@@ -18,7 +18,7 @@ const load = (path) =>
 
 const whyConnect = 'Why should I connect GitHub?';
 
-function Questions({ widget, canConnect, open, setOpen }) {
+function Questions({ widget, canConnect, canChoose, open, setOpen }) {
   const questions = [
     [
       'Where do I paste the code?',
@@ -47,12 +47,13 @@ function Questions({ widget, canConnect, open, setOpen }) {
                 When you connect, your widgets use your own limit and update more often. You can disconnect at
                 any time, which also deletes your access token.
               </p>
-              <p>
-                GitHub also asks which repositories Widgetbee may see. Private ones you choose then count in
-                Languages. Everyone can see your widget, but it only shows languages and percentages.
-                Widgetbee cannot read your code. If you only want public repositories, close that page. You
-                are already connected.
-              </p>
+              {canChoose && (
+                <p>
+                  Private repositories count in Languages if you want. Connect GitHub, then click “Add private
+                  repositories” and choose some. Everyone can see your widget, but it only shows languages and
+                  percentages. Widgetbee cannot read your code.
+                </p>
+              )}
               <LoginButton action="disconnect" widget={widget} variant="outline">
                 Disconnect GitHub
               </LoginButton>
@@ -147,6 +148,7 @@ export function App() {
           username={username}
           setUsername={setUsername}
           login={data.canConnect && login}
+          canChoose={data.canChoose}
           onExplain={explainConnect}
         />
       )}
@@ -158,7 +160,13 @@ export function App() {
         />
       )}
       {data && !isLost && (
-        <Questions widget={widget} canConnect={data.canConnect} open={open} setOpen={setOpen} />
+        <Questions
+          widget={widget}
+          canConnect={data.canConnect}
+          canChoose={data.canChoose}
+          open={open}
+          setOpen={setOpen}
+        />
       )}
       {!data && !isLost && failed && <Broken />}
       {!data && !isLost && !failed && (

@@ -123,7 +123,7 @@ export function StyleSettings({ classes, theme, value, onChange }) {
               onChange={set('accent')}
             />
           </div>
-          {hasCard(value) && (
+          {hasCard({ ...value, gradient: theme.gradient }) && (
             <NumberSetting
               label="Corners"
               unit=" px"

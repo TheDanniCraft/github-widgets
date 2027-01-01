@@ -85,7 +85,11 @@ export function createApp(
   const byPath = new Map(widgets.map((widget) => [widget.path, widget]));
   const byId = new Map(widgets.map((widget) => [widget.id, widget]));
   const catalog = JSON.stringify(widgets.map(describe));
-  const site = JSON.stringify({ links: validLinks(links), canConnect: Boolean(connections) });
+  const site = JSON.stringify({
+    links: validLinks(links),
+    canConnect: Boolean(connections),
+    canChoose: Boolean(connections?.canChoose),
+  });
   const files = readPage(page);
   const today = () => new Date().toISOString().slice(0, 10);
   const renderSvg = async (widget, name, params, { count = false, sample = false } = {}) => {
@@ -117,7 +121,7 @@ export function createApp(
     res.writeHead(303, { Location: location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie });
     res.end();
   };
-  // The only cookie. It protects the way to GitHub and back, and is gone afterwards.
+  // The only cookie. It protects the way to GitHub and back, and is gone after an hour at most.
   const loginCookie = (req, value, seconds) =>
     `${COOKIE}=${value}; Path=/auth/github; Max-Age=${seconds}; HttpOnly; SameSite=Lax${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
 
@@ -132,35 +136,36 @@ export function createApp(
   const readLoginCookie = (req) =>
     (req.headers.cookie?.match(new RegExp(`(?:^|; )${COOKIE}=([^;]*)`))?.[1] || '').split('.');
 
-  // GitHub sends people here after they chose repositories. They already agreed to the login, so GitHub
-  // sends them straight back, and the next numbers include what they chose.
-  function finishChoice(req, res) {
-    const [, , action, widget] = readLoginCookie(req);
-    if (action !== 'choose') return redirect(res, '/', loginCookie(req, '', 0));
-    const { url, state, verifier } = connections.start();
-    redirect(res, url, loginCookie(req, [state, verifier, 'chosen', widget].join('.'), 600));
+  const backToPage = (res, widget, values, cookie) =>
+    redirect(res, `${byId.has(widget) ? `/widgets/${widget}` : '/'}?${new URLSearchParams(values)}`, cookie);
+
+  // Connected people can choose private repositories for an hour. GitHub sends them to /installed afterwards.
+  // Their token then already sees these repositories, so they do not have to log in again.
+  function chooseRepositories(req, res, isDone) {
+    const [, , action, widget, saved] = readLoginCookie(req);
+    const person = action === 'choose' && connections.canChoose && connections.readPerson(saved);
+    if (!person) return redirect(res, '/', loginCookie(req, '', 0));
+    const cookie = loginCookie(req, ['', '', 'choose', widget, saved].join('.'), 3600);
+    if (!isDone) return redirect(res, connections.repositoriesUrl(person), cookie);
+    github?.refresh(person.login.toLowerCase());
+    backToPage(res, widget, { github: 'connected', username: person.login }, cookie);
   }
 
   async function finishLogin(req, res, url) {
     const [state, verifier, action, widget] = readLoginCookie(req);
-    const back = (values) =>
-      redirect(
-        res,
-        `${byId.has(widget) ? `/widgets/${widget}` : '/'}?${new URLSearchParams(values)}`,
-        loginCookie(req, '', 0),
-      );
+    const back = (values, cookie = loginCookie(req, '', 0)) => backToPage(res, widget, values, cookie);
     const code = url.searchParams.get('code');
     if (!state || state !== url.searchParams.get('state') || !code) return back({ github: 'failed' });
     try {
       const person = await connections.identify(code, verifier);
       await connections[action === 'disconnect' ? 'disconnect' : 'connect'](person);
       github?.refresh(person.login.toLowerCase());
-      if (action === 'connect') {
-        const location = await connections.installUrl(person).catch(() => {});
-        if (location)
-          return redirect(res, location, loginCookie(req, ['', '', 'choose', widget].join('.'), 3600));
-      }
-      back({ github: action === 'disconnect' ? 'disconnected' : 'connected', username: person.login });
+      if (action === 'disconnect') return back({ github: 'disconnected', username: person.login });
+      const saved = connections.canChoose && connections.rememberPerson(person);
+      back(
+        { github: 'connected', username: person.login },
+        saved ? loginCookie(req, ['', '', 'choose', widget, saved].join('.'), 3600) : undefined,
+      );
     } catch {
       console.error('GitHub login failed');
       back({ github: 'failed' });
@@ -203,7 +208,9 @@ export function createApp(
       if (connections && url.pathname === '/auth/github/callback' && req.method === 'GET')
         return await finishLogin(req, res, url);
       if (connections && url.pathname === '/auth/github/installed' && req.method === 'GET')
-        return finishChoice(req, res);
+        return chooseRepositories(req, res, true);
+      if (connections && url.pathname === '/auth/github/repositories' && req.method === 'GET')
+        return chooseRepositories(req, res, false);
       if (url.pathname === '/api/themes') return send(200, 'application/json', JSON.stringify(themes));
       if (url.pathname === '/api/site') return send(200, 'application/json', site);
       const [, first, second, ...rest] = url.pathname.split('/');

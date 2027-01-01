@@ -66,3 +66,12 @@ test('CSS can not leave its element', () => {
   assert.match(result, /content:"&amp;amp;"/);
   assert.equal(style(new URLSearchParams({ css: 'a'.repeat(2001) }).toString()), svg);
 });
+
+test('a gradient theme brings its own card, and an own background replaces it', () => {
+  const gradient = style('theme=ambient_gradient');
+  assert.match(gradient, /<stop offset="0" stop-color="#4158d0"\/>.*fill="url\(#card-gradient\)"/);
+  assert.deepEqual(viewBox('theme=ambient_gradient'), [-20, -20, 250, 184]);
+  const own = style('theme=ambient_gradient&background=123456');
+  assert.match(own, /fill="#123456"/);
+  assert.doesNotMatch(own, /gradient/i);
+});

@@ -5,6 +5,9 @@ import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } f
 // Tokens are only stored encrypted.
 const TOKEN_URL = 'https://github.com/login/oauth/access_token';
 
+// Not a possible GitHub name, so this never opens a stored connection.
+const CHOICE = ':choice';
+
 const random = () => randomBytes(32).toString('base64url');
 
 export function githubConnections({
@@ -103,25 +106,28 @@ export function githubConnections({
         signal: AbortSignal.timeout(8000),
       });
       if (!response.ok) throw new Error(`GitHub answered with ${response.status}`);
-      const { login } = await response.json();
-      return { login, tokens };
+      const { login, id } = await response.json();
+      return { login, id, tokens };
     },
 
     connect: ({ login, tokens }) => save(login.toLowerCase(), tokens),
 
-    // Where people choose which repositories the app may see, if they have not done that yet.
-    async installUrl({ login, tokens }) {
-      if (!slug) return;
-      const response = await fetch('https://api.github.com/user/installations?per_page=100', {
-        headers: { Authorization: `Bearer ${tokens.token}`, 'User-Agent': 'widgetbee' },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) return;
-      const { installations } = await response.json();
-      // An organization that uses the app does not count, its repositories are never shown.
-      if (!installations.some(({ account }) => account?.login === login))
-        return `https://github.com/apps/${encodeURIComponent(slug)}/installations/new`;
+    canChoose: Boolean(slug),
+
+    // Remembers in the cookie who may choose repositories. Encrypted, so nobody can name someone else.
+    rememberPerson: ({ login, id }) => encrypt(CHOICE, { login, id }),
+
+    readPerson(saved) {
+      try {
+        return decrypt(CHOICE, saved);
+      } catch {
+        return undefined;
+      }
     },
+
+    // Where people choose which repositories the app may see. With the id, GitHub does not ask for the account.
+    repositoriesUrl: ({ id }) =>
+      `https://github.com/apps/${encodeURIComponent(slug)}/installations/new/permissions?target_id=${id}`,
 
     // Deletes the token here and takes the permission back on GitHub.
     async disconnect({ login, tokens }) {

@@ -30,7 +30,7 @@ const GithubMark = () => (
 );
 
 // Optional. Without it, widgets use the shared limit of the server.
-export function Connect({ widget, login, onExplain }) {
+export function Connect({ widget, login, canChoose, onExplain }) {
   const isConnected = login.status === 'connected';
   return (
     <section className="connect" aria-labelledby="connect-title">
@@ -49,9 +49,15 @@ export function Connect({ widget, login, onExplain }) {
             Connect GitHub
           </LoginButton>
         )}
-        <button type="button" className="connect-why" onClick={onExplain}>
-          How does this help?
-        </button>
+        {isConnected && canChoose ? (
+          <a className="connect-why" href="/auth/github/repositories">
+            Add private repositories
+          </a>
+        ) : (
+          <button type="button" className="connect-why" onClick={onExplain}>
+            How does this help?
+          </button>
+        )}
       </div>
     </section>
   );
