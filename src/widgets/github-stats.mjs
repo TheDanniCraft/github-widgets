@@ -68,7 +68,9 @@ const entries = [
   { name: 'followers', label: 'Followers', instead: { name: 'languages', label: 'Languages' } },
 ];
 const switches = entries.map(({ name, label, instead }) =>
-  visibility(name, instead ? `${label}, ${instead.label.toLowerCase()} for organizations` : label),
+  visibility(name, instead ? `${label}, ${instead.label.toLowerCase()} for organizations` : label, {
+    keepsOne: true,
+  }),
 );
 
 const columns = {

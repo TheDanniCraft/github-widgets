@@ -12,15 +12,8 @@ import {
   Switch,
   TextField,
 } from '@heroui/react';
-import {
-  chosenValues,
-  embedCode,
-  isReadable,
-  neededBackground,
-  noStyle,
-  styleQuery,
-  subjects,
-} from './embed.mjs';
+import { embedCode, isReadable, neededBackground, noStyle, styleQuery, subjects } from './embed.mjs';
+import { chosenValues, isLastPart, shownValue, usefulSettings } from '../settings.mjs';
 import { Connect } from './connect.jsx';
 import { ReadmePreview } from './readme-preview.jsx';
 import { PageLink } from './route.jsx';
@@ -137,10 +130,14 @@ function useInspection(widget, settings, values) {
   return found.address === address ? found : { message: 'Looking …' };
 }
 
-function SwitchSetting({ setting, value, onChange }) {
+function SwitchSetting({ setting, value, onChange, isDisabled }) {
   const [on, off] = setting.choices;
   return (
-    <Switch isSelected={value === on.value} onChange={(isOn) => onChange((isOn ? on : off).value)}>
+    <Switch
+      isDisabled={isDisabled}
+      isSelected={value === on.value}
+      onChange={(isOn) => onChange((isOn ? on : off).value)}
+    >
       <Switch.Content>
         <Switch.Control>
           <Switch.Thumb />
@@ -208,9 +205,10 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
   const error = name && !isNamed ? subject.invalid : asked && subject && !name ? subject.missing : '';
 
   // Settings that few people need are in a section of their own.
+  const useful = usefulSettings(settings, values);
   const sections = [
     ...new Set(
-      settings
+      useful
         .filter(({ type, name }) => type !== 'found' || inspection.choices?.[name])
         .map(({ section }) => section)
         .filter(Boolean),
@@ -231,7 +229,8 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
           hint: inspection.message,
         })}
         {...(setting.type === 'found' && { choices: inspection.choices?.[setting.name] })}
-        value={values[setting.name] ?? setting.choices?.[0].value ?? ''}
+        {...(setting.type === 'switch' && { isDisabled: isLastPart(setting, settings, values) })}
+        value={shownValue(setting, values)}
         onChange={(value) => {
           // What was found in the old entry does not fit the new one.
           const found = setting.isRequired ? settings.filter(({ type }) => type === 'found') : [];
@@ -295,7 +294,7 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
             <Connect widget={widget} login={login} canChoose={canChoose} onExplain={onExplain} />
           )}
 
-          {settings.filter(({ section }) => !section).map(showSetting)}
+          {useful.filter(({ section }) => !section).map(showSetting)}
           {sections.map((section) => (
             <Disclosure key={section} className="own-style">
               <Disclosure.Heading>
@@ -306,7 +305,7 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
               </Disclosure.Heading>
               <Disclosure.Content>
                 <Disclosure.Body className="own-style-body">
-                  {settings.filter((setting) => setting.section === section).map(showSetting)}
+                  {useful.filter((setting) => setting.section === section).map(showSetting)}
                 </Disclosure.Body>
               </Disclosure.Content>
             </Disclosure>

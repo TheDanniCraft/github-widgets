@@ -112,7 +112,9 @@ export default {
   height: 40,
 
   // Optional. Each setting becomes a select field and a query parameter.
-  // The first choice is the default and stays out of the URL, so never change it after a release.
+  // The default stays out of the URL, so never change it after a release. It is the first choice, or the one
+  // in standard: 'nice'. Sort choices the way people expect, for example small, medium, large.
+  // A setting or choice with uselessIf: { layout: 'compact' } disappears where it would change nothing.
   // Themes, colors, the card and CSS are there for every widget, do not add them here.
   settings: [
     {
@@ -125,6 +127,7 @@ export default {
     },
   ],
 
+  // keepsOne: true on switches keeps the last one of them on.
   // Other types: 'text' with a placeholder and a maxLength, and visibility() from src/svg.mjs for a switch.
   // isRequired: true asks for a text before people copy the code, isLink: true links the widget to it.
   // section: 'A title' puts rarely needed settings behind a button with that title.

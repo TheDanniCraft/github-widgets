@@ -33,8 +33,8 @@ const layout = {
   ],
 };
 
-const months = visibility('months', 'Month names');
-const total = visibility('total', 'Total');
+const months = visibility('months', 'Month names', { uselessIf: { layout: 'numbers' } });
+const total = visibility('total', 'Total', { uselessIf: { layout: 'numbers' } });
 
 // top and bottom are the rows for the month names and the total. Without them, the widget gets smaller.
 const sizes = {

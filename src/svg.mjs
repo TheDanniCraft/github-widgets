@@ -1,3 +1,5 @@
+import { standardOf } from './settings.mjs';
+
 // Small helpers for drawing widgets.
 export const escapeText = (value) =>
   String(value).replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -81,12 +83,12 @@ export function ringPart(x, y, outer, inner, start, share) {
   return `M${point(outer, start)}A${outer} ${outer} 0 ${large} 1 ${point(outer, end)}L${point(inner, end)}A${inner} ${inner} 0 ${large} 0 ${point(inner, start)}Z`;
 }
 
-// The value of a select setting. Anything unknown becomes the first choice.
-export const pickChoice = (params, { name, choices }) =>
-  choices.find(({ value }) => value === params.get(name))?.value ?? choices[0].value;
+// The value of a select setting. Anything unknown becomes the default.
+export const pickChoice = (params, setting) =>
+  setting.choices.find(({ value }) => value === params.get(setting.name))?.value ?? standardOf(setting);
 
 // A switch on the page. In the URL it is name=show or name=hide.
-export const visibility = (name, label) => ({
+export const visibility = (name, label, rules) => ({
   name,
   label,
   type: 'switch',
@@ -94,6 +96,7 @@ export const visibility = (name, label) => ({
     { value: 'show', label: 'Show' },
     { value: 'hide', label: 'Hide' },
   ],
+  ...rules,
 });
 
 export const isShown = (params, setting) => pickChoice(params, setting) === 'show';

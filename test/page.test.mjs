@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  chosenValues,
   contrast,
   embedCode,
   findWidgets,
@@ -13,6 +12,7 @@ import {
   styleQuery,
   subjects,
 } from '../src/page/embed.mjs';
+import { chosenValues } from '../src/settings.mjs';
 import { themes } from '../src/themes.mjs';
 
 const widget = { id: 'profile-views', path: 'stats', name: 'Profile views', hasSample: true };
