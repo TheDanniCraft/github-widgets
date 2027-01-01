@@ -9,6 +9,7 @@ Thank you for helping! Bug reports, ideas, widgets, themes and documentation are
 - [Use of AI](#use-of-ai)
 - [Add a widget](#add-a-widget)
 - [Add a theme](#add-a-theme)
+- [Releases](#releases)
 
 ## Questions, bugs and ideas
 
@@ -132,3 +133,17 @@ export default {
 ## Add a theme
 
 Add the palette to `originalThemes` in `src/themes.mjs`, or to `src/community-themes.mjs` if it is adapted from GitHub Readme Stats. Check the text on a light and on a dark background and say in the pull request which one it is made for.
+
+## Releases
+
+Merged changes go live with the next release, not right away. Maintainers publish one on GitHub with a new tag on `master`:
+
+- `v1.2.4` for fixes, `v1.3.0` for new widgets, themes and settings.
+- `v2.0.0` only if people have to change something, for example their own instance. Embed URLs never break.
+- `v1.3.0-beta.1`, marked as a pre-release, for a test. It gets a Docker image but does not go live.
+
+The [release workflow](.github/workflows/release.yml) tests and publishes the Docker image and then moves the `production` branch to the release, which puts it on [widgetbee.dev](https://widgetbee.dev). Never push to `production` yourself. To go back to an older version, run the workflow on its tag:
+
+```sh
+gh workflow run release.yml --ref v1.2.3
+```

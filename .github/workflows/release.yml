@@ -1,0 +1,108 @@
+name: Release
+
+# Publishing a release builds its image and puts it live. To go back to an older version, run this
+# workflow by hand on its tag: gh workflow run release.yml --ref v1.0.0
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/thedannicraft/widgetbee
+
+jobs:
+  check:
+    name: Version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tags: ${{ steps.version.outputs.tags }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the version and that it comes from master
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/* || ! "$GITHUB_REF_NAME" =~ ^v([0-9]+)\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Use a tag like v1.2.3 or v1.2.3-beta.1."
+            exit 1
+          fi
+          major="${BASH_REMATCH[1]}" suffix="${BASH_REMATCH[2]}" version="${GITHUB_REF_NAME#v}"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master || { echo "::error::The tag is not on master."; exit 1; }
+          tags="$IMAGE:$version"
+          if [[ -z "$suffix" ]]; then tags+=",$IMAGE:$major,$IMAGE:latest"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Docker image
+    if: github.event_name == 'release'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build the image for a test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: widgetbee:test
+      - name: Start it and request the page and a widget
+        run: |
+          docker run -d --name widgetbee -p 127.0.0.1:3000:3000 widgetbee:test
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/ > /dev/null
+          curl -fsS http://127.0.0.1:3000/stats/release | grep -q '<svg'
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ needs.check.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ needs.check.outputs.version }}
+            org.opencontainers.image.licenses=MIT
+
+  deploy:
+    name: widgetbee.dev
+    # Pre-releases get an image, but do not go live.
+    if: ${{ !cancelled() && needs.check.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.image.result) && !contains(github.ref_name, '-') }}
+    needs: [check, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment:
+      name: production
+      url: https://widgetbee.dev
+    steps:
+      # Coolify deploys every change of this branch.
+      - name: Point the production branch to this version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/production" -f sha="$GITHUB_SHA" -F force=true
