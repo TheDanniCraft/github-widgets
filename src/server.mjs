@@ -71,6 +71,10 @@ export function createApp(
   };
   const assets = new Map([
     ['/app.css', ['text/css; charset=utf-8', readFileSync(resolve(root, 'public/app.css'))]],
+    ...['logo', 'icon'].map((name) => [
+      `/${name}.svg`,
+      ['image/svg+xml', readFileSync(resolve(root, `public/${name}.svg`))],
+    ]),
     ['/app.js', ['text/javascript; charset=utf-8', readFileSync(resolve(root, 'public/app.js'))]],
   ]);
   const server = createServer(async (req, res) => {

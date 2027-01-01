@@ -24,6 +24,8 @@ test('persistent counts, concurrent requests, isolation and read-only previews',
     service = await launch(join(dir, 'counts.sqlite'));
     const request = (path, init) => fetch(service.url + path, init);
     assert.equal((await request('/')).status, 200);
+    for (const image of ['/logo.svg', '/icon.svg'])
+      assert.equal((await request(image)).headers.get('content-type'), 'image/svg+xml');
     assert.equal((await request('/preview/profile-views.svg')).status, 400);
     let preview = await request('/preview/profile-views.svg?username=Alice');
     assert.match(await preview.text(), /Profile views: 0/);
