@@ -1,5 +1,5 @@
 import { communityThemes } from './community-themes.mjs';
-// Shared semantic tokens for every widget. No background tokens are exposed.
+// Shared semantic tokens for every widget. Themes have no background, except when a gradient is the theme.
 const originalThemes = {
   classic: { name: 'Classic', accent: '#62ad65', text: '#808080', source: null },
   dracula: { name: 'Dracula', accent: '#bd93f9', text: '#f8f8f2', source: 'https://draculatheme.com/spec' },
@@ -46,5 +46,5 @@ export function themeOptions(params) {
   const theme = resolveTheme(params.get('theme'));
   const color = (name) =>
     /^[0-9a-f]{6}$/i.test(params.get(name) || '') ? `#${params.get(name)}` : themes[theme][name];
-  return { theme, accent: color('accent'), text: color('text') };
+  return { theme, accent: color('accent'), text: color('text'), gradient: themes[theme].gradient };
 }

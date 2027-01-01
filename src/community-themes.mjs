@@ -1,5 +1,5 @@
 // Palette colors adapted from GitHub Readme Stats (MIT).
-// See THIRD-PARTY-NOTICES.txt. Background and border colors are intentionally omitted.
+// See THIRD-PARTY-NOTICES.txt. Background and border colors are intentionally omitted, except for a gradient.
 export const communityThemes = {
   default: {
     name: 'Default',
@@ -431,6 +431,7 @@ export const communityThemes = {
     name: 'Ambient Gradient',
     accent: '#ffffff',
     text: '#ffffff',
+    gradient: ['#4158d0', '#c850c0', '#ffcc70'],
     source: 'https://github.com/anuraghazra/github-readme-stats/blob/master/themes/index.js',
   },
 };

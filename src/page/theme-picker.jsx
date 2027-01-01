@@ -6,7 +6,14 @@ const bars = [45, 70, 30, 100, 60];
 
 function Swatch({ theme, mode }) {
   return (
-    <span className="swatch" style={{ background: modes[mode], color: theme.text }} aria-hidden="true">
+    <span
+      className="swatch"
+      style={{
+        background: theme.gradient ? `linear-gradient(135deg, ${theme.gradient.join()})` : modes[mode],
+        color: theme.text,
+      }}
+      aria-hidden="true"
+    >
       <span className="swatch-bars">
         {bars.map((height) => (
           <i key={height} style={{ height: `${height}%`, background: theme.accent }} />

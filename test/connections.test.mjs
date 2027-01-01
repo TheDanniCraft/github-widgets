@@ -17,7 +17,6 @@ function setup(store = sqliteStore(':memory:'), slug) {
     issued: 0,
     refreshToken: '',
     revoked: [],
-    installedOn: [],
     refuse: false,
     calls: [],
   };
@@ -36,9 +35,7 @@ function setup(store = sqliteStore(':memory:'), slug) {
         refresh_token: state.refreshToken,
       });
     }
-    if (url.includes('/user/installations'))
-      return json({ installations: state.installedOn.map((login) => ({ account: { login } })) });
-    if (url.endsWith('/user')) return json({ login: 'Alice' });
+    if (url.endsWith('/user')) return json({ login: 'Alice', id: 7 });
     if (url.endsWith('/applications/app/grant')) {
       state.revoked.push(JSON.parse(body).access_token);
       return json(null, 204);
@@ -189,11 +186,12 @@ test('connects and disconnects only through the button and the same browser', as
   }
 });
 
-test('people choose their repositories once after they connect', async () => {
+test('connecting is one step, and private repositories are an extra one', async () => {
   const { state, store, connections } = setup(undefined, 'widgetbee');
+  const refreshed = [];
   const app = createApp(store, {
     connections,
-    github: Object.assign(async () => ({}), { refresh() {} }),
+    github: Object.assign(async () => ({}), { refresh: (name) => refreshed.push(name) }),
   });
   app.listen(0, '127.0.0.1');
   await once(app, 'listening');
@@ -213,19 +211,22 @@ test('people choose their repositories once after they connect', async () => {
     go(`/auth/github/callback?code=good&state=${new URL(from.to).searchParams.get('state')}`, { from });
   const connected = '/widgets/languages?github=connected&username=Alice';
   try {
-    state.installedOn = ['some-organization'];
-    const choose = await callback(await go('/auth/github?widget=languages', { method: 'POST' }));
-    assert.equal(choose.to, 'https://github.com/apps/widgetbee/installations/new');
-    assert.ok(await store.readConnection('alice'), 'already connected, even without a choice');
-    const again = await go('/auth/github/installed?installation_id=1', { from: choose });
-    assert.match(again.to, /^https:\/\/github\.com\/login\/oauth\/authorize/);
-    assert.equal((await callback(again)).to, connected, 'never asks twice');
+    const back = await callback(await go('/auth/github?widget=languages', { method: 'POST' }));
+    assert.equal(back.to, connected, 'straight back to the page');
+    assert.ok(await store.readConnection('alice'));
+    assert.doesNotMatch(back.cookie, /alice/i);
 
-    state.installedOn = ['Alice'];
-    assert.equal(
-      (await callback(await go('/auth/github?widget=languages', { method: 'POST' }))).to,
-      connected,
-    );
+    const choose = await go('/auth/github/repositories', { from: back });
+    assert.equal(choose.to, 'https://github.com/apps/widgetbee/installations/new/permissions?target_id=7');
+    const requests = state.calls.length;
+    assert.equal((await go('/auth/github/installed?installation_id=1', { from: choose })).to, connected);
+    assert.equal(state.calls.length, requests, 'no second login');
+    assert.deepEqual(refreshed, ['alice', 'alice']);
+
+    const forged = { cookie: 'widgetbee-login=..choose.languages.Ym9i' };
+    assert.equal((await go('/auth/github/installed', { from: forged })).to, '/');
+    assert.equal((await go('/auth/github/repositories')).to, '/');
+    assert.equal(refreshed.length, 2);
     assert.equal((await go('/auth/github/installed')).to, '/', 'installed without our page');
   } finally {
     await new Promise((resolve) => app.close(resolve));
