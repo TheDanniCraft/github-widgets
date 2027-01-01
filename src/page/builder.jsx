@@ -84,7 +84,7 @@ function SwitchSetting({ setting, value, onChange }) {
 const fields = { text: TextSetting, switch: SwitchSetting };
 
 // The page of one widget: settings, preview and code.
-export function Builder({ widget, themes, username, setUsername, login }) {
+export function Builder({ widget, themes, username, setUsername, login, onExplain }) {
   const [mode, setMode] = useState('light');
   const [followsMode, setFollowsMode] = useState(true);
   const [picked, setPicked] = useState({ light: 'catppuccin-latte', dark: 'catppuccin-mocha' });
@@ -168,7 +168,7 @@ export function Builder({ widget, themes, username, setUsername, login }) {
             <FieldError>{error}</FieldError>
           </TextField>
 
-          {login && widget.needsGithub && <Connect widget={widget} login={login} />}
+          {login && widget.needsGithub && <Connect widget={widget} login={login} onExplain={onExplain} />}
 
           {settings.map((setting) => {
             const Setting = fields[setting.type] || SelectSetting;

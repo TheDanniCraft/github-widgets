@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Accordion, Link, Spinner } from '@heroui/react';
 import { Builder } from './builder.jsx';
-import { readLogin } from './connect.jsx';
+import { LoginButton, readLogin } from './connect.jsx';
 import { placeholder } from './embed.mjs';
 import { Gallery } from './gallery.jsx';
 import { repository, support } from './links.mjs';
@@ -16,7 +16,9 @@ const load = (path) =>
     return response.json();
   });
 
-function Questions({ widget, canConnect }) {
+const whyConnect = 'Why should I connect GitHub?';
+
+function Questions({ widget, canConnect, open, setOpen }) {
   const questions = [
     [
       'Where do I paste the code?',
@@ -30,11 +32,26 @@ function Questions({ widget, canConnect }) {
       </>,
     ],
     ...(widget?.note ? [['How are the numbers counted?', widget.note]] : []),
-    ...(canConnect
+    ...(canConnect && widget?.needsGithub
       ? [
           [
-            'Why should I connect GitHub?',
-            'GitHub limits how many requests an app can make per hour. Without a connection, everyone shares one limit, so numbers are kept for a while before they update. If too many people use Widgetbee at once, the limit can run out and your numbers stop updating until it is free again. When you connect, your widgets use your own limit and update more often. The app asks for no permissions, so it only sees what is public, and you can disconnect at any time.',
+            whyConnect,
+            <>
+              <p>
+                GitHub limits how many requests an app can make per hour. Without a connection, everyone
+                shares one limit, so numbers are kept for a while before they update. If too many people use
+                Widgetbee at once, the limit can run out and your numbers stop updating until it is free
+                again.
+              </p>
+              <p>
+                When you connect, your widgets use your own limit and update more often. The app asks for no
+                permissions, so it only sees what is public. You can disconnect at any time, which also
+                deletes your access token.
+              </p>
+              <LoginButton action="disconnect" widget={widget} variant="outline">
+                Disconnect GitHub
+              </LoginButton>
+            </>,
           ],
         ]
       : []),
@@ -53,9 +70,9 @@ function Questions({ widget, canConnect }) {
   return (
     <section className="questions" aria-labelledby="questions-title">
       <h2 id="questions-title">Good to know</h2>
-      <Accordion>
+      <Accordion expandedKeys={open} onExpandedChange={setOpen}>
         {questions.map(([question, answer]) => (
-          <Accordion.Item key={question}>
+          <Accordion.Item key={question} id={question}>
             <Accordion.Heading>
               <Accordion.Trigger>
                 {question}
@@ -77,6 +94,7 @@ export function App() {
   const [failed, setFailed] = useState(false);
   const [login] = useState(readLogin);
   const [username, setUsername] = useState(login.username || '');
+  const [open, setOpen] = useState(new Set());
   const { widgetId, isKnown } = useRoute();
   const widget = data?.widgets.find(({ id }) => id === widgetId);
 
@@ -86,6 +104,14 @@ export function App() {
       () => setFailed(true),
     );
   }, []);
+
+  function explainConnect() {
+    setOpen(new Set([whyConnect]));
+    const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document
+      .getElementById('questions-title')
+      .scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'start' });
+  }
 
   const isLost = !isKnown || Boolean(data && widgetId && !widget);
 
@@ -116,6 +142,7 @@ export function App() {
           username={username}
           setUsername={setUsername}
           login={data.canConnect && login}
+          onExplain={explainConnect}
         />
       )}
       {data && isKnown && !widgetId && (
@@ -125,7 +152,9 @@ export function App() {
           suggestUrl={`${repository}/issues/new/choose`}
         />
       )}
-      {data && !isLost && <Questions widget={widget} canConnect={data.canConnect} />}
+      {data && !isLost && (
+        <Questions widget={widget} canConnect={data.canConnect} open={open} setOpen={setOpen} />
+      )}
       {!data && !isLost && failed && <Broken />}
       {!data && !isLost && !failed && (
         <main className="waiting">
