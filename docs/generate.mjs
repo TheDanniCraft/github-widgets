@@ -1,52 +1,71 @@
-// Regenerates the README images with sample data: node docs/generate.mjs
+// Regenerates the theme pictures of the README: node docs/generate.mjs
 import { writeFileSync } from 'node:fs';
-import { renderWidget } from '../src/widgets/profile-views.mjs';
-import { weekDays } from '../src/days.mjs';
+import { isReadable, modes } from '../src/page/embed.mjs';
+import { escapeText } from '../src/svg.mjs';
 import { themes } from '../src/themes.mjs';
 
-const end = '2026-11-24';
-const history = weekDays(end).map((day, index) => ({ day, count: [12, 19, 8, 27, 34, 22, 41][index] }));
-const save = (name, svg) => writeFileSync(new URL(name, import.meta.url), svg);
-const mono = 'ui-monospace,SFMono-Regular,Consolas,monospace';
+const all = Object.entries(themes).map(([id, theme]) => ({ id, ...theme }));
+const bars = [45, 70, 30, 100, 60];
+const columns = 6;
+const tile = { width: 148, height: 88 };
 
-// Nested copy of a widget: placed, scaled and without duplicate IDs.
-const nested = (theme, x, y, scale, username = 'your-name') =>
-  renderWidget(1284, 41, { theme, username }, history, end)
-    .replace(/<title id="title">.*?<\/title><desc id="desc">.*?<\/desc>/, '')
-    .replace(
-      /<svg [^>]*>/,
-      `<svg x="${x}" y="${y}" width="${210 * scale}" height="${144 * scale}" viewBox="0 0 210 144">`,
-    );
-
-save(
-  'banner-widget.svg',
-  renderWidget(1284, 41, { theme: 'catppuccin-latte', username: 'octocat' }, history, end),
-);
-
-const luminance = (hex) => {
-  const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex;
-  const [r, g, b] = [1, 3, 5].map((index) => parseInt(full.slice(index, index + 2), 16));
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+// One theme, drawn like in the theme picker of the page.
+const swatch = ({ id, accent, text, gradient }, mode, x, y) => {
+  const fill = gradient ? `url(#${id})` : modes[mode];
+  const chart = bars
+    .map((value, index) => {
+      const height = value * 0.34;
+      return `<rect x="${12 + index * 10}" y="${47 - height}" width="6" height="${height}" rx="3" fill="${accent}"/>`;
+    })
+    .join('');
+  const stops = gradient?.slice(1).map((color, index, colors) => {
+    const offset = (index / (colors.length - 1)) * 100;
+    return `<stop offset="${offset}%" stop-color="${color}"/>`;
+  });
+  return `<g transform="translate(${x} ${y})">${
+    gradient ? `<linearGradient id="${id}" x2="1" y2="1">${stops.join('')}</linearGradient>` : ''
+  }<rect x=".5" y=".5" width="131" height="57" rx="10" fill="${fill}" stroke="#241a02" stroke-opacity=".16"/>${chart}<text x="120" y="45" text-anchor="end" font-size="15" fill="${text}">Aa</text><text x="2" y="75" font-size="11" fill="#241a02">${escapeText(id)}</text></g>`;
 };
-const shown = [
-  'classic',
-  'dracula',
-  'nord',
-  'tokyonight',
-  'radical',
-  'gruvbox',
-  'catppuccin-mocha',
-  'catppuccin-latte',
-];
-const cards = shown
-  .map((theme, index) => {
-    const x = 1 + (index % 4) * 244,
-      y = 1 + Math.floor(index / 4) * 224;
-    const dark = luminance(themes[theme].text) > 0.45;
-    return `<rect x="${x}" y="${y}" width="230" height="208" rx="14" fill="${dark ? '#0d1117' : '#ffffff'}" stroke="${dark ? '#30363d' : '#d1d9e0'}"/>${nested(theme, x + 10, y + 12, 1)}<text x="${x + 115}" y="${y + 188}" text-anchor="middle" font-family="${mono}" font-size="12" fill="${dark ? '#9198a1' : '#59636e'}">${theme}</text>`;
-  })
-  .join('\n');
-save(
-  'themes.svg',
-  `<svg xmlns="http://www.w3.org/2000/svg" width="964" height="434" viewBox="0 0 964 434" role="img" aria-label="Widget previews with sample data in these themes: ${shown.join(', ')}">\n${cards}\n</svg>`,
-);
+
+const save = (name, label, groups) => {
+  let y = 24;
+  const parts = groups.map(({ title, mode, items }) => {
+    const heading = `<text x="26" y="${y + 14}" font-size="16" font-weight="700" fill="#241a02">${title}</text>`;
+    const tiles = items.map((theme, index) =>
+      swatch(
+        theme,
+        mode,
+        24 + (index % columns) * tile.width,
+        y + 30 + Math.floor(index / columns) * tile.height,
+      ),
+    );
+    y += 30 + Math.ceil(items.length / columns) * tile.height + 14;
+    return heading + tiles.join('');
+  });
+  const width = columns * tile.width + 32;
+  const height = y + 2;
+  writeFileSync(
+    new URL(name, import.meta.url),
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}" font-family="ui-sans-serif,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"><rect width="${width}" height="${height}" rx="24" fill="#ffc21a"/><rect x="8" y="8" width="${width - 16}" height="${height - 16}" rx="18" fill="#fff"/>${parts.join('')}</svg>\n`,
+  );
+};
+
+const pick = (...ids) => ids.map((id) => all.find((theme) => theme.id === id));
+save('themes.svg', 'Twelve of the themes, half of them for light mode and half for dark mode', [
+  {
+    title: 'For light mode',
+    mode: 'light',
+    items: pick('classic', 'catppuccin-latte', 'default', 'shadow_red', 'shadow_green', 'ambient_gradient'),
+  },
+  {
+    title: 'For dark mode',
+    mode: 'dark',
+    items: pick('dracula', 'nord', 'tokyonight', 'radical', 'gruvbox', 'catppuccin-mocha'),
+  },
+]);
+
+const light = all.filter((theme) => isReadable(theme, 'light'));
+save('themes-all.svg', 'All themes with their IDs', [
+  { title: 'For light mode', mode: 'light', items: light },
+  { title: 'For dark mode', mode: 'dark', items: all.filter((theme) => !light.includes(theme)) },
+]);
