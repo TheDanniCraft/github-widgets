@@ -1,4 +1,5 @@
 import profileViews from './profile-views.mjs';
+import { styleParameters } from '../style.mjs';
 import { themes } from '../themes.mjs';
 
 // Every widget in the collection, in page order. See CONTRIBUTING.md for the format.
@@ -6,9 +7,8 @@ export const widgets = [profileViews];
 
 const themeChoices = Object.entries(themes).map(([value, { name }]) => ({ value, label: name }));
 
-// Reusable setting: every widget can offer the shared themes.
-export const withChoices = (setting) =>
-  setting.choices === 'themes' ? { ...setting, type: 'theme', choices: themeChoices } : setting;
+// Every widget has the shared themes. Its own settings come after them.
+const themeSetting = { name: 'theme', label: 'Theme', type: 'theme', choices: themeChoices };
 
 // What the page needs to know. Functions and server details stay on the server.
 export function describe({
@@ -21,6 +21,7 @@ export function describe({
   width,
   height,
   sample,
+  classes = [],
   settings = [],
 }) {
   return {
@@ -33,7 +34,8 @@ export function describe({
     width,
     height,
     hasSample: Boolean(sample),
-    settings: settings.map(withChoices),
+    classes: ['card', ...classes],
+    settings: [themeSetting, ...settings],
   };
 }
 
@@ -44,6 +46,9 @@ export function validate(list) {
   for (const widget of list) {
     for (const key of ['id', 'path', 'name', 'category', 'description', 'width', 'height', 'load', 'render'])
       if (!widget[key]) throw new Error(`Widget "${widget.id}" is missing "${key}"`);
+    for (const { name } of widget.settings || [])
+      if ([...styleParameters, 'username', 'sample'].includes(name))
+        throw new Error(`Widget "${widget.id}" can not have a setting called "${name}", every widget has it`);
     for (const value of new Set([widget.id, widget.path])) {
       if (!/^[a-z][a-z0-9-]*$/.test(value))
         throw new Error(`Widget "${widget.id}" has an invalid id or path: "${value}"`);

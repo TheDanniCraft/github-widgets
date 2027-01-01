@@ -252,7 +252,13 @@ test('additional widgets get their own embed, preview, settings and counters', a
       catalog.map(({ hasSample }) => hasSample),
       [true, false],
     );
-    assert.equal(catalog[1].settings[0].choices[1].value, 'loud');
+    assert.equal(catalog[1].settings[0].type, 'theme');
+    assert.equal(catalog[1].settings[1].choices[1].value, 'loud');
+    assert.deepEqual(catalog[1].classes, ['card']);
+    // The shared style also works for widgets that know nothing about it.
+    const styled = await fetch(base + '/preview/greeting.svg?username=Alice&background=ffcb2e');
+    assert.match(await styled.text(), /class="card"[^>]+fill="#ffcb2e".*nice Alice 2/);
+    assert.match(styled.headers.get('content-security-policy'), /default-src 'none'.*sandbox/);
   } finally {
     await new Promise((resolve) => app.close(resolve));
   }
@@ -270,4 +276,5 @@ test('broken or conflicting widgets fail at startup', () => {
   assert.throws(() => start([greeting, { ...greeting, id: 'other' }]), /already taken/);
   assert.throws(() => start([{ ...greeting, path: 'api' }]), /already taken/);
   assert.throws(() => start([{ ...greeting, render: undefined }]), /missing "render"/);
+  assert.throws(() => start([{ ...greeting, settings: [{ name: 'css' }] }]), /every widget has it/);
 });

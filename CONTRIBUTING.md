@@ -96,8 +96,6 @@ You are responsible for everything you submit. Pull requests that an AI tool ope
 The embed URL, the preview and the settings on the page come from this definition.
 
 ```js
-import { themes, themeOptions } from '../themes.mjs';
-
 export default {
   id: 'greeting', // Used for /preview/greeting.svg
   path: 'hello', // Embed URL: /hello/:name. Never change it after a release.
@@ -108,12 +106,25 @@ export default {
   width: 210,
   height: 40,
 
-  // Each setting becomes a select field and a query parameter.
-  // choices is a list of {value, label}, or 'themes' for the shared themes.
-  settings: [{ name: 'theme', label: 'Theme', choices: 'themes' }],
+  // Optional. Each setting becomes a select field and a query parameter.
+  // Themes, colors, the card and CSS are there for every widget, do not add them here.
+  settings: [
+    {
+      name: 'tone',
+      label: 'Tone',
+      choices: [
+        { value: 'nice', label: 'Nice' },
+        { value: 'loud', label: 'Loud' },
+      ],
+    },
+  ],
 
-  // Turns query parameters into safe values. They come from the public URL, so validate them.
-  options: themeOptions,
+  // Turns your query parameters into safe values. They come from the public URL, so validate them.
+  options: (params) => ({ tone: params.get('tone') === 'loud' ? 'loud' : 'nice' }),
+
+  // Optional. Class names in the SVG that people can style with their own CSS.
+  // Never rename them after a release.
+  classes: ['message'],
 
   // Loads the data. views(key) counts one view on embeds and only reads on previews.
   // Prefix the key so widgets do not share counters.
@@ -123,12 +134,13 @@ export default {
   sample: () => ({ total: 128 }),
 
   // Returns the SVG. Escape any text that does not come from your own code.
-  render: ({ total }, { name, theme }) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="40"><text y="24" fill="${themes[theme].text}">Hi from ${name}, ${total} times</text></svg>`,
+  // text and accent are the colors to use. Set them as attributes, so that CSS can override them.
+  render: ({ total }, { name, tone, text }) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="40"><text class="message" y="24" fill="${text}">${tone === 'loud' ? 'HI' : 'Hi'} from ${name}, ${total} times</text></svg>`,
 };
 ```
 
-`name` contains only letters, numbers, `_` and `-`, so it is safe to use in the SVG. Keep backgrounds transparent, and remember that GitHub loads the SVG as an image: scripts, external fonts and external images do not work.
+`name` contains only letters, numbers, `_` and `-`, so it is safe to use in the SVG. Keep the background transparent, people can add a card themselves, and remember that GitHub loads the SVG as an image: scripts, external fonts and external images do not work.
 
 ## Add a theme
 

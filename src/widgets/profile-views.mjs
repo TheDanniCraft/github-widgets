@@ -1,4 +1,4 @@
-import { themes, resolveTheme, themeOptions } from '../themes.mjs';
+import { themes, resolveTheme } from '../themes.mjs';
 import { weekDays } from '../days.mjs';
 
 export default {
@@ -10,14 +10,8 @@ export default {
   note: 'Your count starts when the widget is in your README. It counts how often the image is loaded, so it is an estimate and not the number of different people.',
   width: 210,
   height: 144,
-  settings: [
-    {
-      name: 'theme',
-      label: 'Theme',
-      choices: 'themes',
-    },
-  ],
-  options: themeOptions,
+  // Parts that people can style with their own CSS.
+  classes: ['name', 'heading', 'count', 'bar', 'day', 'total'],
   // Example numbers for the page, so that nobody starts with an empty chart.
   sample: ({ day }) => ({
     total: 1284,
@@ -33,14 +27,18 @@ export default {
 export function renderWidget(
   total,
   today,
-  { theme = 'classic', accent = themes[resolveTheme(theme)].accent, username = '' } = {},
+  {
+    theme = 'classic',
+    accent = themes[resolveTheme(theme)].accent,
+    text = themes[resolveTheme(theme)].text,
+    username = '',
+  } = {},
   history = [],
   endDay = new Date().toISOString().slice(0, 10),
 ) {
   const days = weekDays(endDay);
   const values = days.map((day) => Number(history.find((entry) => entry.day === day)?.count || 0));
   const max = Math.max(1, ...values);
-  const ink = themes[resolveTheme(theme)].text;
   const escape = (value) =>
     value.replace(
       /[&<>"']/g,
@@ -48,7 +46,7 @@ export function renderWidget(
     );
   const name = escape(username);
   const header = username
-    ? `<text x="105" y="12" font-size="10"${username.length > 28 ? ' textLength="186" lengthAdjust="spacingAndGlyphs"' : ''}>@${name}</text>`
+    ? `<text class="name" x="105" y="12" font-size="10"${username.length > 28 ? ' textLength="186" lengthAdjust="spacingAndGlyphs"' : ''}>@${name}</text>`
     : '';
   const format = (value) => value.toLocaleString('en-US');
   const bars = values
@@ -60,8 +58,8 @@ export function renderWidget(
         weekday: 'short',
         timeZone: 'UTC',
       });
-      return `<g><title>${days[index]}: ${format(count)} requests</title><text x="${x + 6}" y="${y - 4}" font-size="11">${format(count)}</text>${height ? `<rect x="${x}" y="${y}" width="12" height="${height}" rx="6" fill="${accent}" opacity="${index === 0 ? '.8' : '1'}"/>` : ''}<text x="${x + 6}" y="124" font-size="9">${weekday}</text></g>`;
+      return `<g><title>${days[index]}: ${format(count)} requests</title><text class="count" x="${x + 6}" y="${y - 4}" font-size="11">${format(count)}</text>${height ? `<rect class="bar" x="${x}" y="${y}" width="12" height="${height}" rx="6" fill="${accent}" opacity="${index === 0 ? '.8' : '1'}"/>` : ''}<text class="day" x="${x + 6}" y="124" font-size="9">${weekday}</text></g>`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="144" viewBox="0 0 210 144" role="img" aria-labelledby="title desc"><title id="title">Profile views: ${format(total)}${username ? ` — @${name}` : ''}</title><desc id="desc">${format(today)} image requests today. Last seven UTC days: ${values.join(', ')}. Counts image requests, not unique visitors.</desc><g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" fill="${ink}" text-anchor="middle">${header}<text x="105" y="24" font-size="9">Page view stats</text>${bars}<text x="105" y="137" font-size="9">+${format(values.reduce((sum, count) => sum + count, 0))} this week, ${format(total)} total</text></g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="144" viewBox="0 0 210 144" role="img" aria-labelledby="title desc"><title id="title">Profile views: ${format(total)}${username ? ` — @${name}` : ''}</title><desc id="desc">${format(today)} image requests today. Last seven UTC days: ${values.join(', ')}. Counts image requests, not unique visitors.</desc><g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" fill="${text}" text-anchor="middle">${header}<text class="heading" x="105" y="24" font-size="9">Page view stats</text>${bars}<text class="total" x="105" y="137" font-size="9">+${format(values.reduce((sum, count) => sum + count, 0))} this week, ${format(total)} total</text></g></svg>`;
 }
