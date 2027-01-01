@@ -5,6 +5,7 @@ import { githubClient } from '../src/github.mjs';
 import { createApp } from '../src/server.mjs';
 import { sqliteStore } from '../src/stores.mjs';
 import contributions, { streaks } from '../src/widgets/contributions.mjs';
+import githubStats from '../src/widgets/github-stats.mjs';
 import languages from '../src/widgets/languages.mjs';
 
 const answer = (body, ok = true) => ({ ok, status: ok ? 200 : 502, json: async () => body });
@@ -63,9 +64,13 @@ const draw = (widget, data, query = '') =>
   widget.render(data, { ...widget.options(new URLSearchParams(query)), ...look, name: 'alice', day });
 
 test('every layout draws its own size', () => {
-  for (const widget of [contributions, languages])
+  for (const widget of [contributions, languages, githubStats])
     for (const { value } of widget.settings[0].choices) {
-      for (const extra of ['', '&months=hide&total=hide&legend=hide', '&percent=hide&months=hide']) {
+      for (const extra of [
+        '',
+        '&months=hide&total=hide&legend=hide',
+        '&percent=hide&months=hide&stars=hide&pulls=hide',
+      ]) {
         const query = `layout=${value}${extra}`;
         const svg = draw(widget, widget.sample({ day }), query);
         const { width, height } = widget.size(widget.options(new URLSearchParams(query)));
@@ -89,6 +94,43 @@ test('contributions count only the shown weeks and keep a streak alive today', (
   assert.deepEqual(streaks(counts(1, 1, 1, 0, 1, 1, 0)), { current: 2, longest: 3 });
   assert.deepEqual(streaks(counts(1, 0, 0)), { current: 0, longest: 1 });
 });
+
+test('stats work for people and organizations', async () => {
+  const repositories = {
+    totalCount: 3,
+    nodes: [
+      { stargazerCount: 12_000, forkCount: 7, primaryLanguage: { name: 'Rust' } },
+      { stargazerCount: 345, forkCount: 1, primaryLanguage: null },
+    ],
+  };
+  const load = (owner) =>
+    githubStats.load({
+      name: 'Acme',
+      github: async (query, variables, pick) => {
+        assert.equal(variables.pulls, 'org:acme is:pr is:public');
+        return pick({ owner, organizationPulls: { issueCount: 5 }, organizationIssues: { issueCount: 6 } });
+      },
+    });
+  const person = await load({
+    repositories,
+    followers: { totalCount: 9 },
+    pullRequests: { totalCount: 8 },
+    issues: { totalCount: 2 },
+    contributionsCollection: { totalCommitContributions: 77 },
+  });
+  assert.deepEqual(person, { stars: 12_345, repos: 3, commits: 77, pulls: 8, issues: 2, followers: 9 });
+  assert.match(draw(githubStats, person), />12\.3K</);
+  assert.match(draw(githubStats, person, 'layout=list'), />12,345</);
+  assert.doesNotMatch(draw(githubStats, person, 'commits=hide'), /Commits/);
+
+  const organization = draw(githubStats, await load({ repositories }));
+  assert.match(organization, /class="entry forks".*class="entry languages"/);
+  assert.doesNotMatch(organization, /Commits|Followers|undefined/);
+  assert.match(draw(githubStats, await load(null)), /does not know this name/);
+  const nothing = entriesHidden.map((name) => `${name}=hide`).join('&');
+  assert.match(draw(githubStats, person, nothing), /class="entry stars"/);
+});
+const entriesHidden = ['stars', 'commits', 'pulls', 'issues', 'repos', 'followers'];
 
 test('languages can be hidden and never reach the SVG unescaped', () => {
   const data = {
