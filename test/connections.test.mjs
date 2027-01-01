@@ -5,13 +5,22 @@ import { githubConnections } from '../src/connections.mjs';
 import { githubClient } from '../src/github.mjs';
 import { createApp } from '../src/server.mjs';
 import { sqliteStore } from '../src/stores.mjs';
+import languages from '../src/widgets/languages.mjs';
 
 const HOUR = 60 * 60_000;
 const json = (body, status = 200) => ({ ok: status < 300, status, json: async () => body });
 
 // A small GitHub: every login gives a new token, and a refresh token works once.
-function setup(store = sqliteStore(':memory:')) {
-  const state = { time: 0, issued: 0, refreshToken: '', revoked: [], refuse: false, calls: [] };
+function setup(store = sqliteStore(':memory:'), slug) {
+  const state = {
+    time: 0,
+    issued: 0,
+    refreshToken: '',
+    revoked: [],
+    installedOn: [],
+    refuse: false,
+    calls: [],
+  };
   const fetch = async (url, { headers, body }) => {
     state.calls.push(url);
     if (url.endsWith('/login/oauth/access_token')) {
@@ -27,6 +36,8 @@ function setup(store = sqliteStore(':memory:')) {
         refresh_token: state.refreshToken,
       });
     }
+    if (url.includes('/user/installations'))
+      return json({ installations: state.installedOn.map((login) => ({ account: { login } })) });
     if (url.endsWith('/user')) return json({ login: 'Alice' });
     if (url.endsWith('/applications/app/grant')) {
       state.revoked.push(JSON.parse(body).access_token);
@@ -35,7 +46,14 @@ function setup(store = sqliteStore(':memory:')) {
     return json({ data: { by: headers.Authorization } });
   };
   const now = () => state.time;
-  const connections = githubConnections({ clientId: 'app', clientSecret: 'app-secret', store, fetch, now });
+  const connections = githubConnections({
+    clientId: 'app',
+    clientSecret: 'app-secret',
+    slug,
+    store,
+    fetch,
+    now,
+  });
   const connect = async () => connections.connect(await connections.identify('good', 'verifier'));
   return { state, store, connections, connect, fetch, now };
 }
@@ -169,6 +187,75 @@ test('connects and disconnects only through the button and the same browser', as
   } finally {
     await new Promise((resolve) => app.close(resolve));
   }
+});
+
+test('people choose their repositories once after they connect', async () => {
+  const { state, store, connections } = setup(undefined, 'widgetbee');
+  const app = createApp(store, {
+    connections,
+    github: Object.assign(async () => ({}), { refresh() {} }),
+  });
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
+  const url = `http://127.0.0.1:${app.address().port}`;
+  const go = async (path, { from, ...options } = {}) => {
+    const response = await fetch(url + path, {
+      ...options,
+      headers: { 'Sec-Fetch-Site': 'same-origin', Cookie: from?.cookie || '' },
+      redirect: 'manual',
+    });
+    return {
+      to: response.headers.get('location'),
+      cookie: response.headers.get('set-cookie').split(';')[0],
+    };
+  };
+  const callback = (from) =>
+    go(`/auth/github/callback?code=good&state=${new URL(from.to).searchParams.get('state')}`, { from });
+  const connected = '/widgets/languages?github=connected&username=Alice';
+  try {
+    state.installedOn = ['some-organization'];
+    const choose = await callback(await go('/auth/github?widget=languages', { method: 'POST' }));
+    assert.equal(choose.to, 'https://github.com/apps/widgetbee/installations/new');
+    assert.ok(await store.readConnection('alice'), 'already connected, even without a choice');
+    const again = await go('/auth/github/installed?installation_id=1', { from: choose });
+    assert.match(again.to, /^https:\/\/github\.com\/login\/oauth\/authorize/);
+    assert.equal((await callback(again)).to, connected, 'never asks twice');
+
+    state.installedOn = ['Alice'];
+    assert.equal(
+      (await callback(await go('/auth/github?widget=languages', { method: 'POST' }))).to,
+      connected,
+    );
+    assert.equal((await go('/auth/github/installed')).to, '/', 'installed without our page');
+  } finally {
+    await new Promise((resolve) => app.close(resolve));
+  }
+});
+
+test('only the own token of a person reads private repositories', async () => {
+  const { connections, connect, now } = setup();
+  const asked = [];
+  const fetch = async (url, { headers, body }) => {
+    asked.push([headers.Authorization, JSON.parse(body).variables.privacy]);
+    return json(
+      { data: { user: { repositories: { nodes: [] } } } },
+      headers.Authorization.includes('token') && asked.length > 2 ? 500 : 200,
+    );
+  };
+  const github = githubClient('shared', { connections, fetch, now });
+  const load = () => languages.load({ name: 'Alice', github: (...request) => github('alice', ...request) });
+  await load();
+  await connect();
+  github.refresh('alice');
+  await load();
+  github.refresh('alice');
+  await load();
+  assert.deepEqual(asked, [
+    ['Bearer shared', 'PUBLIC'],
+    ['Bearer token-1', null],
+    ['Bearer token-1', null],
+    ['Bearer shared', 'PUBLIC'],
+  ]);
 });
 
 test('without a GitHub App there is nothing to connect', async () => {

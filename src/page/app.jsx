@@ -44,9 +44,14 @@ function Questions({ widget, canConnect, open, setOpen }) {
                 again.
               </p>
               <p>
-                When you connect, your widgets use your own limit and update more often. The app asks for no
-                permissions, so it only sees what is public. You can disconnect at any time, which also
-                deletes your access token.
+                When you connect, your widgets use your own limit and update more often. You can disconnect at
+                any time, which also deletes your access token.
+              </p>
+              <p>
+                GitHub also asks which repositories Widgetbee may see. Private ones you choose then count in
+                Languages. Everyone can see your widget, but it only shows languages and percentages.
+                Widgetbee cannot read your code. If you only want public repositories, close that page. You
+                are already connected.
               </p>
               <LoginButton action="disconnect" widget={widget} variant="outline">
                 Disconnect GitHub
