@@ -1,0 +1,152 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { githubClient } from '../src/github.mjs';
+import { createApp } from '../src/server.mjs';
+import { sqliteStore } from '../src/stores.mjs';
+import contributions, { streaks } from '../src/widgets/contributions.mjs';
+import languages from '../src/widgets/languages.mjs';
+
+const answer = (body, ok = true) => ({ ok, status: ok ? 200 : 502, json: async () => body });
+
+function setup(respond, options) {
+  const state = { time: 0, calls: [] };
+  const github = githubClient('secret', {
+    now: () => state.time,
+    fetch: async (url, init) => {
+      state.calls.push(init);
+      return respond(state.calls.length);
+    },
+    ...options,
+  });
+  return { state, github };
+}
+
+test('asks GitHub once per 30 minutes, also for requests at the same time', async () => {
+  const { state, github } = setup((call) => answer({ data: { call } }));
+  const ask = () => github('alice', 'query', { login: 'alice' }, ({ call }) => call);
+  assert.deepEqual(await Promise.all([ask(), ask(), ask()]), [1, 1, 1]);
+  state.time = 29 * 60_000;
+  assert.equal(await ask(), 1);
+  state.time = 30 * 60_000;
+  assert.equal(await ask(), 2);
+  assert.equal(state.calls[0].headers.Authorization, 'Bearer secret');
+});
+
+test('keeps old numbers while GitHub is down, but not forever', async () => {
+  const { state, github } = setup((call) => answer({ data: 'fresh' }, call === 1));
+  assert.equal(await github('alice', 'query', {}), 'fresh');
+  state.time = 60 * 60_000;
+  assert.equal(await github('alice', 'query', {}), 'fresh');
+  assert.equal(await github('alice', 'query', {}), 'fresh');
+  assert.equal(state.calls.length, 2, 'waits before it asks again');
+  state.time = 25 * 60 * 60_000;
+  await assert.rejects(github('alice', 'query', {}));
+});
+
+test('stays below the limit and tells unknown users from failures', async () => {
+  const limited = setup(() => answer({ data: {} }), { requestsPerMinute: 1 });
+  await limited.github('alice', 'query', { login: 'a' });
+  await assert.rejects(limited.github('alice', 'query', { login: 'b' }));
+  limited.state.time = 60_000;
+  await limited.github('alice', 'query', { login: 'b' });
+
+  const unknown = setup(() => answer({ data: { user: null }, errors: [{ type: 'NOT_FOUND' }] }));
+  assert.deepEqual(await unknown.github('alice', 'query', {}), { user: null });
+  const failed = setup(() => answer({ data: { user: null }, errors: [{ type: 'RATE_LIMITED' }] }));
+  await assert.rejects(failed.github('alice', 'query', {}));
+});
+
+const day = '2026-11-24';
+const look = { text: '#111111', accent: '#222222' };
+const draw = (widget, data, query = '') =>
+  widget.render(data, { ...widget.options(new URLSearchParams(query)), ...look, name: 'alice', day });
+
+test('every layout draws its own size', () => {
+  for (const widget of [contributions, languages])
+    for (const { value } of widget.settings[0].choices) {
+      for (const extra of ['', '&months=hide&total=hide&legend=hide', '&percent=hide&months=hide']) {
+        const query = `layout=${value}${extra}`;
+        const svg = draw(widget, widget.sample({ day }), query);
+        const { width, height } = widget.size(widget.options(new URLSearchParams(query)));
+        assert.ok(
+          svg.startsWith(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"`),
+        );
+        assert.doesNotMatch(svg, /NaN|undefined|Infinity/, query);
+      }
+    }
+});
+
+test('contributions count only the shown weeks and keep a streak alive today', () => {
+  const weeks = Array.from({ length: 53 }, () => [{ date: '2026-11-22', count: 2, level: 1 }]);
+  assert.match(
+    draw(contributions, { weeks }, 'layout=dots'),
+    /52<\/tspan><tspan class="label"> contributions in the last 26 weeks/,
+  );
+  assert.match(draw(contributions, { weeks }), />106</);
+  assert.equal(draw(contributions, { weeks }, 'layout=weeks').match(/class="bar"/g).length, 53);
+  const counts = (...values) => values.map((count) => ({ count }));
+  assert.deepEqual(streaks(counts(1, 1, 1, 0, 1, 1, 0)), { current: 2, longest: 3 });
+  assert.deepEqual(streaks(counts(1, 0, 0)), { current: 0, longest: 1 });
+});
+
+test('languages can be hidden and never reach the SVG unescaped', () => {
+  const data = {
+    languages: [
+      { name: 'HTML', color: '#e34c26', size: 50 },
+      { name: '<script>', color: '"><script>', size: 30 },
+      { name: 'CSS', color: null, size: 20 },
+    ],
+  };
+  const svg = draw(languages, data, 'hide=html,%20Css');
+  assert.doesNotMatch(svg, /HTML|CSS|<script>/);
+  assert.match(svg, />100\.0%</);
+  assert.equal(draw(languages, data, 'count=2').match(/class="segment /g).length, 2);
+  assert.match(draw(languages, data), /class="segment segment-1" fill="#222222"/);
+  assert.match(draw(languages, data, 'hide=html,css,%3Cscript%3E'), /No public code yet/);
+});
+
+test('parts can be hidden and own colors replace the others', () => {
+  const sample = languages.sample();
+  assert.doesNotMatch(draw(languages, sample, 'legend=hide'), /class="(language|percent|dot)/);
+  assert.doesNotMatch(draw(languages, sample, 'percent=hide'), /class="percent/);
+  assert.match(
+    draw(languages, sample, 'palette=ff0000,%2300ff00,nonsense'),
+    /segment-1" fill="#ff0000".*segment-2" fill="#00ff00".*segment-3" fill="#ff0000"/,
+  );
+  const year = contributions.sample({ day });
+  const bars = draw(contributions, year, 'layout=weeks&months=hide&total=hide&palette=ff0000,00ff00');
+  assert.doesNotMatch(bars, /class="(month|total)/);
+  assert.match(bars, /class="bar"[^>]*fill="#ff0000".*class="bar"[^>]*fill="#00ff00"/);
+  assert.match(draw(contributions, year, 'palette=ff0000'), /level-4" fill="#ff0000"/);
+});
+
+test('widgets with GitHub data need a token and answer for unknown names', async () => {
+  const start = async (options) => {
+    const app = createApp(sqliteStore(':memory:'), options);
+    app.listen(0, '127.0.0.1');
+    await once(app, 'listening');
+    return { app, url: `http://127.0.0.1:${app.address().port}` };
+  };
+  const without = await start({});
+  const asked = [];
+  const github = async (owner, query, variables, pick) => {
+    asked.push(variables.login);
+    return pick({ user: null });
+  };
+  const withToken = await start({ github });
+  try {
+    assert.equal((await fetch(without.url + '/languages/alice')).status, 404);
+    assert.equal((await (await fetch(without.url + '/api/widgets')).json()).length, 1);
+    for (const path of ['languages', 'contributions'])
+      assert.match(await (await fetch(`${withToken.url}/${path}/Alice`)).text(), /does not know this name/);
+    assert.deepEqual(asked, ['alice', 'alice']);
+    const card = await fetch(
+      `${withToken.url}/preview/languages.svg?username=a&sample=true&layout=compact&border=ffffff`,
+    );
+    assert.match(await card.text(), /width="250" height="184"/);
+    assert.equal(asked.length, 2, 'examples do not ask GitHub');
+  } finally {
+    for (const { app } of [without, withToken]) await new Promise((resolve) => app.close(resolve));
+  }
+});

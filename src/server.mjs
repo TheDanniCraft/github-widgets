@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { widgets as collection, describe, validate } from './widgets/index.mjs';
+import { githubConnections } from './connections.mjs';
+import { githubClient } from './github.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
 import { applyStyle, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
@@ -59,39 +61,96 @@ const widgetPage = (html, { name, description }) =>
     .replace(/<title>[^<]*/, () => `<title>${escape(name)} for your README | Widgetbee`)
     .replace(/(name="description"\s+content=")[^"]*/, (_, start) => start + escape(description));
 
+const COOKIE = 'widgetbee-login';
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 
 export function createApp(
   store = sqliteStore(resolve(root, '../data/counters.sqlite')),
-  { newCountersPerMinute = 0, links = {}, widgets = collection, page = resolve(root, '../dist') } = {},
+  {
+    newCountersPerMinute = 0,
+    links = {},
+    github,
+    connections,
+    widgets: all = collection,
+    page = resolve(root, '../dist'),
+  } = {},
 ) {
   const allowNewCounter = perMinute(newCountersPerMinute);
   // Existing counters always count. Over the limit, an unknown name still gets its widget, but nothing is stored.
   const mayCount = async (id, day) =>
     !newCountersPerMinute || (await store.hit(id, day, false)).total > 0 || allowNewCounter();
-  validate(widgets);
+  validate(all);
+  // Without a token, widgets with data from GitHub are not offered at all.
+  const widgets = all.filter((widget) => github || !widget.needsGithub);
   const byPath = new Map(widgets.map((widget) => [widget.path, widget]));
   const byId = new Map(widgets.map((widget) => [widget.id, widget]));
   const catalog = JSON.stringify(widgets.map(describe));
-  const site = JSON.stringify({ links: validLinks(links) });
+  const site = JSON.stringify({ links: validLinks(links), canConnect: Boolean(connections) });
   const files = readPage(page);
   const today = () => new Date().toISOString().slice(0, 10);
   const renderSvg = async (widget, name, params, { count = false, sample = false } = {}) => {
     const day = today();
     // Widgets with their own counters can prefix the key, for example "stars:name". Names never contain a colon.
     const views = async (key) => store.hit(key, day, count && (await mayCount(key, day)));
-    const data = sample ? widget.sample({ name, day }) : await widget.load({ name, day, views });
+    const data = sample
+      ? widget.sample({ name, day })
+      : await widget.load({
+          name,
+          day,
+          views,
+          github: (...request) => github(name.toLowerCase(), ...request),
+        });
     const { theme, accent, text, ...style } = styleOptions(params);
+    const options = widget.options?.(params) || {};
     const svg = await widget.render(data, {
       theme,
       accent,
       text,
-      ...(widget.options?.(params) || {}),
+      ...options,
       name,
       day,
     });
-    return applyStyle(svg, widget, style);
+    return applyStyle(svg, widget.size?.(options) || widget, style);
   };
+
+  const redirect = (res, location, cookie) => {
+    res.writeHead(303, { Location: location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie });
+    res.end();
+  };
+  // The only cookie. It protects the way to GitHub and back, and is gone afterwards.
+  const loginCookie = (req, value, seconds) =>
+    `${COOKIE}=${value}; Path=/auth/github; Max-Age=${seconds}; HttpOnly; SameSite=Lax${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
+
+  // Only a button on our own page starts this. Otherwise other websites could disconnect people.
+  function startLogin(req, res, url) {
+    const { url: location, state, verifier } = connections.start();
+    const action = url.searchParams.get('action') === 'disconnect' ? 'disconnect' : 'connect';
+    const widget = byId.has(url.searchParams.get('widget')) ? url.searchParams.get('widget') : '';
+    redirect(res, location, loginCookie(req, [state, verifier, action, widget].join('.'), 600));
+  }
+
+  async function finishLogin(req, res, url) {
+    const cookie = req.headers.cookie?.match(new RegExp(`(?:^|; )${COOKIE}=([^;]*)`))?.[1] || '';
+    const [state, verifier, action, widget] = cookie.split('.');
+    const back = (values) =>
+      redirect(
+        res,
+        `${byId.has(widget) ? `/widgets/${widget}` : '/'}?${new URLSearchParams(values)}`,
+        loginCookie(req, '', 0),
+      );
+    const code = url.searchParams.get('code');
+    if (!state || state !== url.searchParams.get('state') || !code) return back({ github: 'failed' });
+    try {
+      const person = await connections.identify(code, verifier);
+      await connections[action === 'disconnect' ? 'disconnect' : 'connect'](person);
+      github?.refresh(person.login.toLowerCase());
+      back({ github: action === 'disconnect' ? 'disconnected' : 'connected', username: person.login });
+    } catch {
+      console.error('GitHub login failed');
+      back({ github: 'failed' });
+    }
+  }
+
   const server = createServer(async (req, res) => {
     const send = (status, type, body, cache = 'no-store, max-age=0') => {
       res.writeHead(status, {
@@ -113,6 +172,10 @@ export function createApp(
         : send(404, 'text/plain', 'Not found');
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (connections && url.pathname === '/auth/github' && req.method === 'POST')
+        return req.headers['sec-fetch-site'] === 'same-origin'
+          ? startLogin(req, res, url)
+          : send(403, 'text/plain', 'Please use the button on the page');
       if (!['GET', 'HEAD'].includes(req.method)) {
         res.setHeader('Allow', 'GET, HEAD');
         return send(405, 'text/plain', 'Method not allowed');
@@ -121,6 +184,8 @@ export function createApp(
         await store.healthy();
         return send(200, 'application/json', '{"status":"ok"}');
       }
+      if (connections && url.pathname === '/auth/github/callback' && req.method === 'GET')
+        return await finishLogin(req, res, url);
       if (url.pathname === '/api/themes') return send(200, 'application/json', JSON.stringify(themes));
       if (url.pathname === '/api/site') return send(200, 'application/json', site);
       const [, first, second, ...rest] = url.pathname.split('/');
@@ -183,8 +248,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const store = process.env.REDIS_URL
     ? await redisStore(process.env.REDIS_URL)
     : sqliteStore(process.env.DB_PATH || resolve(root, '../data/counters.sqlite'));
+  const {
+    GITHUB_TOKEN: token,
+    GITHUB_APP_CLIENT_ID: clientId,
+    GITHUB_APP_CLIENT_SECRET: clientSecret,
+  } = process.env;
+  const connections =
+    token && clientId && clientSecret ? githubConnections({ clientId, clientSecret, store }) : undefined;
   const server = createApp(store, {
     newCountersPerMinute: Number(process.env.NEW_COUNTERS_PER_MINUTE) || 0,
+    connections,
+    github: token ? githubClient(token, { connections }) : undefined,
     links: {
       status: process.env.STATUS_URL,
       imprint: process.env.IMPRINT_URL,

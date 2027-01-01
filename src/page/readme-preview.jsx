@@ -7,6 +7,8 @@ import { previewUrl } from './embed.mjs';
 export function ReadmePreview({ widget, username, options, mode, onModeChange }) {
   const [failed, setFailed] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  // Layouts can have different sizes, so the picture itself says how big it is.
+  const [width, setWidth] = useState(widget.width);
   const src = previewUrl(widget, username, options);
 
   return (
@@ -47,8 +49,8 @@ export function ReadmePreview({ widget, username, options, mode, onModeChange })
           <img
             key={attempt}
             src={src}
-            width={widget.width}
-            height={widget.height}
+            style={{ '--width': `${width * 1.8}px` }}
+            onLoad={({ currentTarget }) => setWidth(currentTarget.naturalWidth || widget.width)}
             alt={`${widget.name} of ${username}${widget.hasSample ? ' with example numbers' : ''}`}
             onError={() => setFailed(src)}
           />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Accordion, Link, Spinner } from '@heroui/react';
 import { Builder } from './builder.jsx';
+import { LoginButton, readLogin } from './connect.jsx';
 import { placeholder } from './embed.mjs';
 import { Gallery } from './gallery.jsx';
 import { repository, support } from './links.mjs';
@@ -15,7 +16,9 @@ const load = (path) =>
     return response.json();
   });
 
-function Questions({ widget }) {
+const whyConnect = 'Why should I connect GitHub?';
+
+function Questions({ widget, canConnect, open, setOpen }) {
   const questions = [
     [
       'Where do I paste the code?',
@@ -29,9 +32,32 @@ function Questions({ widget }) {
       </>,
     ],
     ...(widget?.note ? [['How are the numbers counted?', widget.note]] : []),
+    ...(canConnect && widget?.needsGithub
+      ? [
+          [
+            whyConnect,
+            <>
+              <p>
+                GitHub limits how many requests an app can make per hour. Without a connection, everyone
+                shares one limit, so numbers are kept for a while before they update. If too many people use
+                Widgetbee at once, the limit can run out and your numbers stop updating until it is free
+                again.
+              </p>
+              <p>
+                When you connect, your widgets use your own limit and update more often. The app asks for no
+                permissions, so it only sees what is public. You can disconnect at any time, which also
+                deletes your access token.
+              </p>
+              <LoginButton action="disconnect" widget={widget} variant="outline">
+                Disconnect GitHub
+              </LoginButton>
+            </>,
+          ],
+        ]
+      : []),
     [
       'Do you track my visitors?',
-      'No. Widgetbee saves one number per day and name. It does not save IP addresses, cookies or who looked at your profile.',
+      `No. Widgetbee saves one number per day and name. It does not save IP addresses or who looked at your profile.${canConnect ? ' If you connect GitHub, it also saves your username and an encrypted access token until you disconnect.' : ''}`,
     ],
     [
       'Can I host it myself?',
@@ -44,9 +70,9 @@ function Questions({ widget }) {
   return (
     <section className="questions" aria-labelledby="questions-title">
       <h2 id="questions-title">Good to know</h2>
-      <Accordion>
+      <Accordion expandedKeys={open} onExpandedChange={setOpen}>
         {questions.map(([question, answer]) => (
-          <Accordion.Item key={question}>
+          <Accordion.Item key={question} id={question}>
             <Accordion.Heading>
               <Accordion.Trigger>
                 {question}
@@ -66,16 +92,26 @@ function Questions({ widget }) {
 export function App() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [username, setUsername] = useState('');
+  const [login] = useState(readLogin);
+  const [username, setUsername] = useState(login.username || '');
+  const [open, setOpen] = useState(new Set());
   const { widgetId, isKnown } = useRoute();
   const widget = data?.widgets.find(({ id }) => id === widgetId);
 
   useEffect(() => {
     Promise.all(['/api/widgets', '/api/themes', '/api/site'].map(load)).then(
-      ([widgets, themes, site]) => setData({ widgets, themes, links: site.links }),
+      ([widgets, themes, site]) => setData({ widgets, themes, ...site }),
       () => setFailed(true),
     );
   }, []);
+
+  function explainConnect() {
+    setOpen(new Set([whyConnect]));
+    const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document
+      .getElementById('questions-title')
+      .scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'start' });
+  }
 
   const isLost = !isKnown || Boolean(data && widgetId && !widget);
 
@@ -105,6 +141,8 @@ export function App() {
           themes={data.themes}
           username={username}
           setUsername={setUsername}
+          login={data.canConnect && login}
+          onExplain={explainConnect}
         />
       )}
       {data && isKnown && !widgetId && (
@@ -114,7 +152,9 @@ export function App() {
           suggestUrl={`${repository}/issues/new/choose`}
         />
       )}
-      {data && !isLost && <Questions widget={widget} />}
+      {data && !isLost && (
+        <Questions widget={widget} canConnect={data.canConnect} open={open} setOpen={setOpen} />
+      )}
       {!data && !isLost && failed && <Broken />}
       {!data && !isLost && !failed && (
         <main className="waiting">
