@@ -1,23 +1,83 @@
-# GitHub Widgets
+<div align="center">
 
-Self-hosted SVG widgets for your GitHub README. No account, no GitHub token, no visitor tracking.
+<a href="https://widgets.thedannicraft.de"><img src="docs/banner.svg" alt="GitHub Widgets: Your profile. Your finishing touch." width="100%"></a>
 
-The first widget is a **profile view counter**: a small transparent chart with the last seven days, the weekly sum and the all-time total.
+<br><br>
 
-<p>
+[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgets.thedannicraft.de%2Fhealthz&label=live%20instance&style=flat-square&labelColor=121814&color=b5ec79)](https://widgets.thedannicraft.de)
+[![MIT license](https://img.shields.io/github/license/TheDanniCraft/github-widgets?style=flat-square&labelColor=121814&color=b5ec79)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/TheDanniCraft/github-widgets?style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/github-widgets/stargazers)
+
+**[Create your widget](https://widgets.thedannicraft.de)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting)
+
+</div>
+
+Small, transparent SVG widgets for your GitHub README. No account, no GitHub token, no visitor tracking. Use the free hosted version or run your own.
+
+The first widget is a **profile view counter** with the last seven days, the weekly sum and the all-time total. This one is live and counts views of this README:
+
+<p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/widget-dracula.svg">
-    <img src="docs/widget-catppuccin-latte.svg" alt="Example profile view widget with sample data" width="210" height="144">
+    <source media="(prefers-color-scheme: dark)" srcset="https://widgets.thedannicraft.de/stats/github-widgets?theme=catppuccin-mocha">
+    <img src="https://widgets.thedannicraft.de/stats/github-widgets?theme=catppuccin-latte" alt="Live view counter of this README" width="210" height="144">
   </picture>
-  <img src="docs/widget-classic.svg" alt="Example profile view widget in the Classic theme with sample data" width="210" height="144">
 </p>
 
-<sub>Examples with sample data.</sub>
+## Get your widget
 
-> [!NOTE]
-> There is no public hosted instance. You run your own, and GitHub has to be able to reach it over HTTPS to show the widget.
+1. Open **[widgets.thedannicraft.de](https://widgets.thedannicraft.de)** and pick the Profile views tile.
+2. Enter your GitHub username and choose a theme.
+3. Copy the Markdown into your profile README.
 
-## Quick start
+Or write it yourself and replace `YOUR-USERNAME`:
+
+```md
+![Profile views](https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=radical)
+```
+
+<details>
+<summary><b>Match the reader's light or dark mode</b></summary>
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=dracula">
+  <img src="https://widgets.thedannicraft.de/stats/YOUR-USERNAME?theme=catppuccin-latte" alt="Profile views">
+</picture>
+```
+
+</details>
+
+<details>
+<summary><b>See the configuration page</b></summary>
+
+![The widget gallery](docs/gallery.jpg)
+![The configuration dialog with username, theme and embed code](docs/configuration.jpg)
+
+</details>
+
+## Themes
+
+![Widget previews in eight themes with sample data](docs/themes.svg)
+
+These are eight of more than 70 themes. Browse the rest on the [configuration page](https://widgets.thedannicraft.de) or as [JSON](https://widgets.thedannicraft.de/api/themes). Backgrounds are always transparent, so pick a theme whose text is readable on your README.
+
+## Options
+
+| Parameter | Description |
+| --- | --- |
+| `theme` | Theme ID, for example `dracula`, `nord` or `tokyonight`. Default: `classic`. |
+| `accent` | Custom bar color as six hex digits without `#`, for example `accent=ff79c6`. |
+
+## What the numbers mean
+
+- The widget counts image requests, including bots and refreshes. They are not unique visitors and not official GitHub traffic data.
+- GitHub serves README images through its own proxy and cache, so some views never reach your instance.
+- Counting starts with the first embed. Earlier profile visits cannot be recovered.
+- Days are counted in UTC.
+- The app stores only daily totals per name. No IP addresses, cookies or visitor identities.
+- Names are not protected: anyone can request a counter and raise its count.
+
+## Self-hosting
 
 With Docker:
 
@@ -34,54 +94,9 @@ npm ci
 npm start
 ```
 
-Then open http://localhost:3000, pick the Profile views tile, enter your GitHub username, choose a theme and copy the Markdown.
+Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to show the widget, so put a reverse proxy in front of it. Redis has no password and no host port: keep it on the internal network.
 
-![The widget gallery](docs/gallery.jpg)
-
-<details>
-<summary>Widget configuration</summary>
-
-![The configuration dialog with username, theme and embed code](docs/configuration.jpg)
-
-</details>
-
-## Add it to your README
-
-```md
-![Profile views](https://YOUR-HOST/stats/YOUR-USERNAME?theme=radical)
-```
-
-To match the reader's light or dark mode, use two themes:
-
-```html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://YOUR-HOST/stats/YOUR-USERNAME?theme=dracula">
-  <img src="https://YOUR-HOST/stats/YOUR-USERNAME?theme=catppuccin-latte" alt="Profile views">
-</picture>
-```
-
-### Options
-
-| Parameter | Description |
-| --- | --- |
-| `theme` | One of the supported themes, for example `classic`, `dracula`, `nord`, `radical`, `tokyonight`, `gruvbox` or `catppuccin-mocha`. Default: `classic`. |
-| `accent` | Custom bar color as six hex digits without `#`, for example `accent=ff79c6`. |
-
-`/api/themes` on your instance lists every theme. Backgrounds are always transparent, so pick a theme whose text is readable on your README.
-
-## What the numbers mean
-
-- The widget counts image requests, including bots and refreshes. They are not unique visitors and not official GitHub traffic data.
-- GitHub serves README images through its own proxy and cache, so some views never reach your instance.
-- Counting starts with the first embed. Earlier profile visits cannot be recovered.
-- Days are counted in UTC.
-- Only daily totals per name are stored. No IP addresses, cookies or visitor identities.
-
-## Self-hosting
-
-`compose.yaml` runs the app together with Redis. The app is only bound to `127.0.0.1`, so put a reverse proxy with HTTPS in front of it. Redis has no password and no host port: keep it on the internal network.
-
-**Coolify:** create a Docker Compose application from this repository, assign your domain to the `app` service with container port 3000, and leave Redis without a domain.
+**Coolify:** create an application from this repository with the Docker Compose build pack, set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -90,6 +105,8 @@ To match the reader's light or dark mode, use two themes:
 | `DB_PATH` | `data/counters.sqlite` | SQLite file, used when `REDIS_URL` is not set |
 | `HOST` | `127.0.0.1` | Listen address. The container uses `0.0.0.0`. |
 | `PORT` | `3000` | Listen port |
+| `NEW_COUNTERS_PER_MINUTE` | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting. |
+| `IMPRINT_URL`, `PRIVACY_URL` | not set | Optional legal links in the page footer |
 
 Good to know:
 
@@ -97,7 +114,7 @@ Good to know:
 - A crash can lose about the last second of counts.
 - If Redis is unavailable, requests return 503 instead of a wrong count.
 - SQLite counts are not migrated to Redis.
-- Anyone who can reach your instance can create counters and inflate counts. There is no built-in abuse protection, so set rate limits at your proxy.
+- Anyone who can reach your instance can create counters and inflate counts. On a public instance, set `NEW_COUNTERS_PER_MINUTE`. Limits per IP address do not work well, because GitHub loads all README images through its own proxy.
 
 ## Endpoints
 
@@ -131,6 +148,7 @@ docker compose -f compose.test.yaml -p github-widgets-test down
 | `stores.mjs` | SQLite and Redis storage |
 | `themes.mjs`, `community-themes.mjs` | Theme palettes |
 | `public/` | Gallery and configuration page |
+| `docs/generate.mjs` | Regenerates the README images |
 
 Issues and pull requests are welcome.
 
