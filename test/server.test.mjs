@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -23,9 +23,6 @@ test('persistent counts, concurrent requests, isolation and read-only previews',
   try {
     service = await launch(join(dir, 'counts.sqlite'));
     const request = (path, init) => fetch(service.url + path, init);
-    assert.equal((await request('/')).status, 200);
-    for (const image of ['/logo.svg', '/icon.svg'])
-      assert.equal((await request(image)).headers.get('content-type'), 'image/svg+xml');
     assert.equal((await request('/preview/profile-views.svg')).status, 400);
     let preview = await request('/preview/profile-views.svg?username=Alice');
     assert.match(await preview.text(), /Profile views: 0/);
@@ -125,19 +122,66 @@ test('new counter limit leaves existing counters working and stores nothing over
   }
 });
 
-test('legal links appear only when configured with valid URLs', async () => {
+test('the built page is served with caching for hashed files only', async () => {
+  const page = mkdtempSync(join(tmpdir(), 'widgetbee-page-'));
+  mkdirSync(join(page, 'assets'));
+  writeFileSync(
+    join(page, 'index.html'),
+    '<title>Widgetbee</title><meta name="description" content="All widgets" />',
+  );
+  writeFileSync(join(page, 'logo.svg'), '<svg/>');
+  writeFileSync(join(page, 'assets/app-123.js'), 'export {}');
+  for (const [directory, status] of [
+    [page, 200],
+    [join(page, 'missing'), 503],
+  ]) {
+    const app = createApp(sqliteStore(':memory:'), { page: directory });
+    app.listen(0, '127.0.0.1');
+    await once(app, 'listening');
+    const request = (path) => fetch(`http://127.0.0.1:${app.address().port}${path}`);
+    try {
+      assert.equal((await request('/')).status, status);
+      assert.equal((await request('/stats/alice')).status, 200);
+      assert.equal((await request('/widgets/profile-views')).status, status);
+      if (status !== 200) continue;
+      const widgetPage = await (await request('/widgets/profile-views')).text();
+      assert.match(widgetPage, /<title>Profile views for your README \| Widgetbee<\/title>/);
+      assert.match(widgetPage, /content="Shows how often/);
+      for (const path of ['/widgets/nope', '/nope', '/a/b/c', '/preview/nope.svg']) {
+        const url = `http://127.0.0.1:${app.address().port}${path}`;
+        const forPeople = await fetch(url, { headers: { Accept: 'text/html,*/*' } });
+        assert.equal(forPeople.status, 404, path);
+        assert.match(forPeople.headers.get('content-type'), /text\/html/, path);
+        const forOthers = await fetch(url, { headers: { Accept: 'image/*' } });
+        assert.equal(forOthers.status, 404, path);
+        assert.match(forOthers.headers.get('content-type'), /text\/plain/, path);
+      }
+      assert.match(await (await request('/')).text(), /<title>Widgetbee<\/title>/);
+      assert.match((await request('/')).headers.get('content-type'), /text\/html/);
+      assert.equal((await request('/')).headers.get('cache-control'), 'no-cache');
+      assert.equal((await request('/logo.svg')).headers.get('content-type'), 'image/svg+xml');
+      assert.match((await request('/assets/app-123.js')).headers.get('cache-control'), /immutable/);
+      for (const path of ['/assets/nope.js', '/..%2fpackage.json', '/assets'])
+        assert.equal((await request(path)).status, 404, path);
+    } finally {
+      await new Promise((resolve) => app.close(resolve));
+    }
+  }
+  rmSync(page, { recursive: true });
+});
+
+test('legal links are only published when configured with valid URLs', async () => {
   for (const [legal, expected] of [
-    [{}, false],
-    [{ imprint: 'javascript:alert(1)' }, false],
-    [{ imprint: 'https://example.com/imprint' }, true],
+    [{}, {}],
+    [{ imprint: 'javascript:alert(1)' }, {}],
+    [{ imprint: 'https://example.com/imprint' }, { imprint: 'https://example.com/imprint' }],
   ]) {
     const app = createApp(sqliteStore(':memory:'), { legal });
     app.listen(0, '127.0.0.1');
     await once(app, 'listening');
     try {
-      const html = await (await fetch(`http://127.0.0.1:${app.address().port}/`)).text();
-      assert.equal(html.includes('>Imprint</a>'), expected);
-      assert.doesNotMatch(html, /legal-links -->|javascript:/);
+      const site = await (await fetch(`http://127.0.0.1:${app.address().port}/api/site`)).json();
+      assert.deepEqual(site, { legal: expected });
     } finally {
       await new Promise((resolve) => app.close(resolve));
     }
@@ -170,7 +214,7 @@ const greeting = {
 };
 const profileViews = (await import('../src/widgets/profile-views.mjs')).default;
 
-test('additional widgets get their own embed, preview, tile, settings and counters', async () => {
+test('additional widgets get their own embed, preview, settings and counters', async () => {
   const app = createApp(sqliteStore(':memory:'), { widgets: [profileViews, greeting] });
   app.listen(0, '127.0.0.1');
   await once(app, 'listening');
@@ -193,16 +237,21 @@ test('additional widgets get their own embed, preview, tile, settings and counte
       '/greeting/alice',
     ])
       assert.equal((await fetch(base + path)).status, 404, path);
-    const html = await text('/');
-    assert.match(html, /2 widgets/);
-    assert.match(html, /<h3>Greeting &lt;3<\/h3>/);
-    assert.doesNotMatch(html, /<!-- (widget|legal)/);
+    const sample = await text('/preview/profile-views.svg?username=Alice&sample=true');
+    assert.match(sample, /@Alice/);
+    assert.match(sample, /Profile views: 1,284/);
+    // Without example data, the preview falls back to the real numbers.
+    assert.match(await text('/preview/greeting.svg?username=Alice&sample=true'), /nice Alice 2</);
     const catalog = JSON.parse(await text('/api/widgets'));
     assert.deepEqual(
       catalog.map(({ id }) => id),
       ['profile-views', 'greeting'],
     );
     assert.ok(catalog[0].settings[0].choices.length > 50);
+    assert.deepEqual(
+      catalog.map(({ hasSample }) => hasSample),
+      [true, false],
+    );
     assert.equal(catalog[1].settings[0].choices[1].value, 'loud');
   } finally {
     await new Promise((resolve) => app.close(resolve));

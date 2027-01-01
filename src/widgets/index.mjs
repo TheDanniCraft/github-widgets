@@ -1,23 +1,45 @@
 import profileViews from './profile-views.mjs';
 import { themes } from '../themes.mjs';
 
-// Every widget in the collection, in gallery order. See CONTRIBUTING.md for the format.
+// Every widget in the collection, in page order. See CONTRIBUTING.md for the format.
 export const widgets = [profileViews];
 
 const themeChoices = Object.entries(themes).map(([value, { name }]) => ({ value, label: name }));
 
 // Reusable setting: every widget can offer the shared themes.
 export const withChoices = (setting) =>
-  setting.choices === 'themes' ? { ...setting, choices: themeChoices } : setting;
+  setting.choices === 'themes' ? { ...setting, type: 'theme', choices: themeChoices } : setting;
 
-// What the configuration page needs to know. Functions and server details stay on the server.
-export function describe({ id, path, name, category, intro, note, width, height, settings = [] }) {
-  return { id, path, name, category, intro, note, width, height, settings: settings.map(withChoices) };
+// What the page needs to know. Functions and server details stay on the server.
+export function describe({
+  id,
+  path,
+  name,
+  category,
+  description,
+  note,
+  width,
+  height,
+  sample,
+  settings = [],
+}) {
+  return {
+    id,
+    path,
+    name,
+    category,
+    description,
+    note,
+    width,
+    height,
+    hasSample: Boolean(sample),
+    settings: settings.map(withChoices),
+  };
 }
 
 // Fails at startup instead of serving a half-working widget.
 export function validate(list) {
-  const reserved = ['api', 'preview', 'healthz'];
+  const reserved = ['api', 'assets', 'preview', 'healthz', 'widgets'];
   const seen = new Set();
   for (const widget of list) {
     for (const key of ['id', 'path', 'name', 'category', 'description', 'width', 'height', 'load', 'render'])

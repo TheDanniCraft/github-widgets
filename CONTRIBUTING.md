@@ -24,18 +24,23 @@ You need Node.js 24 or newer.
 git clone https://github.com/YOUR-USERNAME/widgetbee.git
 cd widgetbee
 npm ci
+npm run build
 npm run dev
 ```
 
 Open http://localhost:3000. The server restarts when you change a file. Counts are stored in `data/counters.sqlite`, so you do not need Redis.
 
-| Command          | Purpose                                 |
-| ---------------- | --------------------------------------- |
-| `npm run dev`    | Start the server and restart on changes |
-| `npm test`       | Run the tests, without the Redis test   |
-| `npm run lint`   | Check code and formatting               |
-| `npm run format` | Fix the formatting                      |
-| `npm run docs`   | Regenerate the images in the README     |
+To work on the page itself, keep the server running and start `npm run dev:page` in a second terminal. It shows your changes in `src/page/` without a new build. The page uses the free [HeroUI](https://heroui.com) components. Do not use HeroUI Pro: everyone has to be able to build the project without a paid license.
+
+| Command            | Purpose                                 |
+| ------------------ | --------------------------------------- |
+| `npm run dev`      | Start the server and restart on changes |
+| `npm run dev:page` | Start the page with live changes        |
+| `npm run build`    | Build the page into `dist/`             |
+| `npm test`         | Run the tests, without the Redis test   |
+| `npm run lint`     | Check code and formatting               |
+| `npm run format`   | Fix the formatting                      |
+| `npm run docs`     | Regenerate the images in the README     |
 
 The Redis test needs Docker:
 
@@ -87,7 +92,7 @@ You are responsible for everything you submit. Pull requests that an AI tool ope
 2. Add it to the `widgets` list in `src/widgets/index.mjs`.
 3. Add a test in `test/`.
 
-The embed URL, the preview, the gallery tile and the configuration page come from this definition.
+The embed URL, the preview and the settings on the page come from this definition.
 
 ```js
 import { themes, themeOptions } from '../themes.mjs';
@@ -96,13 +101,9 @@ export default {
   id: 'greeting', // Used for /preview/greeting.svg
   path: 'hello', // Embed URL: /hello/:name. Never change it after a release.
   name: 'Greeting',
-  category: 'Profile',
-  description: 'Shown on the gallery tile.',
-  caption: 'Small text below the icon.',
-  icon: '<svg viewBox="0 0 48 32" fill="none">...</svg>',
-  keywords: 'extra words for the gallery search',
-  intro: 'Shown above the settings.',
-  note: 'Shown below the embed code.',
+  category: 'Profile', // Filter on the page. Use an existing one if it fits.
+  description: 'One sentence about what it shows.',
+  note: 'Optional. What people should know about the numbers.',
   width: 210,
   height: 40,
 
@@ -116,6 +117,9 @@ export default {
   // Loads the data. views(key) counts one view on embeds and only reads on previews.
   // Prefix the key so widgets do not share counters.
   load: ({ name, views }) => views(`greeting:${name.toLowerCase()}`),
+
+  // Optional. Example data for the page, in the same format as load returns it.
+  sample: () => ({ total: 128 }),
 
   // Returns the SVG. Escape any text that does not come from your own code.
   render: ({ total }, { name, theme }) =>

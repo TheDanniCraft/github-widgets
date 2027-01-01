@@ -1,17 +1,21 @@
+<p align="center">
+  <a href="https://donate.thedannicraft.de/top/widgetbee/visit"><img src="https://donate.thedannicraft.de/readme/top.svg?project=widgetbee" alt="Sponsor of the month"></a>
+</p>
+
 <div align="center">
 
-<a href="https://widgetbee.dev"><img src="docs/banner.svg" alt="Widgetbee: Your profile. Your finishing touch." width="100%"></a>
+<a href="https://widgetbee.dev"><img src="docs/banner.png" alt="Widgetbee: Widgets for your README" width="100%"></a>
 
-[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=191710&color=ffc21a)](https://widgetbee.dev)
-[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=191710&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
-[![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=191710&color=ffc21a)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=191710&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/stargazers)
+[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=241a02&color=ffc21a)](https://widgetbee.dev)
+[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/stargazers)
 
 **[Create your widget](https://widgetbee.dev)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
 
 </div>
 
-Small, transparent SVG widgets for your GitHub README. No account, no GitHub token, no visitor tracking. Use the free hosted version or run your own.
+Small, transparent SVG widgets for your GitHub README. Free, open source and without visitor tracking. Use the free hosted version or run your own.
 
 The first widget is a **profile view counter** with the last seven days, the weekly sum and the all-time total. This one is live and counts views of this README:
 
@@ -24,9 +28,9 @@ The first widget is a **profile view counter** with the last seven days, the wee
 
 ## Get your widget
 
-1. Open **[widgetbee.dev](https://widgetbee.dev)** and pick the Profile views tile.
-2. Enter your GitHub username and choose a theme.
-3. Copy the Markdown into your profile README.
+1. Open **[widgetbee.dev](https://widgetbee.dev)** and pick a widget.
+2. Enter your GitHub username and choose a theme for light mode and one for dark mode.
+3. Copy the code into your profile README.
 
 Or write it yourself and replace `YOUR-USERNAME`:
 
@@ -49,19 +53,13 @@ Or write it yourself and replace `YOUR-USERNAME`:
 
 </details>
 
-<details>
-<summary><b>See the configuration page</b></summary>
-
-![The widget gallery](docs/gallery.jpg)
-![The configuration dialog with username, theme and embed code](docs/configuration.jpg)
-
-</details>
+![The Widgetbee page with username, themes, README preview and code](docs/page.jpg)
 
 ## Themes
 
 ![Widget previews in eight themes with sample data](docs/themes.svg)
 
-These are eight of more than 70 themes. Browse the rest on the [configuration page](https://widgetbee.dev) or as [JSON](https://widgetbee.dev/api/themes). Backgrounds are always transparent, so pick a theme whose text is readable on your README.
+These are eight of more than 70 themes. Browse the rest on the [page](https://widgetbee.dev) or as [JSON](https://widgetbee.dev/api/themes). Backgrounds are always transparent, so pick a theme whose text is readable on your README.
 
 ## Options
 
@@ -93,6 +91,7 @@ Or with Node.js 24 or newer:
 
 ```sh
 npm ci
+npm run build
 npm start
 ```
 
@@ -120,14 +119,15 @@ Good to know:
 
 ## Endpoints
 
-| Endpoint                                        | Counts a view | Returns                                          |
-| ----------------------------------------------- | ------------- | ------------------------------------------------ |
-| `GET /stats/:name`                              | yes           | The widget as SVG                                |
-| `GET /preview/profile-views.svg?username=:name` | no            | The widget as SVG                                |
-| `GET /api/counters/:name`                       | no            | Total, today and the last seven days as JSON     |
-| `GET /api/widgets`                              | no            | All widgets with their settings as JSON          |
-| `GET /api/themes`                               | no            | All themes as JSON                               |
-| `GET /healthz`                                  | no            | Health status, including the database connection |
+| Endpoint                                                    | Counts a view | Returns                                          |
+| ----------------------------------------------------------- | ------------- | ------------------------------------------------ |
+| `GET /stats/:name`                                          | yes           | The widget as SVG                                |
+| `GET /preview/profile-views.svg?username=:name`             | no            | The widget as SVG                                |
+| `GET /preview/profile-views.svg?username=:name&sample=true` | no            | The widget with example numbers as SVG           |
+| `GET /api/counters/:name`                                   | no            | Total, today and the last seven days as JSON     |
+| `GET /api/widgets`                                          | no            | All widgets with their settings as JSON          |
+| `GET /api/themes`                                           | no            | All themes as JSON                               |
+| `GET /healthz`                                              | no            | Health status, including the database connection |
 
 Names are case-insensitive, 1 to 64 characters, and may contain letters, numbers, `_` and `-`. They must start with a letter or number.
 
@@ -137,6 +137,7 @@ Ideas, widgets, themes and fixes are welcome. A new widget takes one file:
 
 ```sh
 npm ci
+npm run build
 npm run dev
 ```
 
@@ -148,9 +149,17 @@ npm run dev
 | `src/widgets/`      | One file per widget, plus the list of all widgets |
 | `src/stores.mjs`    | SQLite and Redis storage                          |
 | `src/themes.mjs`    | Theme palettes                                    |
-| `src/public/`       | Gallery and configuration page                    |
+| `src/page/`         | The page, built with React and HeroUI             |
 | `test/`             | Tests                                             |
 | `docs/generate.mjs` | Regenerates the README images                     |
+
+## Sponsors
+
+Widgetbee is free. If you like it, you can [support it](https://donate.thedannicraft.de/?project=widgetbee) once or every month.
+
+<p align="center">
+  <a href="https://donate.thedannicraft.de/#sponsors"><img src="https://donate.thedannicraft.de/readme/wall.svg?who=sponsors" alt="Sponsors"></a>
+</p>
 
 ## Credits
 

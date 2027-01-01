@@ -1,6 +1,6 @@
 {
   "name": "widgetbee",
-  "description": "Self-hosted SVG widgets for GitHub READMEs, starting with a profile view counter.",
+  "description": "Self-hosted SVG widgets for READMEs, starting with a profile view counter.",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -13,7 +13,9 @@
   },
   "scripts": {
     "start": "node src/server.mjs",
+    "build": "vite build",
     "dev": "node --watch src/server.mjs",
+    "dev:page": "vite",
     "test": "node --test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
@@ -26,8 +28,18 @@
   "bugs": "https://github.com/TheDanniCraft/widgetbee/issues",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource-variable/gabarito": "^6.0.1",
+    "@heroui/react": "^3.2.9",
+    "@heroui/styles": "^3.2.9",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-react": "^6.4.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6"
   }
 }

@@ -1,0 +1,134 @@
+import { useEffect, useState } from 'react';
+import { Accordion, Link, Spinner } from '@heroui/react';
+import { Builder } from './builder.jsx';
+import { placeholder } from './embed.mjs';
+import { Gallery } from './gallery.jsx';
+import { repository, support } from './links.mjs';
+import { PageLink, useRoute } from './route.jsx';
+import { Broken, NotFound } from './trouble.jsx';
+
+const startTitle = document.title.includes('|') ? 'Widgetbee: widgets for your README' : document.title;
+
+const load = (path) =>
+  fetch(path).then((response) => {
+    if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+    return response.json();
+  });
+
+function Questions({ widget }) {
+  const questions = [
+    [
+      'Where do I paste the code?',
+      <>
+        Into any README.md on GitHub. For your profile, create a repository with the same name as your
+        username and add a README.md to it.{' '}
+        <Link href="https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme">
+          GitHub explains it step by step
+        </Link>
+        .
+      </>,
+    ],
+    ...(widget?.note ? [['How are the numbers counted?', widget.note]] : []),
+    [
+      'Do you track my visitors?',
+      'No. Widgetbee saves one number per day and name. It does not save IP addresses, cookies or who looked at your profile.',
+    ],
+    [
+      'Can I host it myself?',
+      <>
+        Yes, Widgetbee is open source and runs with Docker.{' '}
+        <Link href={`${repository}#self-hosting`}>Read the setup guide</Link>.
+      </>,
+    ],
+  ];
+  return (
+    <section className="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Good to know</h2>
+      <Accordion>
+        {questions.map(([question, answer]) => (
+          <Accordion.Item key={question}>
+            <Accordion.Heading>
+              <Accordion.Trigger>
+                {question}
+                <Accordion.Indicator />
+              </Accordion.Trigger>
+            </Accordion.Heading>
+            <Accordion.Panel>
+              <Accordion.Body>{answer}</Accordion.Body>
+            </Accordion.Panel>
+          </Accordion.Item>
+        ))}
+      </Accordion>
+    </section>
+  );
+}
+
+export function App() {
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [username, setUsername] = useState('');
+  const { widgetId, isKnown } = useRoute();
+  const widget = data?.widgets.find(({ id }) => id === widgetId);
+
+  useEffect(() => {
+    Promise.all(['/api/widgets', '/api/themes', '/api/site'].map(load)).then(
+      ([widgets, themes, site]) => setData({ widgets, themes, legal: site.legal }),
+      () => setFailed(true),
+    );
+  }, []);
+
+  const isLost = !isKnown || Boolean(data && widgetId && !widget);
+
+  useEffect(() => {
+    if (isLost) document.title = 'Page not found | Widgetbee';
+    else if (data) document.title = widget ? `${widget.name} for your README | Widgetbee` : startTitle;
+  }, [data, widget, isLost]);
+
+  return (
+    <>
+      <header className="top">
+        <PageLink className="brand" href="/">
+          <img src="/logo-dark.svg" alt="" width="38" height="36" />
+          Widgetbee
+        </PageLink>
+        <nav aria-label="Project">
+          <Link href={`${repository}/blob/master/CONTRIBUTING.md#add-a-widget`}>Build a widget</Link>
+          <Link href={repository}>GitHub</Link>
+          <Link href={support}>Support</Link>
+        </nav>
+      </header>
+      {isLost && <NotFound isWidget={isKnown} />}
+      {data && widget && (
+        <Builder
+          key={widget.id}
+          widget={widget}
+          themes={data.themes}
+          username={username}
+          setUsername={setUsername}
+        />
+      )}
+      {data && isKnown && !widgetId && (
+        <Gallery
+          widgets={data.widgets}
+          username={placeholder}
+          suggestUrl={`${repository}/issues/new/choose`}
+        />
+      )}
+      {data && !isLost && <Questions widget={widget} />}
+      {!data && !isLost && failed && <Broken />}
+      {!data && !isLost && !failed && (
+        <main className="waiting">
+          <Spinner aria-label="Loading widgets" />
+        </main>
+      )}
+      <footer className="bottom">
+        <p>
+          An open source project by <Link href="https://thedannicraft.de">TheDanniCraft</Link>, not affiliated
+          with GitHub.
+        </p>
+        {data?.legal.imprint && <Link href={data.legal.imprint}>Imprint</Link>}
+        {data?.legal.privacy && <Link href={data.legal.privacy}>Privacy</Link>}
+      </footer>
+    </>
+  );
+}
