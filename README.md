@@ -60,14 +60,26 @@ Or write it yourself and replace `YOUR-USERNAME`:
 
 ![Widget previews in eight themes with sample data](docs/themes.svg)
 
-These are eight of more than 70 themes. Browse the rest on the [page](https://widgetbee.dev) or as [JSON](https://widgetbee.dev/api/themes). Backgrounds are always transparent, so pick a theme whose text is readable on your README.
+These are eight of more than 70 themes. Browse the rest on the [page](https://widgetbee.dev) or as [JSON](https://widgetbee.dev/api/themes). Backgrounds are transparent unless you set one, so pick a theme whose text is readable on your README.
 
 ## Options
 
-| Parameter | Description                                                                  |
-| --------- | ---------------------------------------------------------------------------- |
-| `theme`   | Theme ID, for example `dracula`, `nord` or `tokyonight`. Default: `classic`. |
-| `accent`  | Custom bar color as six hex digits without `#`, for example `accent=ff79c6`. |
+Every widget has these. You can also click them together on the [page](https://widgetbee.dev).
+
+| Parameter    | Description                                                                  |
+| ------------ | ---------------------------------------------------------------------------- |
+| `theme`      | Theme ID, for example `dracula`, `nord` or `tokyonight`. Default: `classic`. |
+| `accent`     | Accent color, for example of the bars.                                       |
+| `text`       | Text color.                                                                  |
+| `background` | Puts the widget on a card with this color.                                   |
+| `border`     | Border color of the card.                                                    |
+| `radius`     | Corners of the card in pixels, 0 to 80. Default: `12`.                       |
+| `rotate`     | Tilt in degrees, -10 to 10.                                                  |
+| `css`        | Your own CSS, URL-encoded, up to 2,000 characters.                           |
+
+Colors are six hex digits without `#`, for example `accent=ff79c6`. Invalid values are ignored.
+
+With `css` you can style the card as `.card`, and these parts of the profile view counter: `.name`, `.heading`, `.count`, `.bar`, `.day` and `.total`. `.card { stroke-width: 6 }` for example becomes `css=.card%7Bstroke-width%3A6%7D`. Fonts and images from other websites do not load in a README.
 
 ## What the numbers mean
 
@@ -160,6 +172,7 @@ npm run dev
 | `src/widgets/`      | One file per widget, plus the list of all widgets |
 | `src/stores.mjs`    | SQLite and Redis storage                          |
 | `src/themes.mjs`    | Theme palettes                                    |
+| `src/style.mjs`     | Colors, card and CSS that every widget shares     |
 | `src/page/`         | The page, built with React and HeroUI             |
 | `test/`             | Tests                                             |
 | `docs/generate.mjs` | Regenerates the README images                     |

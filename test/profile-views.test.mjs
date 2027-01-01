@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import profileViews, { renderWidget } from '../src/widgets/profile-views.mjs';
+import { renderWidget } from '../src/widgets/profile-views.mjs';
 import { weekDays } from '../src/days.mjs';
-import { themes } from '../src/themes.mjs';
+import { themeOptions, themes } from '../src/themes.mjs';
 import { sqliteStore } from '../src/stores.mjs';
 
-const options = (params) => ({ ...profileViews.options(params), username: params.get('username') || '' });
+const options = (params) => ({ ...themeOptions(params), username: params.get('username') || '' });
 
 test('seven-day window crosses month/year boundaries and zero-fills missing days', async () => {
   assert.deepEqual(weekDays('2026-01-03'), [

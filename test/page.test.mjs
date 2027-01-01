@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { contrast, embedCode, findWidgets, isReadable, isUsername, previewUrl } from '../src/page/embed.mjs';
+import {
+  contrast,
+  embedCode,
+  findWidgets,
+  isReadable,
+  isUsername,
+  noStyle,
+  previewUrl,
+  styleQuery,
+} from '../src/page/embed.mjs';
 import { themes } from '../src/themes.mjs';
 
 const widget = { id: 'profile-views', path: 'stats', name: 'Profile views', hasSample: true };
@@ -52,4 +61,31 @@ test('widgets are found by words and category', () => {
   assert.deepEqual(ids('COMMITS counts', ''), ['b']);
   assert.deepEqual(ids('counts', 'Profile'), ['a']);
   assert.deepEqual(ids('streak', 'Profile'), []);
+});
+
+test('only own styles go into the code', () => {
+  assert.deepEqual(styleQuery(noStyle), {});
+  assert.deepEqual(styleQuery({ ...noStyle, radius: 40 }), {});
+  const own = {
+    ...noStyle,
+    background: '#ffcb2e',
+    radius: 0,
+    rotate: -2,
+    css: '.card {\n  stroke: #fff;\n}',
+  };
+  assert.deepEqual(styleQuery(own), {
+    background: 'ffcb2e',
+    radius: 0,
+    rotate: -2,
+    css: '.card { stroke: #fff; }',
+  });
+  // Nothing in the address may end the Markdown image.
+  const code = embedCode(
+    widget,
+    'octocat',
+    styleQuery({ ...own, css: 'text { fill: rgb(1 2 3) }' }),
+    false,
+    origin,
+  );
+  assert.match(code, /^!\[[^\]]+\]\([^\s()]+\)$/);
 });

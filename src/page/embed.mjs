@@ -1,4 +1,5 @@
 // Pure helpers for the page. Tested in test/page.test.mjs.
+import { defaultRadius, hasCard } from '../style-limits.mjs';
 
 // Shown until somebody enters a name.
 export const placeholder = 'octocat';
@@ -31,7 +32,33 @@ export function contrast(first, second) {
 }
 
 // Text of most themes is made for one background and nearly disappears on the other.
-export const isReadable = (theme, mode) => contrast(theme.text, modes[mode]) >= 3;
+export const isReadable = (theme, mode) => isReadableOn(theme.text, modes[mode]);
+
+export const isReadableOn = (text, background) => contrast(text, background) >= 3;
+
+export const noStyle = {
+  background: '',
+  border: '',
+  text: '',
+  accent: '',
+  radius: defaultRadius,
+  rotate: 0,
+  css: '',
+};
+
+// Only what differs from the theme goes into the URL.
+export function styleQuery({ background, border, text, accent, radius, rotate, css }) {
+  const colors = Object.entries({ background, border, text, accent })
+    .filter(([, value]) => value)
+    .map(([name, value]) => [name, value.slice(1)]);
+  const rules = css.replace(/\s+/g, ' ').trim();
+  return {
+    ...Object.fromEntries(colors),
+    ...(hasCard({ background, border, css }) && radius !== defaultRadius && { radius }),
+    ...(rotate && { rotate }),
+    ...(rules && { css: rules }),
+  };
+}
 
 const query = (options) => {
   const text = new URLSearchParams(options).toString();

@@ -41,11 +41,10 @@ export function resolveTheme(name) {
   return Object.hasOwn(themes, name) ? name : 'classic';
 }
 
-// Theme settings shared by all widgets: ?theme= and an optional ?accent= without #.
+// Theme settings shared by all widgets: ?theme= and optional ?accent= and ?text= without #.
 export function themeOptions(params) {
   const theme = resolveTheme(params.get('theme'));
-  const accent = /^[0-9a-f]{6}$/i.test(params.get('accent') || '')
-    ? `#${params.get('accent')}`
-    : themes[theme].accent;
-  return { theme, accent };
+  const color = (name) =>
+    /^[0-9a-f]{6}$/i.test(params.get(name) || '') ? `#${params.get(name)}` : themes[theme][name];
+  return { theme, accent: color('accent'), text: color('text') };
 }

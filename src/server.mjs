@@ -4,6 +4,7 @@ import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { widgets as collection, describe, validate } from './widgets/index.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
+import { applyStyle, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -80,7 +81,16 @@ export function createApp(
     // Widgets with their own counters can prefix the key, for example "stars:name". Names never contain a colon.
     const views = async (key) => store.hit(key, day, count && (await mayCount(key, day)));
     const data = sample ? widget.sample({ name, day }) : await widget.load({ name, day, views });
-    return widget.render(data, { ...(widget.options?.(params) || {}), name, day });
+    const { theme, accent, text, ...style } = styleOptions(params);
+    const svg = await widget.render(data, {
+      theme,
+      accent,
+      text,
+      ...(widget.options?.(params) || {}),
+      name,
+      day,
+    });
+    return applyStyle(svg, widget, style);
   };
   const server = createServer(async (req, res) => {
     const send = (status, type, body, cache = 'no-store, max-age=0') => {
@@ -88,6 +98,11 @@ export function createApp(
         'Content-Type': type,
         'Cache-Control': cache,
         'X-Content-Type-Options': 'nosniff',
+        // Widgets can contain CSS from the URL. Opened on their own, they must not load or run anything.
+        ...(type === 'image/svg+xml' && {
+          'Content-Security-Policy':
+            "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox",
+        }),
       });
       res.end(req.method === 'HEAD' ? undefined : body);
     };
