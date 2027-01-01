@@ -4,6 +4,7 @@ import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { widgets as collection, describe, validate } from './widgets/index.mjs';
 import { githubConnections } from './connections.mjs';
+import { feedClient } from './feeds.mjs';
 import { githubClient } from './github.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
 import { applyStyle, styleOptions } from './style.mjs';
@@ -63,6 +64,12 @@ const widgetPage = (html, { name, description }) =>
 
 const COOKIE = 'widgetbee-login';
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
+// What the address of a widget names: a person or organization, a repository, or nothing at all.
+const subjects = {
+  user: NAME,
+  repository: /^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/(?!\.{1,2}$)[a-zA-Z0-9._-]{1,100}$/,
+  none: /^$/,
+};
 
 export function createApp(
   store = sqliteStore(resolve(root, '../data/counters.sqlite')),
@@ -70,6 +77,7 @@ export function createApp(
     newCountersPerMinute = 0,
     links = {},
     github,
+    feeds = feedClient(),
     connections,
     widgets: all = collection,
     page = resolve(root, '../dist'),
@@ -96,16 +104,15 @@ export function createApp(
     const day = today();
     // Widgets with their own counters can prefix the key, for example "stars:name". Names never contain a colon.
     const views = async (key) => store.hit(key, day, count && (await mayCount(key, day)));
-    const data = sample
-      ? widget.sample({ name, day })
-      : await widget.load({
-          name,
-          day,
-          views,
-          github: (...request) => github(name.toLowerCase(), ...request),
-        });
     const { theme, accent, text, ...style } = styleOptions(params);
     const options = widget.options?.(params) || {};
+    // For a repository, its owner is the one who may be connected.
+    const owner = name.toLowerCase().split('/')[0];
+    const ask = (...request) => github(owner, ...request);
+    ask.read = (...request) => github.read(owner, ...request);
+    const data =
+      (sample && widget.sample({ name, day, options })) ||
+      (await widget.load({ name, day, options, views, feeds, github: ask }));
     const svg = await widget.render(data, {
       theme,
       accent,
@@ -237,7 +244,8 @@ export function createApp(
         const widget = byId.get(second.slice(0, -4)),
           name = url.searchParams.get('username') || '';
         if (!widget) return notFound();
-        if (!NAME.test(name)) return send(400, 'text/plain', 'A valid username is required');
+        if (!subjects[widget.subject || 'user'].test(name))
+          return send(400, 'text/plain', 'A valid username is required');
         const sample = url.searchParams.get('sample') === 'true' && Boolean(widget.sample);
         return send(200, 'image/svg+xml', await renderSvg(widget, name, url.searchParams, { sample }));
       }
@@ -254,11 +262,12 @@ export function createApp(
         );
       }
       const widget = byPath.get(first);
-      if (!widget || rest.length || !NAME.test(second || '')) return notFound();
+      const name = url.pathname.split('/').slice(2).join('/');
+      if (!widget || !subjects[widget.subject || 'user'].test(name)) return notFound();
       return send(
         200,
         'image/svg+xml',
-        await renderSvg(widget, second, url.searchParams, { count: req.method === 'GET' }),
+        await renderSvg(widget, name, url.searchParams, { count: req.method === 'GET' }),
       );
     } catch {
       console.error('Widget request failed');

@@ -105,6 +105,9 @@ export default {
   category: 'Profile', // Filter on the page. Use an existing one if it fits.
   description: 'One sentence about what it shows.',
   note: 'Optional. What people should know about the numbers.',
+  // Optional. What the address names: 'user' (default), 'repository' for /hello/OWNER/REPOSITORY,
+  // or 'none' if everything comes from the settings, as in /hello?tone=loud.
+  subject: 'user',
   width: 210,
   height: 40,
 
@@ -123,6 +126,7 @@ export default {
   ],
 
   // Other types: 'text' with a placeholder and a maxLength, and visibility() from src/svg.mjs for a switch.
+  // isRequired: true asks for a text before people copy the code, isLink: true links the widget to it.
 
   // Turns your query parameters into safe values. They come from the public URL, so validate them.
   options: (params) => ({ tone: params.get('tone') === 'loud' ? 'loud' : 'nice' }),
@@ -137,8 +141,12 @@ export default {
 
   // For data from GitHub, set needsGithub: true and call github(query, variables, pick) here. It uses the
   // GraphQL API and keeps the result of pick for a while. The widget is hidden without a GITHUB_TOKEN.
+  // github.read(paths, pick) does the same with the REST API. Never show anything about private repositories.
+  // feeds(address) reads a blog. Do not open addresses from a URL in any other way, src/feeds.mjs keeps
+  // them away from private networks.
 
-  // Optional. Example data for the page, in the same format as load returns it.
+  // Optional. Example data for the page, in the same format as load returns it. Both also get the options.
+  // Return undefined to show the real data instead.
   sample: () => ({ total: 128 }),
 
   // Optional, if a setting changes the size: size: (options) => ({ width, height }).

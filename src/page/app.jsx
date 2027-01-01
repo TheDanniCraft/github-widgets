@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Accordion, Link, Spinner } from '@heroui/react';
 import { Builder } from './builder.jsx';
 import { LoginButton, readLogin } from './connect.jsx';
-import { placeholder } from './embed.mjs';
 import { Gallery } from './gallery.jsx';
 import { repository, support } from './links.mjs';
 import { PageLink, useRoute } from './route.jsx';
@@ -31,7 +30,7 @@ function Questions({ widget, canConnect, canChoose, open, setOpen }) {
         .
       </>,
     ],
-    ...(widget?.note ? [['How are the numbers counted?', widget.note]] : []),
+    ...(widget?.note ? [['What should I know about this widget?', widget.note]] : []),
     ...(canConnect && widget?.needsGithub
       ? [
           [
@@ -99,7 +98,8 @@ export function App() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [login] = useState(readLogin);
-  const [username, setUsername] = useState(login.username || '');
+  // The name stays while people look at other widgets, separately for people and repositories.
+  const [names, setNames] = useState({ user: login.username || '' });
   const [open, setOpen] = useState(new Set());
   const { widgetId, isKnown } = useRoute();
   const widget = data?.widgets.find(({ id }) => id === widgetId);
@@ -145,19 +145,15 @@ export function App() {
           key={widget.id}
           widget={widget}
           themes={data.themes}
-          username={username}
-          setUsername={setUsername}
+          name={names[widget.subject] || ''}
+          setName={(name) => setNames({ ...names, [widget.subject]: name })}
           login={data.canConnect && login}
           canChoose={data.canChoose}
           onExplain={explainConnect}
         />
       )}
       {data && isKnown && !widgetId && (
-        <Gallery
-          widgets={data.widgets}
-          username={placeholder}
-          suggestUrl={`${repository}/issues/new/choose`}
-        />
+        <Gallery widgets={data.widgets} suggestUrl={`${repository}/issues/new/choose`} />
       )}
       {data && !isLost && (
         <Questions

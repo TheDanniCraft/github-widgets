@@ -1,4 +1,4 @@
-import { escapeText, frame, isShown, notice, number, pickChoice, visibility } from '../svg.mjs';
+import { escapeText, frame, isShown, notice, number, pickChoice, short, visibility } from '../svg.mjs';
 
 // Works for people and organizations. Stars and forks count the 100 repositories with the most stars.
 const QUERY = `query ($login: String!, $pulls: String!, $issues: String!) {
@@ -106,12 +106,6 @@ const icons = {
 };
 const icon = ({ name }, x, y, accent) =>
   `<g class="icon" transform="translate(${x} ${y})" fill="none" stroke="${accent}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</g>`;
-
-// Long numbers get short, for example 534K.
-const short = (value) =>
-  value < 10_000
-    ? number(value)
-    : value.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
 const block = (entry, x, y, accent) =>
   `<g class="entry ${entry.name}">${icon(entry, x + 4, y + 11, accent)}<text class="value" x="${x + 28}" y="${y + 28}" font-size="24" font-weight="700">${short(entry.value)}</text><text class="label" x="${x + 4}" y="${y + 47}" font-size="10.5" opacity=".8">${escapeText(entry.label)}</text></g>`;

@@ -10,16 +10,7 @@ import {
   Switch,
   TextField,
 } from '@heroui/react';
-import {
-  chosenValues,
-  embedCode,
-  isReadableOn,
-  isUsername,
-  modes,
-  noStyle,
-  placeholder,
-  styleQuery,
-} from './embed.mjs';
+import { chosenValues, embedCode, isReadableOn, modes, noStyle, styleQuery, subjects } from './embed.mjs';
 import { Connect } from './connect.jsx';
 import { ReadmePreview } from './readme-preview.jsx';
 import { PageLink } from './route.jsx';
@@ -58,11 +49,24 @@ function SelectSetting({ setting, value, onChange }) {
   );
 }
 
-function TextSetting({ setting, value, onChange }) {
+function TextSetting({ setting, value, onChange, error, inputRef }) {
   return (
-    <TextField value={value} onChange={onChange} autoComplete="off" fullWidth>
+    <TextField
+      value={value}
+      onChange={onChange}
+      isInvalid={Boolean(error)}
+      autoComplete="off"
+      autoCapitalize="none"
+      fullWidth
+    >
       <Label>{setting.label}</Label>
-      <Input placeholder={setting.placeholder} maxLength={setting.maxLength} spellCheck="false" />
+      <Input
+        ref={inputRef}
+        placeholder={setting.placeholder}
+        maxLength={setting.maxLength}
+        spellCheck="false"
+      />
+      <FieldError>{error}</FieldError>
     </TextField>
   );
 }
@@ -84,7 +88,7 @@ function SwitchSetting({ setting, value, onChange }) {
 const fields = { text: TextSetting, switch: SwitchSetting };
 
 // The page of one widget: settings, preview and code.
-export function Builder({ widget, themes, username, setUsername, login, canChoose, onExplain }) {
+export function Builder({ widget, themes, name: typed, setName, login, canChoose, onExplain }) {
   const [mode, setMode] = useState('light');
   const [followsMode, setFollowsMode] = useState(true);
   const [picked, setPicked] = useState({ light: 'catppuccin-latte', dark: 'catppuccin-mocha' });
@@ -93,13 +97,17 @@ export function Builder({ widget, themes, username, setUsername, login, canChoos
   const [asked, setAsked] = useState(false);
   const [copied, setCopied] = useState('');
   const input = useRef(null);
+  const requiredInput = useRef(null);
   const code = useRef(null);
 
   const settings = widget.settings.filter(({ type }) => type !== 'theme');
   const chosen = chosenValues(settings, values);
-  const name = username.trim().replace(/^@/, '');
-  const valid = isUsername(name);
-  const shownName = useDelayed(valid ? name : placeholder);
+  const subject = subjects[widget.subject];
+  const name = subject?.read(typed) || '';
+  const isNamed = !subject || subject.isValid(name);
+  const required = settings.find(({ name, isRequired }) => isRequired && !chosen[name]);
+  const valid = isNamed && !required;
+  const shownName = useDelayed(subject && !isNamed ? subject.placeholder : name);
   const slot = followsMode ? mode : 'light';
   const shownOwn = useDelayed(own);
   const shownValues = useDelayed(values);
@@ -109,23 +117,21 @@ export function Builder({ widget, themes, username, setUsername, login, canChoos
 
   const snippet = embedCode(
     widget,
-    valid ? name : 'YOUR-USERNAME',
+    subject && !isNamed ? subject.standIn : name,
     withTheme(picked.light),
     followsMode && picked.dark,
     location.origin,
   );
 
-  const error =
-    name && !valid
-      ? 'GitHub usernames only have letters, numbers and single hyphens.'
-      : asked && !name
-        ? 'Enter your username first, it goes into the code.'
-        : '';
+  // Widgets that are made of your own words or posts show them as soon as you enter something.
+  const isExample = widget.hasSample && (!settings.some(({ isRequired }) => isRequired) || required);
+
+  const error = name && !isNamed ? subject.invalid : asked && subject && !name ? subject.missing : '';
 
   async function copy() {
     if (!valid) {
       setAsked(true);
-      input.current?.focus();
+      (isNamed ? requiredInput : input).current?.focus();
       return;
     }
     try {
@@ -145,28 +151,30 @@ export function Builder({ widget, themes, username, setUsername, login, canChoos
       </div>
       <div className="builder">
         <div className="controls">
-          <TextField
-            className="username"
-            value={username}
-            onChange={setUsername}
-            isInvalid={Boolean(error)}
-            autoComplete="off"
-            fullWidth
-          >
-            <Label>Your GitHub username</Label>
-            <InputGroup fullWidth className="username-group">
-              <InputGroup.Prefix>@</InputGroup.Prefix>
-              <InputGroup.Input
-                ref={input}
-                placeholder={placeholder}
-                maxLength={40}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck="false"
-              />
-            </InputGroup>
-            <FieldError>{error}</FieldError>
-          </TextField>
+          {subject && (
+            <TextField
+              className="username"
+              value={typed}
+              onChange={setName}
+              isInvalid={Boolean(error)}
+              autoComplete="off"
+              fullWidth
+            >
+              <Label>{subject.label}</Label>
+              <InputGroup fullWidth className="username-group">
+                {widget.subject === 'user' && <InputGroup.Prefix>@</InputGroup.Prefix>}
+                <InputGroup.Input
+                  ref={input}
+                  placeholder={subject.placeholder}
+                  maxLength={200}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck="false"
+                />
+              </InputGroup>
+              <FieldError>{error}</FieldError>
+            </TextField>
+          )}
 
           {login && widget.needsGithub && (
             <Connect widget={widget} login={login} canChoose={canChoose} onExplain={onExplain} />
@@ -178,6 +186,10 @@ export function Builder({ widget, themes, username, setUsername, login, canChoos
               <Setting
                 key={setting.name}
                 setting={setting}
+                {...(setting.isRequired && {
+                  inputRef: requiredInput,
+                  error: asked && required === setting ? 'Fill this in first, it goes into the code.' : '',
+                })}
                 value={values[setting.name] ?? setting.choices?.[0].value ?? ''}
                 onChange={(value) => setValues({ ...values, [setting.name]: value })}
               />
@@ -237,7 +249,7 @@ export function Builder({ widget, themes, username, setUsername, login, canChoos
           <p className="hint" role="status">
             {copied === snippet
               ? 'Now paste it into your README.md on GitHub.'
-              : widget.hasSample && 'The preview shows example numbers.'}
+              : isExample && 'The preview shows an example.'}
           </p>
         </div>
       </div>

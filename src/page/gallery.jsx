@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link, SearchField } from '@heroui/react';
 import { Choice } from './choice.jsx';
-import { findWidgets, previewUrl } from './embed.mjs';
+import { findWidgets, placeholderFor, previewUrl } from './embed.mjs';
 import { PageLink, widgetPath } from './route.jsx';
 
 const everything = 'All';
 
 // All widgets of the collection. Search and categories appear once there is something to filter.
-export function Gallery({ widgets, username, suggestUrl }) {
+export function Gallery({ widgets, suggestUrl }) {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState(everything);
   const categories = [...new Set(widgets.map((widget) => widget.category))].sort();
@@ -60,7 +60,7 @@ export function Gallery({ widgets, username, suggestUrl }) {
               <PageLink href={widgetPath(widget.id)} className="tile">
                 <span className="tile-picture">
                   <img
-                    src={previewUrl(widget, username, { theme: 'catppuccin-latte' })}
+                    src={previewUrl(widget, placeholderFor(widget), { theme: 'catppuccin-latte' })}
                     alt=""
                     loading="lazy"
                   />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@heroui/react';
 import { Choice } from './choice.jsx';
-import { previewUrl } from './embed.mjs';
+import { placeholder, previewUrl } from './embed.mjs';
 
 // Looks like the README on a GitHub profile, so the widget is judged where it will live.
 export function ReadmePreview({ widget, username, options, mode, onModeChange }) {
@@ -9,13 +9,14 @@ export function ReadmePreview({ widget, username, options, mode, onModeChange })
   const [attempt, setAttempt] = useState(0);
   // Layouts can have different sizes, so the picture itself says how big it is.
   const [width, setWidth] = useState(widget.width);
+  const isRepository = widget.subject === 'repository';
   const src = previewUrl(widget, username, options);
 
   return (
     <div className="readme" data-mode={mode}>
       <div className="readme-bar">
         <p>
-          {username} <span>/</span> README<span>.md</span>
+          {username || placeholder} <span>/</span> README<span>.md</span>
         </p>
         <Choice
           label="README background"
@@ -28,8 +29,12 @@ export function ReadmePreview({ widget, username, options, mode, onModeChange })
           onChange={onModeChange}
         />
       </div>
-      <p className="readme-title">Hi there 👋</p>
-      <p>I’m {username}. Nice to see you here!</p>
+      <p className="readme-title">{isRepository ? username.split('/')[1] : 'Hi there 👋'}</p>
+      <p>
+        {isRepository
+          ? 'This is the README of your project.'
+          : `${username ? `I’m ${username}. ` : ''}Nice to see you here!`}
+      </p>
       <div className="readme-widget" style={{ minHeight: widget.height }}>
         {failed === src ? (
           <div role="alert">
@@ -51,7 +56,7 @@ export function ReadmePreview({ widget, username, options, mode, onModeChange })
             src={src}
             style={{ '--width': `${width * 1.8}px` }}
             onLoad={({ currentTarget }) => setWidth(currentTarget.naturalWidth || widget.width)}
-            alt={`${widget.name} of ${username}${widget.hasSample ? ' with example numbers' : ''}`}
+            alt={`Preview: ${widget.name}${username && ` of ${username}`}`}
             onError={() => setFailed(src)}
           />
         )}

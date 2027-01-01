@@ -10,6 +10,7 @@ import {
   noStyle,
   previewUrl,
   styleQuery,
+  subjects,
 } from '../src/page/embed.mjs';
 import { themes } from '../src/themes.mjs';
 
@@ -99,4 +100,42 @@ test('only changed settings of a widget end up in the code', () => {
     layout: 'ring',
     hide: 'HTML',
   });
+});
+
+test('repositories can be pasted as an address and are linked in the code', () => {
+  const { read, isValid } = subjects.repository;
+  for (const text of [
+    'octocat/Hello-World',
+    ' https://github.com/octocat/Hello-World ',
+    'github.com/octocat/Hello-World/tree/main?tab=readme',
+    'https://github.com/octocat/Hello-World.git',
+  ])
+    assert.equal(read(text), 'octocat/Hello-World');
+  for (const name of ['', 'octocat', 'octocat/', '/x', 'a/b c', 'a/..', 'a_b/c', 'a/<b>'])
+    assert.ok(!isValid(name), name);
+  const card = { path: 'repo', name: 'Repository card', subject: 'repository' };
+  assert.equal(
+    embedCode(card, 'octocat/Hello-World', {}, false, origin),
+    '[![Repository card of octocat/Hello-World](https://widgetbee.dev/repo/octocat/Hello-World)](https://github.com/octocat/Hello-World)',
+  );
+  assert.match(
+    embedCode(card, 'a/b', {}, 'dracula', origin),
+    /^<a href="https:\/\/github\.com\/a\/b">[^]+<\/a>$/,
+  );
+});
+
+test('widgets without a name link to the address in their settings', () => {
+  const blog = {
+    path: 'blog-posts',
+    name: 'Blog posts',
+    subject: 'none',
+    settings: [{ name: 'blog', isLink: true }],
+  };
+  assert.equal(
+    embedCode(blog, '', { blog: 'example.com/a)b' }, false, origin),
+    '[![Blog posts](https://widgetbee.dev/blog-posts?blog=example.com%2Fa%29b)](https://example.com/a%29b)',
+  );
+  assert.equal(embedCode(blog, '', {}, false, origin), '![Blog posts](https://widgetbee.dev/blog-posts)');
+  // No scripts behind the picture.
+  assert.ok(!embedCode(blog, '', { blog: 'javascript:alert(1)' }, false, origin).includes('(javascript:'));
 });
