@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: 💬 Ask a question
-    url: https://github.com/TheDanniCraft/github-widgets/discussions
+    url: https://github.com/TheDanniCraft/widgetbee/discussions
     about: Help with embedding, themes or self-hosting.
   - name: 🔒 Report a security problem
-    url: https://github.com/TheDanniCraft/github-widgets/security/advisories/new
+    url: https://github.com/TheDanniCraft/widgetbee/security/advisories/new
     about: Report vulnerabilities privately, never in a public issue.

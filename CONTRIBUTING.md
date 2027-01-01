@@ -12,8 +12,8 @@ Thank you for helping! Bug reports, ideas, widgets, themes and documentation are
 
 ## Questions, bugs and ideas
 
-- **Questions** belong in the [discussions](https://github.com/TheDanniCraft/github-widgets/discussions), see [SUPPORT.md](SUPPORT.md).
-- **Bugs and ideas** belong in an [issue](https://github.com/TheDanniCraft/github-widgets/issues/new/choose). Search first, and add a reaction instead of a "+1" comment.
+- **Questions** belong in the [discussions](https://github.com/TheDanniCraft/widgetbee/discussions), see [SUPPORT.md](SUPPORT.md).
+- **Bugs and ideas** belong in an [issue](https://github.com/TheDanniCraft/widgetbee/issues/new/choose). Search first, and add a reaction instead of a "+1" comment.
 - **Security problems** are reported privately, see [SECURITY.md](SECURITY.md).
 
 ## Set up the project
@@ -21,8 +21,8 @@ Thank you for helping! Bug reports, ideas, widgets, themes and documentation are
 You need Node.js 24 or newer.
 
 ```sh
-git clone https://github.com/YOUR-USERNAME/github-widgets.git
-cd github-widgets
+git clone https://github.com/YOUR-USERNAME/widgetbee.git
+cd widgetbee
 npm ci
 npm run dev
 ```
@@ -40,8 +40,8 @@ Open http://localhost:3000. The server restarts when you change a file. Counts a
 The Redis test needs Docker:
 
 ```sh
-docker compose -f compose.test.yaml -p github-widgets-test up --build --abort-on-container-exit --exit-code-from tests
-docker compose -f compose.test.yaml -p github-widgets-test down
+docker compose -f compose.test.yaml -p widgetbee-test up --build --abort-on-container-exit --exit-code-from tests
+docker compose -f compose.test.yaml -p widgetbee-test down
 ```
 
 ## Open a pull request

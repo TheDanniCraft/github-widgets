@@ -6,7 +6,7 @@ Only the latest commit on `master` and the hosted instance receive security fixe
 
 ## Report a vulnerability
 
-**Do not open a public issue.** Report it through [GitHub Security Advisories](https://github.com/TheDanniCraft/github-widgets/security/advisories/new) or by email to [mail@thedannicraft.de](mailto:mail@thedannicraft.de).
+**Do not open a public issue.** Report it through [GitHub Security Advisories](https://github.com/TheDanniCraft/widgetbee/security/advisories/new) or by email to [mail@thedannicraft.de](mailto:mail@thedannicraft.de).
 
 Please include:
 

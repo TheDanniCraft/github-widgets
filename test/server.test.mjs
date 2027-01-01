@@ -18,7 +18,7 @@ async function launch(path) {
   };
 }
 test('persistent counts, concurrent requests, isolation and read-only previews', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'github-widgets-'));
+  const dir = mkdtempSync(join(tmpdir(), 'widgetbee-'));
   let service;
   try {
     service = await launch(join(dir, 'counts.sqlite'));
