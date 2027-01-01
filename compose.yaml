@@ -6,6 +6,9 @@ services:
       REDIS_URL: redis://redis:6379
       HOST: 0.0.0.0
       PORT: 3000
+      NEW_COUNTERS_PER_MINUTE: ${NEW_COUNTERS_PER_MINUTE:-0}
+      IMPRINT_URL: ${IMPRINT_URL:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
     depends_on:

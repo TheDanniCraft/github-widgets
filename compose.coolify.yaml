@@ -1,0 +1,37 @@
+# For Coolify and other platforms with their own reverse proxy: no host ports.
+# Assign the domain to the app service with container port 3000.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      REDIS_URL: redis://redis:6379
+      HOST: 0.0.0.0
+      PORT: 3000
+      NEW_COUNTERS_PER_MINUTE: ${NEW_COUNTERS_PER_MINUTE:-60}
+      IMPRINT_URL: ${IMPRINT_URL:-}
+      PRIVACY_URL: ${PRIVACY_URL:-}
+    expose:
+      - "3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 1g
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  redis-data:

@@ -66,3 +66,27 @@ test('storage outages return unavailable instead of a misleading count',async()=
     assert.equal((await fetch(base+'/preview.svg?username=Alice')).status,503);
   }finally{await new Promise(resolve=>app.close(resolve));}
 });
+
+test('new counter limit leaves existing counters working and stores nothing over the limit',async()=>{
+  const app=createApp(sqliteStore(':memory:'),{newCountersPerMinute:2});app.listen(0,'127.0.0.1');await once(app,'listening');
+  const base=`http://127.0.0.1:${app.address().port}`;
+  const total=async name=>(await (await fetch(`${base}/api/counters/${name}`)).json()).total;
+  try{
+    for(const name of ['one','two','three'])assert.equal((await fetch(`${base}/stats/${name}`)).status,200);
+    await fetch(base+'/stats/one');
+    assert.equal(await total('one'),2);
+    assert.equal(await total('two'),1);
+    assert.equal(await total('three'),0);
+  }finally{await new Promise(resolve=>app.close(resolve));}
+});
+
+test('legal links appear only when configured with valid URLs',async()=>{
+  for(const [legal,expected] of [[{},false],[{imprint:'javascript:alert(1)'},false],[{imprint:'https://example.com/imprint'},true]]){
+    const app=createApp(sqliteStore(':memory:'),{legal});app.listen(0,'127.0.0.1');await once(app,'listening');
+    try{
+      const html=await (await fetch(`http://127.0.0.1:${app.address().port}/`)).text();
+      assert.equal(html.includes('>Imprint</a>'),expected);
+      assert.doesNotMatch(html,/legal-links -->|javascript:/);
+    }finally{await new Promise(resolve=>app.close(resolve));}
+  }
+});
