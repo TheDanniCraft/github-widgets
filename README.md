@@ -2,8 +2,6 @@
 
 <a href="https://widgets.thedannicraft.de"><img src="docs/banner.svg" alt="GitHub Widgets: Your profile. Your finishing touch." width="100%"></a>
 
-<br><br>
-
 [![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgets.thedannicraft.de%2Fhealthz&label=live%20instance&style=flat-square&labelColor=121814&color=b5ec79)](https://widgets.thedannicraft.de)
 [![MIT license](https://img.shields.io/github/license/TheDanniCraft/github-widgets?style=flat-square&labelColor=121814&color=b5ec79)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/TheDanniCraft/github-widgets?style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/github-widgets/stargazers)
