@@ -27,18 +27,17 @@ const LoginButton = ({ action, widget, children, ...props }) => (
 export function Connect({ widget, login }) {
   const isConnected = login.status === 'connected';
   return (
-    <section className="connect" aria-labelledby="connect-title">
-      <h2 id="connect-title">Get fresher numbers</h2>
-      <p>
-        Everyone here shares one GitHub limit, so numbers can be 30 minutes old or pause when it is used up.
-        Connect your account to use your own limit and update every 5 minutes. Widgetbee asks for no
-        permissions.
-      </p>
+    <section className="connect" aria-label="Connect GitHub">
       {login.status && (
         <p className="connect-status" role="status">
           {messages[login.status](login.username)}
         </p>
       )}
+      <p>
+        {isConnected
+          ? 'Your widgets now use your own GitHub limit and update every 5 minutes.'
+          : 'Get your own GitHub limit and new numbers every 5 minutes. Without it, everyone shares one limit and numbers can be 30 minutes old. No permissions needed.'}
+      </p>
       <div className="connect-actions">
         {!isConnected && (
           <LoginButton action="connect" widget={widget}>

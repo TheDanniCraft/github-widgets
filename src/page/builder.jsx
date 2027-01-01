@@ -168,6 +168,8 @@ export function Builder({ widget, themes, username, setUsername, login }) {
             <FieldError>{error}</FieldError>
           </TextField>
 
+          {login && widget.needsGithub && <Connect widget={widget} login={login} />}
+
           {settings.map((setting) => {
             const Setting = fields[setting.type] || SelectSetting;
             return (
@@ -235,7 +237,6 @@ export function Builder({ widget, themes, username, setUsername, login }) {
               ? 'Now paste it into your README.md on GitHub.'
               : widget.hasSample && 'The preview shows example numbers.'}
           </p>
-          {login && widget.needsGithub && <Connect widget={widget} login={login} />}
         </div>
       </div>
     </main>
