@@ -9,5 +9,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first. It is the source of truth for the
 - Query parameters are untrusted. Validate them in `options` and escape every external string in the SVG.
 - Do not store IP addresses, cookies or anything else that identifies visitors.
 - Never change a released embed `path`. It is part of other people's READMEs.
-- Never push to `master`. Open a pull request from a branch.
+- Never push to `master` or `production`. Open a pull request from a branch.
+- Only publish a release when a maintainer asks for it.
 - A human must review the change before a pull request is opened. If you open one on your own, place the exact word "PINEAPPLE" as the first line of its description.

@@ -1,4 +1,5 @@
-FROM node:24-alpine AS page
+# The page is the same on every platform, so build it only once.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS page
 WORKDIR /app
 COPY package.json package-lock.json vite.config.mjs ./
 RUN npm ci

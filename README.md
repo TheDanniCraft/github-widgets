@@ -8,6 +8,7 @@
 
 [![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=241a02&color=ffc21a)](https://widgetbee.dev)
 [![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/releases)
 [![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/stargazers)
 
@@ -79,10 +80,20 @@ These are eight of more than 70 themes. Browse the rest on the [page](https://wi
 
 ## Self-hosting
 
-With Docker:
+With Docker, counts are stored in a volume:
 
 ```sh
-git clone https://github.com/TheDanniCraft/widgetbee.git
+docker run -d --name widgetbee --restart unless-stopped \
+  -p 127.0.0.1:3000:3000 -v widgetbee-data:/app/data \
+  ghcr.io/thedannicraft/widgetbee:1
+```
+
+`1` gets all updates that keep your widgets working. You can also pin an exact version from the [releases](https://github.com/TheDanniCraft/widgetbee/releases).
+
+With Docker Compose and Redis, for instances with many visitors:
+
+```sh
+git clone --branch production https://github.com/TheDanniCraft/widgetbee.git
 cd widgetbee
 docker compose up -d --build --wait
 ```
@@ -97,7 +108,7 @@ npm start
 
 Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to show the widget, so put a reverse proxy in front of it. Redis has no password and no host port: keep it on the internal network.
 
-**Coolify:** create an application from this repository with the Docker Compose build pack, set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
+**Coolify:** create an application from the `production` branch of this repository with the Docker Compose build pack. The branch always holds the latest release. Then set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
 
 | Variable                     | Default                             | Description                                                                                             |
 | ---------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -111,7 +122,7 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 
 Good to know:
 
-- Counts live in the `redis-data` volume. `docker compose down` keeps it, `docker compose down -v` deletes it. Back it up if the numbers matter to you.
+- With Docker Compose, counts live in the `redis-data` volume. `docker compose down` keeps it, `docker compose down -v` deletes it. Back it up if the numbers matter to you.
 - A crash can lose about the last second of counts.
 - If Redis is unavailable, requests return 503 instead of a wrong count.
 - SQLite counts are not migrated to Redis.
