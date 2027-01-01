@@ -8,7 +8,7 @@
 
 </div>
 
-Eight SVG widgets for your GitHub profile or project, all with the same themes. Free, open source and without tracking the people who read your README. Use the free hosted version or run your own.
+Eight SVG widgets for your GitHub profile or project, all with the same themes. Free, open source, no tracking. Use the hosted version or run your own.
 
 These are live, with the numbers of a real profile and the views of this README:
 
