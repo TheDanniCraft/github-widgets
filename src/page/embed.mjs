@@ -60,6 +60,15 @@ export function styleQuery({ background, border, text, accent, radius, rotate, c
   };
 }
 
+// Settings of a widget for the URL. Empty fields and defaults stay out of it.
+export const chosenValues = (settings, values) =>
+  Object.fromEntries(
+    settings
+      .map(({ name, choices }) => [name, values[name]?.trim(), choices?.[0].value])
+      .filter(([, value, standard]) => value && value !== standard)
+      .map(([name, value]) => [name, value]),
+  );
+
 const query = (options) => {
   const text = new URLSearchParams(options).toString();
   return text && `?${text}`;

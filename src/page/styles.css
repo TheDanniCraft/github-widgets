@@ -530,7 +530,7 @@ h1 {
 }
 
 .readme-widget img {
-  width: min(100%, 378px);
+  width: min(100%, var(--width));
   height: auto;
 }
 

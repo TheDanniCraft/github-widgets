@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { widgets as collection, describe, validate } from './widgets/index.mjs';
+import { githubClient } from './github.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
 import { applyStyle, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
@@ -63,13 +64,21 @@ const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 
 export function createApp(
   store = sqliteStore(resolve(root, '../data/counters.sqlite')),
-  { newCountersPerMinute = 0, links = {}, widgets = collection, page = resolve(root, '../dist') } = {},
+  {
+    newCountersPerMinute = 0,
+    links = {},
+    github,
+    widgets: all = collection,
+    page = resolve(root, '../dist'),
+  } = {},
 ) {
   const allowNewCounter = perMinute(newCountersPerMinute);
   // Existing counters always count. Over the limit, an unknown name still gets its widget, but nothing is stored.
   const mayCount = async (id, day) =>
     !newCountersPerMinute || (await store.hit(id, day, false)).total > 0 || allowNewCounter();
-  validate(widgets);
+  validate(all);
+  // Without a token, widgets with data from GitHub are not offered at all.
+  const widgets = all.filter((widget) => github || !widget.needsGithub);
   const byPath = new Map(widgets.map((widget) => [widget.path, widget]));
   const byId = new Map(widgets.map((widget) => [widget.id, widget]));
   const catalog = JSON.stringify(widgets.map(describe));
@@ -80,17 +89,18 @@ export function createApp(
     const day = today();
     // Widgets with their own counters can prefix the key, for example "stars:name". Names never contain a colon.
     const views = async (key) => store.hit(key, day, count && (await mayCount(key, day)));
-    const data = sample ? widget.sample({ name, day }) : await widget.load({ name, day, views });
+    const data = sample ? widget.sample({ name, day }) : await widget.load({ name, day, views, github });
     const { theme, accent, text, ...style } = styleOptions(params);
+    const options = widget.options?.(params) || {};
     const svg = await widget.render(data, {
       theme,
       accent,
       text,
-      ...(widget.options?.(params) || {}),
+      ...options,
       name,
       day,
     });
-    return applyStyle(svg, widget, style);
+    return applyStyle(svg, widget.size?.(options) || widget, style);
   };
   const server = createServer(async (req, res) => {
     const send = (status, type, body, cache = 'no-store, max-age=0') => {
@@ -185,6 +195,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     : sqliteStore(process.env.DB_PATH || resolve(root, '../data/counters.sqlite'));
   const server = createApp(store, {
     newCountersPerMinute: Number(process.env.NEW_COUNTERS_PER_MINUTE) || 0,
+    github: process.env.GITHUB_TOKEN ? githubClient(process.env.GITHUB_TOKEN) : undefined,
     links: {
       status: process.env.STATUS_URL,
       imprint: process.env.IMPRINT_URL,

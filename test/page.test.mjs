@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  chosenValues,
   contrast,
   embedCode,
   findWidgets,
@@ -88,4 +89,14 @@ test('only own styles go into the code', () => {
     origin,
   );
   assert.match(code, /^!\[[^\]]+\]\([^\s()]+\)$/);
+});
+
+test('only changed settings of a widget end up in the code', () => {
+  const settings = [{ name: 'layout', choices: [{ value: 'bar' }, { value: 'ring' }] }, { name: 'hide' }];
+  assert.deepEqual(chosenValues(settings, {}), {});
+  assert.deepEqual(chosenValues(settings, { layout: 'bar', hide: ' ' }), {});
+  assert.deepEqual(chosenValues(settings, { layout: 'ring', hide: ' HTML ' }), {
+    layout: 'ring',
+    hide: 'HTML',
+  });
 });

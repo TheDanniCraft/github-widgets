@@ -1,6 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, FieldError, InputGroup, Label, ListBox, Select, Switch, TextField } from '@heroui/react';
-import { embedCode, isReadableOn, isUsername, modes, noStyle, placeholder, styleQuery } from './embed.mjs';
+import {
+  Button,
+  FieldError,
+  InputGroup,
+  Input,
+  Label,
+  ListBox,
+  Select,
+  Switch,
+  TextField,
+} from '@heroui/react';
+import {
+  chosenValues,
+  embedCode,
+  isReadableOn,
+  isUsername,
+  modes,
+  noStyle,
+  placeholder,
+  styleQuery,
+} from './embed.mjs';
 import { ReadmePreview } from './readme-preview.jsx';
 import { PageLink } from './route.jsx';
 import { StyleSettings } from './style-settings.jsx';
@@ -38,6 +57,31 @@ function SelectSetting({ setting, value, onChange }) {
   );
 }
 
+function TextSetting({ setting, value, onChange }) {
+  return (
+    <TextField value={value} onChange={onChange} autoComplete="off" fullWidth>
+      <Label>{setting.label}</Label>
+      <Input placeholder={setting.placeholder} maxLength={setting.maxLength} spellCheck="false" />
+    </TextField>
+  );
+}
+
+function SwitchSetting({ setting, value, onChange }) {
+  const [on, off] = setting.choices;
+  return (
+    <Switch isSelected={value === on.value} onChange={(isOn) => onChange((isOn ? on : off).value)}>
+      <Switch.Content>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Label>{setting.label}</Label>
+      </Switch.Content>
+    </Switch>
+  );
+}
+
+const fields = { text: TextSetting, switch: SwitchSetting };
+
 // The page of one widget: settings, preview and code.
 export function Builder({ widget, themes, username, setUsername }) {
   const [mode, setMode] = useState('light');
@@ -50,16 +94,15 @@ export function Builder({ widget, themes, username, setUsername }) {
   const input = useRef(null);
   const code = useRef(null);
 
-  const selects = widget.settings.filter(({ type }) => type !== 'theme');
-  const chosen = Object.fromEntries(
-    selects.map(({ name, choices }) => [name, values[name] ?? choices[0].value]),
-  );
+  const settings = widget.settings.filter(({ type }) => type !== 'theme');
+  const chosen = chosenValues(settings, values);
   const name = username.trim().replace(/^@/, '');
   const valid = isUsername(name);
   const shownName = useDelayed(valid ? name : placeholder);
   const slot = followsMode ? mode : 'light';
   const shownOwn = useDelayed(own);
-  const withTheme = (id, style = own) => ({ ...chosen, theme: id, ...styleQuery(style) });
+  const shownValues = useDelayed(values);
+  const withTheme = (id, style = own, query = chosen) => ({ ...query, theme: id, ...styleQuery(style) });
   const theme = themes[picked[slot]];
   const readable = isReadableOn(own.text || theme.text, own.background || modes[mode]);
 
@@ -124,14 +167,17 @@ export function Builder({ widget, themes, username, setUsername }) {
             <FieldError>{error}</FieldError>
           </TextField>
 
-          {selects.map((setting) => (
-            <SelectSetting
-              key={setting.name}
-              setting={setting}
-              value={chosen[setting.name]}
-              onChange={(value) => setValues({ ...values, [setting.name]: value })}
-            />
-          ))}
+          {settings.map((setting) => {
+            const Setting = fields[setting.type] || SelectSetting;
+            return (
+              <Setting
+                key={setting.name}
+                setting={setting}
+                value={values[setting.name] ?? setting.choices?.[0].value ?? ''}
+                onChange={(value) => setValues({ ...values, [setting.name]: value })}
+              />
+            );
+          })}
 
           <section className="themes" aria-labelledby="themes-title">
             <div className="themes-heading">
@@ -170,7 +216,7 @@ export function Builder({ widget, themes, username, setUsername }) {
             <ReadmePreview
               widget={widget}
               username={shownName}
-              options={withTheme(picked[slot], shownOwn)}
+              options={withTheme(picked[slot], shownOwn, chosenValues(settings, shownValues))}
               mode={mode}
               onModeChange={setMode}
             />

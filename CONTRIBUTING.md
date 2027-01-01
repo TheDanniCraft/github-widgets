@@ -107,6 +107,7 @@ export default {
   height: 40,
 
   // Optional. Each setting becomes a select field and a query parameter.
+  // The first choice is the default and stays out of the URL, so never change it after a release.
   // Themes, colors, the card and CSS are there for every widget, do not add them here.
   settings: [
     {
@@ -119,6 +120,8 @@ export default {
     },
   ],
 
+  // Other types: 'text' with a placeholder and a maxLength, and visibility() from src/svg.mjs for a switch.
+
   // Turns your query parameters into safe values. They come from the public URL, so validate them.
   options: (params) => ({ tone: params.get('tone') === 'loud' ? 'loud' : 'nice' }),
 
@@ -130,10 +133,15 @@ export default {
   // Prefix the key so widgets do not share counters.
   load: ({ name, views }) => views(`greeting:${name.toLowerCase()}`),
 
+  // For data from GitHub, set needsGithub: true and call github(query, variables, pick) here. It uses the
+  // GraphQL API and keeps the result of pick for 15 minutes. The widget is hidden without a GITHUB_TOKEN.
+
   // Optional. Example data for the page, in the same format as load returns it.
   sample: () => ({ total: 128 }),
 
-  // Returns the SVG. Escape any text that does not come from your own code.
+  // Optional, if a setting changes the size: size: (options) => ({ width, height }).
+
+  // Returns the SVG. src/svg.mjs has helpers for it. Escape any text that does not come from your own code.
   // text and accent are the colors to use. Set them as attributes, so that CSS can override them.
   render: ({ total }, { name, tone, text }) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="210" height="40"><text class="message" y="24" fill="${text}">${tone === 'loud' ? 'HI' : 'Hi'} from ${name}, ${total} times</text></svg>`,
