@@ -145,7 +145,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     legal: { imprint: process.env.IMPRINT_URL, privacy: process.env.PRIVACY_URL },
   });
   server.listen(port, process.env.HOST || '127.0.0.1', () =>
-    console.log(`GitHub Widgets: http://localhost:${port}`),
+    console.log(`Widgetbee: http://localhost:${port}`),
   );
   for (const signal of ['SIGTERM', 'SIGINT'])
     process.on(signal, () => {

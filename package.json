@@ -1,11 +1,11 @@
 {
-  "name": "github-widgets",
+  "name": "widgetbee",
   "description": "Self-hosted SVG widgets for GitHub READMEs, starting with a profile view counter.",
   "private": true,
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TheDanniCraft/github-widgets.git"
+    "url": "git+https://github.com/TheDanniCraft/widgetbee.git"
   },
   "type": "module",
   "engines": {
@@ -23,7 +23,7 @@
     "redis": "^6.4.0"
   },
   "homepage": "https://widgets.thedannicraft.de",
-  "bugs": "https://github.com/TheDanniCraft/github-widgets/issues",
+  "bugs": "https://github.com/TheDanniCraft/widgetbee/issues",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",

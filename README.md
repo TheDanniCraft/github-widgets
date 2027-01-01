@@ -1,11 +1,11 @@
 <div align="center">
 
-<a href="https://widgets.thedannicraft.de"><img src="docs/banner.svg" alt="GitHub Widgets: Your profile. Your finishing touch." width="100%"></a>
+<a href="https://widgets.thedannicraft.de"><img src="docs/banner.svg" alt="Widgetbee: Your profile. Your finishing touch." width="100%"></a>
 
 [![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgets.thedannicraft.de%2Fhealthz&label=live%20instance&style=flat-square&labelColor=121814&color=b5ec79)](https://widgets.thedannicraft.de)
-[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/github-widgets/ci.yml?branch=master&label=CI&style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/github-widgets/actions/workflows/ci.yml)
-[![MIT license](https://img.shields.io/github/license/TheDanniCraft/github-widgets?style=flat-square&labelColor=121814&color=b5ec79)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/TheDanniCraft/github-widgets?style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/github-widgets/stargazers)
+[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=121814&color=b5ec79)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/widgetbee/stargazers)
 
 **[Create your widget](https://widgets.thedannicraft.de)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
 
@@ -17,8 +17,8 @@ The first widget is a **profile view counter** with the last seven days, the wee
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://widgets.thedannicraft.de/stats/github-widgets?theme=catppuccin-mocha">
-    <img src="https://widgets.thedannicraft.de/stats/github-widgets?theme=catppuccin-latte" alt="Live view counter of this README" width="210" height="144">
+    <source media="(prefers-color-scheme: dark)" srcset="https://widgets.thedannicraft.de/stats/widgetbee?theme=catppuccin-mocha">
+    <img src="https://widgets.thedannicraft.de/stats/widgetbee?theme=catppuccin-latte" alt="Live view counter of this README" width="210" height="144">
   </picture>
 </p>
 
@@ -87,8 +87,8 @@ These are eight of more than 70 themes. Browse the rest on the [configuration pa
 With Docker:
 
 ```sh
-git clone https://github.com/TheDanniCraft/github-widgets.git
-cd github-widgets
+git clone https://github.com/TheDanniCraft/widgetbee.git
+cd widgetbee
 docker compose up -d --build --wait
 ```
 
@@ -143,7 +143,7 @@ npm ci
 npm run dev
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, the pull request rules and how to build a widget. Questions go to the [discussions](https://github.com/TheDanniCraft/github-widgets/discussions), security problems to [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, the pull request rules and how to build a widget. Questions go to the [discussions](https://github.com/TheDanniCraft/widgetbee/discussions), security problems to [SECURITY.md](SECURITY.md).
 
 | Path                | Purpose                                           |
 | ------------------- | ------------------------------------------------- |

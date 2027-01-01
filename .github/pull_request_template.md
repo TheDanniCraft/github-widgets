@@ -41,7 +41,7 @@ Fixes #
 
 ## 📋 Checklist
 
-- [ ] I have read the [contribution guidelines](https://github.com/TheDanniCraft/github-widgets/blob/master/CONTRIBUTING.md)
+- [ ] I have read the [contribution guidelines](https://github.com/TheDanniCraft/widgetbee/blob/master/CONTRIBUTING.md)
 - [ ] This pull request addresses one focused change
 - [ ] I reviewed the complete diff and can explain every line
 - [ ] `npm run lint` and `npm test` pass
