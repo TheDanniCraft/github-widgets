@@ -8,7 +8,8 @@ export function sqliteStore(path) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
-    CREATE TABLE IF NOT EXISTS hits (id TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(id,day));`);
+    CREATE TABLE IF NOT EXISTS hits (id TEXT NOT NULL, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY(id,day));
+    CREATE TABLE IF NOT EXISTS connections (login TEXT PRIMARY KEY, data TEXT NOT NULL);`);
   const bump = db.prepare('INSERT INTO hits VALUES(?,?,1) ON CONFLICT(id,day) DO UPDATE SET count=count+1');
   const stats = db.prepare(
     'SELECT COALESCE(SUM(count),0) AS total, COALESCE(SUM(CASE WHEN day=? THEN count ELSE 0 END),0) AS today FROM hits WHERE id=?',
@@ -18,6 +19,15 @@ export function sqliteStore(path) {
     async hit(id, day, increment) {
       if (increment) bump.run(id, day);
       return { ...stats.get(day, id), history: history.all(id, weekDays(day)[0], day) };
+    },
+    async readConnection(login) {
+      return db.prepare('SELECT data FROM connections WHERE login=?').get(login)?.data;
+    },
+    async writeConnection(login, data) {
+      db.prepare('INSERT OR REPLACE INTO connections VALUES(?,?)').run(login, data);
+    },
+    async deleteConnection(login) {
+      db.prepare('DELETE FROM connections WHERE login=?').run(login);
     },
     async healthy() {
       db.prepare('SELECT 1').get();
@@ -40,6 +50,8 @@ const HIT = `
   end
   return result
 `;
+const connectionKey = (login) => `widgets:connections:{${login}}`;
+
 export async function redisStore(url) {
   const client = createClient({
     url,
@@ -63,6 +75,15 @@ export async function redisStore(url) {
         today: Number(result[1]),
         history: days.map((day, index) => ({ day, count: Number(result[index + 2]) })),
       };
+    },
+    async readConnection(login) {
+      return (await client.get(connectionKey(login))) ?? undefined;
+    },
+    async writeConnection(login, data) {
+      await client.set(connectionKey(login), data);
+    },
+    async deleteConnection(login) {
+      await client.del(connectionKey(login));
     },
     async healthy() {
       await client.ping();

@@ -114,8 +114,8 @@ Every second bar in another color, for example: `.bar:nth-child(2n) { fill: #ff9
 - GitHub serves README images through its own proxy and cache, so some views never reach your instance.
 - Counting starts with the first embed. Earlier profile visits cannot be recovered.
 - Days are counted in UTC.
-- The app stores only daily totals per name. No IP addresses, cookies or visitor identities.
-- Contributions and languages come from the public GitHub API. They are up to 15 minutes old and only kept in memory.
+- The app stores only daily totals per name. No IP addresses, cookies or visitor identities. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
+- Contributions and languages come from the public GitHub API. They are up to 30 minutes old and only kept in memory. If you connect GitHub, they update every 5 minutes.
 - Names are not protected: anyone can request a counter and raise its count.
 
 ## Self-hosting
@@ -150,16 +150,17 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 
 **Coolify:** create an application from the `production` branch of this repository with the Docker Compose build pack. The branch always holds the latest release. Then set the compose file to `/compose.coolify.yaml` and assign your domain to the `app` service. Leave Redis without a domain.
 
-| Variable                                   | Default                             | Description                                                                                                 |
-| ------------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `APP_PORT`                                 | `3000`                              | Host port used by Docker Compose                                                                            |
-| `REDIS_URL`                                | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                    |
-| `DB_PATH`                                  | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                               |
-| `HOST`                                     | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                               |
-| `PORT`                                     | `3000`                              | Listen port                                                                                                 |
-| `NEW_COUNTERS_PER_MINUTE`                  | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.     |
-| `GITHUB_TOKEN`                             | not set                             | Turns on Contributions and Languages. Use a classic token without any scope, it then only sees public data. |
-| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL` | not set                             | Optional links in the page footer                                                                           |
+| Variable                                           | Default                             | Description                                                                                                 |
+| -------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`                                         | `3000`                              | Host port used by Docker Compose                                                                            |
+| `REDIS_URL`                                        | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                    |
+| `DB_PATH`                                          | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                               |
+| `HOST`                                             | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                               |
+| `PORT`                                             | `3000`                              | Listen port                                                                                                 |
+| `NEW_COUNTERS_PER_MINUTE`                          | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.     |
+| `GITHUB_TOKEN`                                     | not set                             | Turns on Contributions and Languages. Use a classic token without any scope, it then only sees public data. |
+| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).      |
+| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`         | not set                             | Optional links in the page footer                                                                           |
 
 Good to know:
 
@@ -168,6 +169,18 @@ Good to know:
 - If Redis is unavailable, requests return 503 instead of a wrong count.
 - SQLite counts are not migrated to Redis.
 - Anyone who can reach your instance can create counters and inflate counts. On a public instance, set `NEW_COUNTERS_PER_MINUTE`. Limits per IP address do not work well, because GitHub loads all README images through its own proxy.
+
+### Data from GitHub
+
+Contributions and Languages need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for 30 minutes. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
+
+On an instance for many people, you can also let them connect their own GitHub account. Their widgets then use their own limit and update every 5 minutes. To offer this:
+
+1. [Create a GitHub App](https://github.com/settings/apps/new) without any permissions and without a webhook. Allow it for any account.
+2. Set the callback URL to `https://your-domain/auth/github/callback`.
+3. Create a client secret and set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`.
+
+Access tokens are stored encrypted with a key made from the client secret. If you change the secret, people have to connect again.
 
 ## Endpoints
 

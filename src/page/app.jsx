@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Accordion, Link, Spinner } from '@heroui/react';
 import { Builder } from './builder.jsx';
+import { readLogin } from './connect.jsx';
 import { placeholder } from './embed.mjs';
 import { Gallery } from './gallery.jsx';
 import { repository, support } from './links.mjs';
@@ -15,7 +16,7 @@ const load = (path) =>
     return response.json();
   });
 
-function Questions({ widget }) {
+function Questions({ widget, canConnect }) {
   const questions = [
     [
       'Where do I paste the code?',
@@ -31,7 +32,7 @@ function Questions({ widget }) {
     ...(widget?.note ? [['How are the numbers counted?', widget.note]] : []),
     [
       'Do you track my visitors?',
-      'No. Widgetbee saves one number per day and name. It does not save IP addresses, cookies or who looked at your profile.',
+      `No. Widgetbee saves one number per day and name. It does not save IP addresses or who looked at your profile.${canConnect ? ' If you connect GitHub, it also saves your username and an encrypted access token until you disconnect.' : ''}`,
     ],
     [
       'Can I host it myself?',
@@ -66,13 +67,14 @@ function Questions({ widget }) {
 export function App() {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [username, setUsername] = useState('');
+  const [login] = useState(readLogin);
+  const [username, setUsername] = useState(login.username || '');
   const { widgetId, isKnown } = useRoute();
   const widget = data?.widgets.find(({ id }) => id === widgetId);
 
   useEffect(() => {
     Promise.all(['/api/widgets', '/api/themes', '/api/site'].map(load)).then(
-      ([widgets, themes, site]) => setData({ widgets, themes, links: site.links }),
+      ([widgets, themes, site]) => setData({ widgets, themes, ...site }),
       () => setFailed(true),
     );
   }, []);
@@ -105,6 +107,7 @@ export function App() {
           themes={data.themes}
           username={username}
           setUsername={setUsername}
+          login={data.canConnect && login}
         />
       )}
       {data && isKnown && !widgetId && (
@@ -114,7 +117,7 @@ export function App() {
           suggestUrl={`${repository}/issues/new/choose`}
         />
       )}
-      {data && !isLost && <Questions widget={widget} />}
+      {data && !isLost && <Questions widget={widget} canConnect={data.canConnect} />}
       {!data && !isLost && failed && <Broken />}
       {!data && !isLost && !failed && (
         <main className="waiting">

@@ -25,6 +25,7 @@ export function describe({
   sample,
   classes = [],
   settings = [],
+  needsGithub = false,
 }) {
   return {
     id,
@@ -36,6 +37,7 @@ export function describe({
     width,
     height,
     hasSample: Boolean(sample),
+    needsGithub,
     classes: ['card', ...classes],
     settings: [themeSetting, ...settings],
   };

@@ -65,6 +65,10 @@ test(
   { skip: !process.env.TEST_REDIS_URL },
   async () => {
     const store = await redisStore(process.env.TEST_REDIS_URL);
+    await store.writeConnection('test-alice', 'secret');
+    assert.equal(await store.readConnection('test-alice'), 'secret');
+    await store.deleteConnection('test-alice');
+    assert.equal(await store.readConnection('test-alice'), undefined);
     const summary = async (...args) => {
       const { total, today } = await store.hit(...args);
       return { total, today };
@@ -182,7 +186,7 @@ test('footer links are only published when configured with valid URLs', async ()
     await once(app, 'listening');
     try {
       const site = await (await fetch(`http://127.0.0.1:${app.address().port}/api/site`)).json();
-      assert.deepEqual(site, { links: expected });
+      assert.deepEqual(site, { links: expected, canConnect: false });
     } finally {
       await new Promise((resolve) => app.close(resolve));
     }

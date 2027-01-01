@@ -22,39 +22,39 @@ function setup(respond, options) {
   return { state, github };
 }
 
-test('asks GitHub once per 15 minutes, also for requests at the same time', async () => {
+test('asks GitHub once per 30 minutes, also for requests at the same time', async () => {
   const { state, github } = setup((call) => answer({ data: { call } }));
-  const ask = () => github('query', { login: 'alice' }, ({ call }) => call);
+  const ask = () => github('alice', 'query', { login: 'alice' }, ({ call }) => call);
   assert.deepEqual(await Promise.all([ask(), ask(), ask()]), [1, 1, 1]);
-  state.time = 14 * 60_000;
+  state.time = 29 * 60_000;
   assert.equal(await ask(), 1);
-  state.time = 15 * 60_000;
+  state.time = 30 * 60_000;
   assert.equal(await ask(), 2);
   assert.equal(state.calls[0].headers.Authorization, 'Bearer secret');
 });
 
 test('keeps old numbers while GitHub is down, but not forever', async () => {
   const { state, github } = setup((call) => answer({ data: 'fresh' }, call === 1));
-  assert.equal(await github('query', {}), 'fresh');
+  assert.equal(await github('alice', 'query', {}), 'fresh');
   state.time = 60 * 60_000;
-  assert.equal(await github('query', {}), 'fresh');
-  assert.equal(await github('query', {}), 'fresh');
+  assert.equal(await github('alice', 'query', {}), 'fresh');
+  assert.equal(await github('alice', 'query', {}), 'fresh');
   assert.equal(state.calls.length, 2, 'waits before it asks again');
   state.time = 25 * 60 * 60_000;
-  await assert.rejects(github('query', {}));
+  await assert.rejects(github('alice', 'query', {}));
 });
 
 test('stays below the limit and tells unknown users from failures', async () => {
   const limited = setup(() => answer({ data: {} }), { requestsPerMinute: 1 });
-  await limited.github('query', { login: 'a' });
-  await assert.rejects(limited.github('query', { login: 'b' }));
+  await limited.github('alice', 'query', { login: 'a' });
+  await assert.rejects(limited.github('alice', 'query', { login: 'b' }));
   limited.state.time = 60_000;
-  await limited.github('query', { login: 'b' });
+  await limited.github('alice', 'query', { login: 'b' });
 
   const unknown = setup(() => answer({ data: { user: null }, errors: [{ type: 'NOT_FOUND' }] }));
-  assert.deepEqual(await unknown.github('query', {}), { user: null });
+  assert.deepEqual(await unknown.github('alice', 'query', {}), { user: null });
   const failed = setup(() => answer({ data: { user: null }, errors: [{ type: 'RATE_LIMITED' }] }));
-  await assert.rejects(failed.github('query', {}));
+  await assert.rejects(failed.github('alice', 'query', {}));
 });
 
 const day = '2026-11-24';
@@ -130,7 +130,7 @@ test('widgets with GitHub data need a token and answer for unknown names', async
   };
   const without = await start({});
   const asked = [];
-  const github = async (query, variables, pick) => {
+  const github = async (owner, query, variables, pick) => {
     asked.push(variables.login);
     return pick({ user: null });
   };

@@ -748,3 +748,27 @@ h1 {
     transition: none;
   }
 }
+
+.connect {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 2px solid currentColor;
+}
+.connect h2 {
+  font-family: var(--font-brand);
+  font-size: 21px;
+  font-weight: 700;
+}
+.connect p {
+  max-width: 62ch;
+  margin-top: 8px;
+}
+.connect .connect-status {
+  font-weight: 600;
+}
+.connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}

@@ -20,6 +20,7 @@ import {
   placeholder,
   styleQuery,
 } from './embed.mjs';
+import { Connect } from './connect.jsx';
 import { ReadmePreview } from './readme-preview.jsx';
 import { PageLink } from './route.jsx';
 import { StyleSettings } from './style-settings.jsx';
@@ -83,7 +84,7 @@ function SwitchSetting({ setting, value, onChange }) {
 const fields = { text: TextSetting, switch: SwitchSetting };
 
 // The page of one widget: settings, preview and code.
-export function Builder({ widget, themes, username, setUsername }) {
+export function Builder({ widget, themes, username, setUsername, login }) {
   const [mode, setMode] = useState('light');
   const [followsMode, setFollowsMode] = useState(true);
   const [picked, setPicked] = useState({ light: 'catppuccin-latte', dark: 'catppuccin-mocha' });
@@ -234,6 +235,7 @@ export function Builder({ widget, themes, username, setUsername }) {
               ? 'Now paste it into your README.md on GitHub.'
               : widget.hasSample && 'The preview shows example numbers.'}
           </p>
+          {login && widget.needsGithub && <Connect widget={widget} login={login} />}
         </div>
       </div>
     </main>
