@@ -2,10 +2,10 @@
 
 <a href="https://widgetbee.dev"><img src="docs/banner.svg" alt="Widgetbee: Your profile. Your finishing touch." width="100%"></a>
 
-[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=121814&color=b5ec79)](https://widgetbee.dev)
-[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
-[![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=121814&color=b5ec79)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=121814&color=b5ec79)](https://github.com/TheDanniCraft/widgetbee/stargazers)
+[![Live instance](https://img.shields.io/website?url=https%3A%2F%2Fwidgetbee.dev%2Fhealthz&label=live%20instance&style=flat-square&labelColor=191710&color=ffc21a)](https://widgetbee.dev)
+[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=191710&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=191710&color=ffc21a)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/TheDanniCraft/widgetbee?style=flat-square&labelColor=191710&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/stargazers)
 
 **[Create your widget](https://widgetbee.dev)** · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
 
