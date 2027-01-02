@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-// GitHub tells here when somebody installs or removes the app, also through the Marketplace. Only messages with a
-// valid signature count. They contain names of people, so nothing of them is read, kept or written to the log.
+// The GitHub Marketplace tells here when somebody gets or cancels the app. Only messages with a valid signature
+// count. They contain names of people, so nothing of them is evaluated, kept or written to the log.
 const MAX_BYTES = 1_000_000;
 
 async function readBody(req) {

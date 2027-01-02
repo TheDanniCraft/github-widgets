@@ -422,7 +422,7 @@ On an instance for many people, you can also let them connect their profile or o
 3. Set `GITHUB_APP_SLUG` to the name in the address of your app, `github.com/apps/NAME`, and `GITHUB_APP_CLIENT_ID` to its client ID.
 4. Generate a private key and set `GITHUB_APP_PRIVATE_KEY` to the content of the file in one line: `base64 < your-key.pem | tr -d '\n'`.
 
-A webhook is only needed for a listing in the GitHub Marketplace. Use the address `https://your-domain/webhooks/github`, the content type `application/json` and a long random secret, and set `GITHUB_WEBHOOK_SECRET` to the same secret. Widgetbee then also notices at once when somebody installs or removes the app. It keeps nothing from these messages.
+A webhook is only needed for a listing in the GitHub Marketplace. Use the address `https://your-domain/webhooks/github`, the content type `application/json` and a long random secret, and set `GITHUB_WEBHOOK_SECRET` to the same secret. After each message, Widgetbee asks GitHub again where the app is installed. It keeps nothing from these messages.
 
 Private contributions do not need this. They count as soon as somebody turns on "Private contributions" on their GitHub profile.
 
