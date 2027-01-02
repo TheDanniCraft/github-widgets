@@ -19,7 +19,7 @@
     "test": "node --test",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "docs": "node docs/generate.mjs",
+    "docs": "node docs/generate.mjs && node docs/readme.mjs",
     "prepare": "husky || true"
   },
   "dependencies": {

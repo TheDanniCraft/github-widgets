@@ -1,0 +1,64 @@
+name: README
+
+# The widget list and the options in the README come from the widgets. If a pull request changes a widget,
+# this adds the updated README to it. Forks are read-only here, there the commit hook does the same.
+on:
+  pull_request:
+    paths: [src/**, docs/readme.mjs, README.md]
+
+permissions: {}
+
+concurrency:
+  group: readme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  write:
+    name: Write the README
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      readme: ${{ steps.readme.outputs.content }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node docs/readme.mjs
+      - id: readme
+        run: git diff --quiet -- README.md || echo "content=$(base64 -w0 README.md)" >> "$GITHUB_OUTPUT"
+
+  # Only this job can write, and it runs no code from the pull request. GitHub holds the checks of its commit back
+  # until a maintainer clicks "Approve workflows to run" in the pull request.
+  commit:
+    name: Commit it
+    needs: write
+    if: needs.write.outputs.readme
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.head_ref }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+      README: ${{ needs.write.outputs.readme }}
+    steps:
+      - name: Add the README to the pull request
+        run: |
+          jq -n '{
+            query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+            variables: { input: {
+              branch: { repositoryNameWithOwner: env.GH_REPO, branchName: env.BRANCH },
+              expectedHeadOid: env.HEAD,
+              message: { headline: "docs: update the widgets in the README" },
+              fileChanges: { additions: [{ path: "README.md", contents: env.README }] }
+            } }
+          }' | gh api graphql --input -

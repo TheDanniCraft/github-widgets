@@ -33,15 +33,15 @@ Open http://localhost:3000. The server restarts when you change a file. Counts a
 
 To work on the page itself, keep the server running and start `npm run dev:page` in a second terminal. It shows your changes in `src/page/` without a new build. The page uses the free [HeroUI](https://heroui.com) components. Do not use HeroUI Pro: everyone has to be able to build the project without a paid license.
 
-| Command            | Purpose                                 |
-| ------------------ | --------------------------------------- |
-| `npm run dev`      | Start the server and restart on changes |
-| `npm run dev:page` | Start the page with live changes        |
-| `npm run build`    | Build the page into `dist/`             |
-| `npm test`         | Run the tests, without the Redis test   |
-| `npm run lint`     | Check code and formatting               |
-| `npm run format`   | Fix the formatting                      |
-| `npm run docs`     | Regenerate the images in the README     |
+| Command            | Purpose                                                 |
+| ------------------ | ------------------------------------------------------- |
+| `npm run dev`      | Start the server and restart on changes                 |
+| `npm run dev:page` | Start the page with live changes                        |
+| `npm run build`    | Build the page into `dist/`                             |
+| `npm test`         | Run the tests, without the Redis test                   |
+| `npm run lint`     | Check code and formatting                               |
+| `npm run format`   | Fix the formatting                                      |
+| `npm run docs`     | Regenerate the images and the widget list in the README |
 
 The Redis test needs Docker:
 
@@ -95,6 +95,8 @@ You are responsible for everything you submit. Pull requests that an AI tool ope
 2. Add it to the `widgets` list in `src/widgets/index.mjs`.
 3. Add a test in `test/`.
 
+That is all. The page, the sitemap and the README take everything else from the definition. The README updates itself when you commit, and a workflow does it if that did not happen. After a commit of this workflow, a maintainer has to approve the checks once in the pull request. Do not edit the parts between `<!-- widgets:start -->` and `<!-- widgets:end -->`, or the same for `options`, by hand.
+
 The embed URL, the preview and the settings on the page come from this definition.
 
 ```js
@@ -114,6 +116,7 @@ export default {
   // Optional. Each setting becomes a select field and a query parameter.
   // The default stays out of the URL, so never change it after a release. It is the first choice, or the one
   // in standard: 'nice'. Sort choices the way people expect, for example small, medium, large.
+  // help: 'One more sentence' explains it in the README, where the label is not enough.
   // A setting or choice with uselessIf: { layout: 'compact' } disappears where it would change nothing.
   // Themes, colors, the card and CSS are there for every widget, do not add them here.
   settings: [

@@ -4,6 +4,7 @@ import { escapeText, fit, frame, isShown, notice, pickChoice, visibility, wrap }
 const blog = {
   name: 'blog',
   label: 'Address of your blog',
+  help: 'The blog itself or its feed.',
   type: 'text',
   placeholder: 'blog.example.com',
   maxLength: 300,
@@ -38,6 +39,7 @@ const fields = [
 ].map(([name, label, uselessIf]) => ({
   name,
   label,
+  help: 'The field of the feed, for example `enclosure@url`. Found automatically, and the page lists what your feed has.',
   type: 'found',
   section: 'Choose the fields yourself',
   uselessIf,

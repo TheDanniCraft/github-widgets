@@ -55,6 +55,7 @@ const layout = {
 const count = {
   name: 'count',
   label: 'Languages',
+  help: 'How many to show. The rest is listed as Other, and `compact` has room for three.',
   standard: '6',
   // The compact layout has room for three.
   choices: ['1', '2', '3', '4', '5', '6'].map((value) => ({
@@ -78,6 +79,7 @@ const percentages = visibility('percent', 'Percentages', { uselessIf: { legend: 
 const hide = {
   name: 'hide',
   label: 'Languages to hide',
+  help: 'The percentages then count without them.',
   type: 'text',
   placeholder: 'HTML, CSS',
   maxLength: 200,
