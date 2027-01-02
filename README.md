@@ -398,6 +398,7 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 | `NEW_COUNTERS_PER_MINUTE`                                           | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.                                                     |
 | `GITHUB_TOKEN`                                                      | not set                             | Turns on all widgets with data from GitHub. Use a classic token without any scope, it then only sees public data.                                           |
 | `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_PRIVATE_KEY` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their profile or organization](#data-from-github).                                             |
+| `GITHUB_WEBHOOK_SECRET`                                             | not set                             | Optional. Turns on the webhook at `/webhooks/github` for [your GitHub App](#data-from-github).                                                              |
 | `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`                          | not set                             | Optional links in the page footer                                                                                                                           |
 | `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`               | not set                             | Optional. Together they turn on the pages [Imprint and Privacy](#imprint-and-privacy).                                                                      |
 | `OPERATOR_PHONE`, `OPERATOR_VAT_ID`, `OPERATOR_PROVIDERS`           | not set                             | Optional details for these pages                                                                                                                            |
@@ -424,6 +425,8 @@ On an instance for many people, you can also let them connect their profile or o
 2. Set the setup URL to `https://your-domain/auth/github/installed` and turn on "Redirect on update". Leave "Request user authorization (OAuth) during installation" off.
 3. Set `GITHUB_APP_SLUG` to the name in the address of your app, `github.com/apps/NAME`, and `GITHUB_APP_CLIENT_ID` to its client ID.
 4. Generate a private key and set `GITHUB_APP_PRIVATE_KEY` to the content of the file in one line: `base64 < your-key.pem | tr -d '\n'`.
+
+A webhook is only needed for a listing in the GitHub Marketplace. Use the address `https://your-domain/webhooks/github`, the content type `application/json` and a long random secret, and set `GITHUB_WEBHOOK_SECRET` to the same secret. After each message, Widgetbee asks GitHub again where the app is installed. It keeps nothing from these messages.
 
 Private contributions do not need this. They count as soon as somebody turns on "Private contributions" on their GitHub profile.
 

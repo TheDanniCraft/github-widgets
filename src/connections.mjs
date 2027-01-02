@@ -107,6 +107,9 @@ export function githubConnections({
 
     forget: (login) => tokens.delete(login),
 
+    // Something changed on GitHub, so the next request gets a new list.
+    outdated: () => void (loadedAt = Math.min(loadedAt, now() - freshFor)),
+
     // The token of a connected account, or nothing. It never fails, because the shared token can help out.
     async token(login) {
       await update(freshFor);

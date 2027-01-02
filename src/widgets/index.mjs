@@ -67,7 +67,7 @@ export function describe({
 
 // Fails at startup instead of serving a half-working widget.
 export function validate(list) {
-  const reserved = ['api', 'assets', 'preview', 'healthz', 'widgets'];
+  const reserved = ['api', 'assets', 'preview', 'healthz', 'widgets', 'webhooks'];
   const seen = new Set();
   for (const widget of list) {
     for (const key of ['id', 'path', 'name', 'category', 'description', 'width', 'height', 'load', 'render'])
