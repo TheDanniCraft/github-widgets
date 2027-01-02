@@ -10,7 +10,7 @@ services:
       redis-test:
         condition: service_healthy
   redis-test:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     command: ['redis-server', '--save', '', '--appendonly', 'no']
     tmpfs:
       - /data
