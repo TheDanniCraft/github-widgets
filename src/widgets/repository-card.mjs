@@ -6,7 +6,9 @@ import {
   notice,
   number,
   pickChoice,
+  readSize,
   short,
+  sizeSettings,
   visibility,
   wrap,
 } from '../svg.mjs';
@@ -112,38 +114,69 @@ const about = {
   uselessIf: [{ layout: 'compact' }, { description: 'hide' }],
 };
 
-const sizes = {
-  card: ({ description, facts, activity }) => ({
+// The parts below the name. How high they are, and how many letters of the description fit into a line.
+const places = {
+  card: {
     width: 420,
-    height: 30 + (description ? 8 + description * 17 : 0) + (facts.length ? 26 : 0) + (activity ? 74 : 0),
-  }),
-  compact: ({ facts, activity }) => ({ width: activity ? 330 : 250, height: facts.length ? 48 : 28 }),
-  banner: ({ owner, release, description, facts, activity }) => ({
+    start: () => 30,
+    description: 8,
+    line: 17,
+    facts: 26,
+    activity: 74,
+    bars: 46,
+    letters: (width) => Math.floor((width - 8) / 6.6),
+  },
+  banner: {
     width: 720,
-    height:
-      72 +
-      (owner || release ? 30 : 0) +
-      (description ? 12 + description * 21 : 0) +
-      (facts.length ? 34 : 0) +
-      (activity ? 104 : 0),
-  }),
+    start: ({ owner, release }) => 72 + (owner || release ? 30 : 0),
+    description: 12,
+    line: 21,
+    facts: 34,
+    activity: 104,
+    bars: 84,
+    letters: (width) => Math.floor((width - 18) / 9),
+  },
 };
-
-// How many lines the description needs, so that a short one leaves no gap.
-const countLines = ({ layout, description }, { description: text }) =>
-  description ? wrap(text || '', layout === 'banner' ? 78 : 62, LINES).length : 0;
 
 // Repositories without code have no language.
 const shownFacts = ({ facts, zeros }, repository) =>
   facts.filter((name) => (name === 'language' ? repository.language : zeros || repository[name]));
 
-// Before the repository is known, everything gets its space.
-const complete = (options, repository = {}) => ({
-  ...options,
-  description: countLines(options, { description: options.about || repository.description }),
-  ...(repository.title && { facts: shownFacts(options, repository) }),
-});
-const measure = (options, repository) => sizes[options.layout](complete(options, repository));
+// What is shown and how large it gets. Before the repository is known, everything gets its space.
+function arrange(options, repository = {}) {
+  const facts = repository.title ? shownFacts(options, repository) : options.facts;
+  const { activity } = options;
+  if (options.layout === 'compact')
+    return { ...options, facts, width: activity ? 330 : 250, height: facts.length ? 48 : 28 };
+  const place = places[options.layout];
+  const width = options.width || place.width;
+  const letters = place.letters(width);
+  const shown = { ...options, facts, width, letters, extra: 0 };
+  const text = options.about || repository.description || '';
+  // A short description leaves no gap.
+  shown.description = options.description ? wrap(text, letters, LINES).length : 0;
+  const count = () =>
+    place.start(shown) +
+    (shown.description ? place.description + shown.description * place.line : 0) +
+    (shown.facts.length ? place.facts : 0) +
+    (shown.activity ? place.activity : 0);
+  if (!options.height) return { ...shown, height: count() };
+  // In a fixed height, the commits get lower first and then the description shorter. The other parts only go
+  // if it is still too much.
+  const { height } = options;
+  const spare = Math.round(place.bars * 0.4);
+  const isTooHigh = () => count() - (shown.activity ? spare : 0) > height;
+  while (shown.description && isTooHigh()) shown.description--;
+  if (isTooHigh()) shown.activity = false;
+  if (isTooHigh()) shown.facts = [];
+  if (isTooHigh()) shown.owner = shown.release = false;
+  // The commits stand at the bottom and take the space that is left.
+  return { ...shown, height, extra: height - count() };
+}
+const measure = (options, repository) => {
+  const { width, height } = arrange(options, repository);
+  return { width, height };
+};
 
 // 16 by 16, drawn as lines.
 const icons = {
@@ -159,11 +192,19 @@ const icon = (name, x, y, size, color) =>
   `<g class="icon" transform="translate(${x} ${y}) scale(${size / 16})" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</g>`;
 
 // Language, stars and so on in one line. Every part takes the space that its text needs.
-function line(repository, { facts, accent }, size, top) {
+function partsOf(repository, { facts, width }, size) {
   const parts = facts.map((name) => {
     const text = name === 'language' ? fit(repository.language.name, 18) : short(repository[name]);
     return { name, text, space: size * 1.5 + text.length * size * 0.6 };
   });
+  // In a narrow card, the last ones may not fit.
+  while (parts.length && lengthOf(parts, size) > width) parts.pop();
+  return parts;
+}
+const lengthOf = (parts, size) => parts.reduce((sum, { space }) => sum + space + size * 1.3, 4) - size * 1.3;
+function line(repository, options, size, top) {
+  const { accent } = options;
+  const parts = partsOf(repository, options, size);
   const gap = size * 1.3;
   let x = 4;
   return parts
@@ -218,40 +259,46 @@ const paragraph = (lines, x, top, size, gap) =>
     .join('');
 
 const layouts = {
-  card: (repository, options, { height }) => {
+  card: (repository, options) => {
+    const { width, height, extra, letters } = options;
     const version = options.release && repository.release ? fit(repository.release, 14) : '';
     const archived = repository.isArchived ? ' (archived)' : '';
-    const room = 420 - 30 - (version ? tagWidth(version, 11) + 10 : 0);
+    const room = width - 30 - (version ? tagWidth(version, 11) + 10 : 0);
     const facts = 36 + (options.description ? 8 + options.description * 17 : 0);
     return [
       icon('repository', 4, 4, 16, options.accent),
       `<text x="28" y="17" font-size="15" font-weight="700">${title(repository, options, Math.floor(room / 9) - archived.length)}<tspan class="archived" font-weight="400" opacity=".75">${archived}</tspan></text>`,
-      version && tag(version, 418, 2, 11, options.accent),
-      options.description && paragraph(wrap(repository.description, 62, LINES), 4, 44, 11, 17),
+      version && tag(version, width - 2, 2, 11, options.accent),
+      options.description &&
+        paragraph(wrap(repository.description, letters, options.description), 4, 44, 11, 17),
       line(repository, options, 12, facts),
       options.activity &&
-        `<text class="commits" x="4" y="${height - 58}" font-size="10" opacity=".75">${commitText(repository)}</text>${skyline(repository.commits, options, 2, height - 2, 416, 46)}`,
+        `<text class="commits" x="4" y="${height - 58 - extra}" font-size="10" opacity=".75">${commitText(repository)}</text>${skyline(repository.commits, options, 2, height - 2, width - 4, places.card.bars + extra)}`,
     ]
       .filter(Boolean)
       .join('');
   },
-  compact: (repository, options, { height }) =>
+  compact: (repository, { height, ...options }) =>
     `${icon('repository', 4, 4, 14, options.accent)}<text x="25" y="16" font-size="13" font-weight="700">${title(repository, options, 27)}</text>${line(repository, { ...options, facts: options.facts.slice(0, 3) }, 11, 29)}${options.activity ? skyline(repository.commits, options, 248, height - 4, 78, height - 10) : ''}`,
-  banner: (repository, options, { height }) => {
+  banner: (repository, options) => {
+    const { width, height, extra, letters } = options;
     const version = options.release && repository.release ? fit(repository.release, 20) : '';
     const name = fit(repository.title, 44);
-    const size = Math.min(60, Math.floor(700 / (name.length * 0.6)));
+    const size = Math.min(60, Math.floor((width - 20) / (name.length * 0.6)));
     const top = options.owner || options.release ? 30 : 0;
     const facts = top + 72 + (options.description ? 12 + options.description * 21 : 0);
+    const hasRoom =
+      lengthOf(partsOf(repository, options, 15), 15) + commitText(repository).length * 7.2 < width - 16;
     return [
       options.owner &&
         `<text class="owner" x="6" y="22" font-size="17" opacity=".75">${escapeText(repository.owner)}</text>`,
-      version && tag(version, 716, 4, 14, options.accent),
+      version && tag(version, width - 4, 4, 14, options.accent),
       `<text class="name" x="3" y="${top + 50}" font-size="${size}" font-weight="700">${escapeText(name)}</text>`,
-      options.description && paragraph(wrap(repository.description, 78, LINES), 6, top + 84, 15, 21),
+      options.description &&
+        paragraph(wrap(repository.description, letters, options.description), 6, top + 84, 15, 21),
       `<g transform="translate(2 0)">${line(repository, options, 15, facts)}</g>`,
       options.activity &&
-        `${skyline(repository.commits, options, 2, height - 2, 716, 84)}<text class="commits" x="716" y="${facts + 14}" font-size="12" text-anchor="end" opacity=".75">${commitText(repository)}</text>`,
+        `${skyline(repository.commits, options, 2, height - 2, width - 4, places.banner.bars + extra)}${hasRoom ? `<text class="commits" x="${width - 4}" y="${facts + 14}" font-size="12" text-anchor="end" opacity=".75">${commitText(repository)}</text>` : ''}`,
     ]
       .filter(Boolean)
       .join('');
@@ -270,7 +317,17 @@ export default {
   height: 294,
   size: measure,
   needsGithub: true,
-  settings: [layout, activity, release, owner, description, about, ...facts, zeros],
+  settings: [
+    layout,
+    activity,
+    release,
+    owner,
+    description,
+    about,
+    ...facts,
+    zeros,
+    ...sizeSettings({ layout: 'compact' }),
+  ],
   options: (params) => ({
     layout: pickChoice(params, layout),
     activity: isShown(params, activity),
@@ -281,6 +338,7 @@ export default {
     about: fit((params.get('about') || '').slice(0, about.maxLength).trim(), Infinity),
     zeros: isShown(params, zeros),
     facts: facts.filter((fact) => isShown(params, fact)).map(({ name }) => name),
+    ...(pickChoice(params, layout) !== 'compact' && readSize(params)),
   }),
   classes: [
     'name',
@@ -326,7 +384,7 @@ export default {
         description: `${repository.description} Stars: ${number(repository.stars)}, forks: ${number(repository.forks)}`,
         text,
       },
-      layouts[options.layout](repository, { ...complete(options, repository), accent }, size),
+      layouts[options.layout](repository, { ...arrange(options, repository), accent }),
     );
   },
 };

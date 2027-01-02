@@ -101,6 +101,31 @@ export const visibility = (name, label, rules) => ({
 
 export const isShown = (params, setting) => pickChoice(params, setting) === 'show';
 
+// A fixed size, so that several widgets next to each other are equally large. It is the size of the whole
+// picture. The server takes off the space for the card before the widget is drawn.
+const sizeLimits = { width: [250, 1000], height: [120, 600] };
+export const sizeSettings = (uselessIf) =>
+  [
+    ['width', 'Width', '460'],
+    ['height', 'Height', '212'],
+  ].map(([name, label, placeholder]) => ({
+    name,
+    label,
+    help: `From ${sizeLimits[name].join(' to ')} pixels. Without it, the content decides.`,
+    type: 'text',
+    placeholder,
+    maxLength: 4,
+    section: 'Fixed size',
+    uselessIf,
+  }));
+export const readSize = (params) =>
+  Object.fromEntries(
+    Object.entries(sizeLimits).flatMap(([name, [min, max]]) => {
+      const value = params.get(name)?.trim();
+      return /^\d{1,4}$/.test(value) ? [[name, Math.min(max, Math.max(min, Number(value)))]] : [];
+    }),
+  );
+
 export const paletteSetting = {
   name: 'palette',
   label: 'Own colors, separated by commas',
