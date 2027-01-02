@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Accordion, Link, Spinner } from '@heroui/react';
 import { Builder } from './builder.jsx';
-import { LoginButton, readLogin } from './connect.jsx';
+import { readLogin } from './connect.jsx';
 import { rememberedName, rememberName } from './embed.mjs';
 import { Gallery } from './gallery.jsx';
 import { legalPages } from './legal.jsx';
@@ -19,9 +19,9 @@ const load = (path) =>
     return response.json();
   });
 
-const whyConnect = 'Why should I connect GitHub?';
+const whyConnect = 'What happens when I connect GitHub?';
 
-function Questions({ widget, canConnect, canChoose, countsWidgets, open, setOpen }) {
+function Questions({ widget, connectUrl, countsWidgets, open, setOpen }) {
   const questions = [
     [
       'Where do I paste the code?',
@@ -35,38 +35,33 @@ function Questions({ widget, canConnect, canChoose, countsWidgets, open, setOpen
       </>,
     ],
     ...(widget?.note ? [['What should I know about this widget?', widget.note]] : []),
-    ...(canConnect && widget?.needsGithub
+    ...(connectUrl && widget?.needsGithub
       ? [
           [
             whyConnect,
             <>
               <p>
                 GitHub limits how many requests an app can make per hour. Without a connection, everyone
-                shares one limit, so numbers are kept for a while before they update. If too many people use
-                Widgetbee at once, the limit can run out and your numbers stop updating until it is free
-                again.
+                shares one limit, so numbers are kept for a while before they update. With it, the widgets of
+                your profile or organization use their own limit and update more often.
               </p>
               <p>
-                When you connect, your widgets use your own limit and update more often. You can disconnect at
-                any time, which also deletes your access token.
+                On GitHub, you choose your profile or an organization and which repositories Widgetbee may
+                see. Private ones then count in Languages. Everyone can see your widget, but it only shows
+                languages and percentages. Widgetbee cannot read your code.
               </p>
-              {canChoose && (
-                <p>
-                  Private repositories count in Languages if you want. Connect GitHub, then click “Add private
-                  repositories” and choose some. Everyone can see your widget, but it only shows languages and
-                  percentages. Widgetbee cannot read your code.
-                </p>
-              )}
-              <LoginButton action="disconnect" widget={widget} variant="outline">
-                Disconnect GitHub
-              </LoginButton>
+              <p>
+                You can change the repositories or disconnect at any time. Open{' '}
+                <Link href={connectUrl}>Widgetbee on GitHub</Link>, choose the account and scroll down to
+                Uninstall.
+              </p>
             </>,
           ],
         ]
       : []),
     [
       'Do you track my visitors?',
-      `No. Widgetbee saves one number per day and name. It does not save IP addresses or who looked at your profile.${countsWidgets ? ' It counts how often each widget is loaded, but not who looks at it.' : ''}${canConnect ? ' If you connect GitHub, it also saves your username and an encrypted access token until you disconnect.' : ''}`,
+      `No. Widgetbee saves one number per day and name. It does not save IP addresses or who looked at your profile.${countsWidgets ? ' It counts how often each widget is loaded, but not who looks at it.' : ''}`,
     ],
     [
       'Can I host it myself?',
@@ -164,8 +159,8 @@ export function App() {
           themes={data.themes}
           name={rememberedName(names, widget.subject)}
           setName={(name) => setNames(rememberName(names, widget.subject, name))}
-          login={data.canConnect && login}
-          canChoose={data.canChoose}
+          login={login}
+          connectUrl={data.connectUrl}
           onExplain={explainConnect}
         />
       )}
@@ -176,8 +171,7 @@ export function App() {
       {data && !isLost && !hasLegal && (
         <Questions
           widget={widget}
-          canConnect={data.canConnect}
-          canChoose={data.canChoose}
+          connectUrl={data.connectUrl}
           countsWidgets={data.countsWidgets}
           open={open}
           setOpen={setOpen}

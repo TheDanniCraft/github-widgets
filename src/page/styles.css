@@ -898,7 +898,6 @@ h1 {
   text-underline-offset: 4px;
   cursor: pointer;
 }
-.questions p + p,
-.questions p + form {
+.questions p + p {
   margin-top: 12px;
 }

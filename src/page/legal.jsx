@@ -41,7 +41,7 @@ function Imprint({ operator }) {
 }
 
 // Describes what this instance really does. Parts for functions that are turned off do not appear.
-function Privacy({ operator, canConnect, canChoose, countsPage, countsWidgets, hasGithub }) {
+function Privacy({ operator, connectUrl, countsPage, countsWidgets, hasGithub }) {
   return (
     <main className="legal">
       <h1>Privacy</h1>
@@ -117,20 +117,19 @@ function Privacy({ operator, canConnect, canChoose, countsPage, countsWidgets, h
         {countsWidgets && ' and in knowing which ones are used'}.
       </p>
 
-      {canConnect && (
+      {connectUrl && (
         <>
           <h2>When you connect GitHub</h2>
           <p>
-            Widgetbee then saves your GitHub username and an encrypted access token. With it, your widgets use
-            your own request limit. Widgetbee can not read your code
-            {canChoose &&
-              '. If you add private repositories, it reads their languages, and everyone who sees your widget can see the sum of them'}
-            . On the way to GitHub and back, a cookie protects the login. It is necessary for that and expires
-            after an hour at most.
+            You install the Widgetbee app on your profile or organization on GitHub. GitHub then tells
+            Widgetbee the name of the account and lets it read public data and the repositories you chose, but
+            not your code. Widgetbee keeps the name and a token that is valid for an hour in memory and saves
+            neither. If you chose private repositories, it reads their languages, and everyone who sees your
+            widget can see the sum of them.
           </p>
           <p>
-            You can disconnect at any time below each widget that uses GitHub. This deletes the username and
-            the token. The legal basis is Article 6(1)(b) GDPR, because you asked for this function.
+            You can disconnect at any time by uninstalling the app <Link href={connectUrl}>on GitHub</Link>.
+            The legal basis is Article 6(1)(b) GDPR, because you asked for this function.
           </p>
         </>
       )}

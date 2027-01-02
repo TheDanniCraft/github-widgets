@@ -203,7 +203,7 @@ Classes: `.card`, `.month`, `.cell`, `.level-0`, `.level-1`, `.level-2`, `.level
 <details>
 <summary><b>Languages</b></summary>
 
-Enter a name for all its own public repositories, without forks, or OWNER/REPOSITORY for a single one. If you connect GitHub, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.
+Enter a name for all its own public repositories, without forks, or OWNER/REPOSITORY for a single one. If you connect your profile or organization, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.
 
 | Parameter | Sets                                                                                                               | Values                                                                                                              |
 | --------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
@@ -342,8 +342,8 @@ Style the card as `.card` and the parts of a widget with the classes above. Ever
 - GitHub serves README images through its own proxy and cache, so some views never reach your instance.
 - Counting starts with the first embed. Earlier profile visits cannot be recovered.
 - Days are counted in UTC.
-- The app stores only daily totals per name. No IP addresses, no cookies and nothing about the people who read your README. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
-- GitHub stats, contributions, languages, releases and contributors come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
+- The app stores only daily totals per name. No IP addresses, no cookies and nothing about the people who read your README.
+- GitHub stats, contributions, languages, releases and contributors come from the public GitHub API. They are kept in memory for a while before they update. If you connect your profile or organization, they update more often.
 - Repository card, Star history, Releases, Contributors and Languages of a single repository only work for public repositories. Private ones look like unknown ones, even if you connect GitHub. Star history adds up the new stars per week that GitHub reports. GitHub does not say who gave them.
 - Blog posts come from the RSS or Atom feed of the blog and are kept in memory for about 30 minutes. This works with Ghost, WordPress, Medium, DEV and every other blog with a feed. If the feed has no picture for a post, the one that the post shows when people share it is used.
 - Names are not protected: anyone can request a counter and raise its count.
@@ -383,23 +383,22 @@ Then open http://localhost:3000. GitHub has to reach your instance over HTTPS to
 <details>
 <summary><b>Settings</b></summary>
 
-| Variable                                                  | Default                             | Description                                                                                                                                                 |
-| --------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `APP_PORT`                                                | `3000`                              | Host port used by Docker Compose                                                                                                                            |
-| `REDIS_URL`                                               | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                                                                    |
-| `DB_PATH`                                                 | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                                                                               |
-| `HOST`                                                    | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                                                                               |
-| `PORT`                                                    | `3000`                              | Listen port                                                                                                                                                 |
-| `PUBLIC_URL`                                              | not set                             | Optional. The address of your instance, for example `https://widgets.example.com`. Turns on link previews with a picture, `/sitemap.xml` and `/robots.txt`. |
-| `NEW_COUNTERS_PER_MINUTE`                                 | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.                                                     |
-| `GITHUB_TOKEN`                                            | not set                             | Turns on all widgets with data from GitHub. Use a classic token without any scope, it then only sees public data.                                           |
-| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`        | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their GitHub account](#data-from-github).                                                      |
-| `GITHUB_APP_SLUG`                                         | not set                             | Optional. Lets connected people choose private repositories for Languages.                                                                                  |
-| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`                | not set                             | Optional links in the page footer                                                                                                                           |
-| `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`     | not set                             | Optional. Together they turn on the pages [Imprint and Privacy](#imprint-and-privacy).                                                                      |
-| `OPERATOR_PHONE`, `OPERATOR_VAT_ID`, `OPERATOR_PROVIDERS` | not set                             | Optional details for these pages                                                                                                                            |
-| `UMAMI_URL`                                               | not set                             | Optional. Address of your own Umami for [statistics](#statistics).                                                                                          |
-| `UMAMI_PAGE_ID`, `UMAMI_WIDGETS_ID`                       | not set                             | Website IDs in Umami for visits of the page and for the use of widgets. Each works on its own.                                                              |
+| Variable                                                            | Default                             | Description                                                                                                                                                 |
+| ------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_PORT`                                                          | `3000`                              | Host port used by Docker Compose                                                                                                                            |
+| `REDIS_URL`                                                         | not set                             | Use Redis for storage. Docker Compose sets this for you.                                                                                                    |
+| `DB_PATH`                                                           | `data/counters.sqlite`              | SQLite file, used when `REDIS_URL` is not set                                                                                                               |
+| `HOST`                                                              | `127.0.0.1`                         | Listen address. The container uses `0.0.0.0`.                                                                                                               |
+| `PORT`                                                              | `3000`                              | Listen port                                                                                                                                                 |
+| `PUBLIC_URL`                                                        | not set                             | Optional. The address of your instance, for example `https://widgets.example.com`. Turns on link previews with a picture, `/sitemap.xml` and `/robots.txt`. |
+| `NEW_COUNTERS_PER_MINUTE`                                           | `0`, in `compose.coolify.yaml` `60` | Limit for new counters across all visitors. `0` means no limit. Existing counters always keep counting.                                                     |
+| `GITHUB_TOKEN`                                                      | not set                             | Turns on all widgets with data from GitHub. Use a classic token without any scope, it then only sees public data.                                           |
+| `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_PRIVATE_KEY` | not set                             | Optional, together with `GITHUB_TOKEN`. Lets people [connect their profile or organization](#data-from-github).                                             |
+| `STATUS_URL`, `IMPRINT_URL`, `PRIVACY_URL`                          | not set                             | Optional links in the page footer                                                                                                                           |
+| `OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_EMAIL`               | not set                             | Optional. Together they turn on the pages [Imprint and Privacy](#imprint-and-privacy).                                                                      |
+| `OPERATOR_PHONE`, `OPERATOR_VAT_ID`, `OPERATOR_PROVIDERS`           | not set                             | Optional details for these pages                                                                                                                            |
+| `UMAMI_URL`                                                         | not set                             | Optional. Address of your own Umami for [statistics](#statistics).                                                                                          |
+| `UMAMI_PAGE_ID`, `UMAMI_WIDGETS_ID`                                 | not set                             | Website IDs in Umami for visits of the page and for the use of widgets. Each works on its own.                                                              |
 
 </details>
 
@@ -415,16 +414,16 @@ Good to know:
 
 GitHub stats, Contributions, Languages, Repository card, Star history, Releases and Contributors need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
 
-On an instance for many people, you can also let them connect their own GitHub account. Their widgets then use their own limit and update more often. To offer this:
+On an instance for many people, you can also let them connect their profile or organization. Its widgets then use their own limit and update more often, and private repositories can count in Languages. People install your GitHub App, and GitHub asks them where and for which repositories. To offer this:
 
-1. [Create a GitHub App](https://github.com/settings/apps/new) without a webhook. Allow it for any account. It needs no permissions, or only read access to the repository metadata if private repositories should count.
-2. Set the callback URL to `https://your-domain/auth/github/callback`.
-3. Create a client secret and set `GITHUB_APP_CLIENT_ID` and `GITHUB_APP_CLIENT_SECRET`.
-4. For private repositories in Languages, also set the setup URL to `https://your-domain/auth/github/installed` and `GITHUB_APP_SLUG` to the name in the address of your app, `github.com/apps/NAME`. People can then add private repositories after they connect.
+1. [Create a GitHub App](https://github.com/settings/apps/new) without a webhook. Allow it for any account. It only needs read access to the repository metadata.
+2. Set the setup URL to `https://your-domain/auth/github/installed` and turn on "Redirect on update". Leave "Request user authorization (OAuth) during installation" off.
+3. Set `GITHUB_APP_SLUG` to the name in the address of your app, `github.com/apps/NAME`, and `GITHUB_APP_CLIENT_ID` to its client ID.
+4. Generate a private key and set `GITHUB_APP_PRIVATE_KEY` to the content of the file in one line: `base64 < your-key.pem | tr -d '\n'`.
 
 Private contributions do not need this. They count as soon as somebody turns on "Private contributions" on their GitHub profile.
 
-Access tokens are stored encrypted with a key made from the client secret. If you change the secret, people have to connect again.
+Widgetbee stores nothing about connected accounts. It asks GitHub where the app is installed and keeps tokens in memory for an hour at most. Whoever uninstalls the app on GitHub is disconnected a few minutes later. Version 1.8 and earlier used a login with `GITHUB_APP_CLIENT_SECRET` instead. That variable is no longer needed, the stored access tokens are deleted at the first start, and people have to connect again.
 
 ### Statistics
 

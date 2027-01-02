@@ -1,165 +1,130 @@
-import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from 'node:crypto';
+import { createPrivateKey, sign } from 'node:crypto';
 
-// Lets people connect their GitHub account through a GitHub App, so that their widgets use their own
-// rate limit. They can also choose private repositories that count. The app can not read code.
-// Tokens are only stored encrypted.
-const TOKEN_URL = 'https://github.com/login/oauth/access_token';
+// People install a GitHub App on their profile or an organization, and GitHub asks them where. The widgets of
+// that account then use its own rate limit, and the private repositories that were chosen count in Languages.
+// The app can not read code. Nothing is stored: GitHub knows where the app is installed.
+const API = 'https://api.github.com';
+const MINUTE = 60_000;
 
-// Not a possible GitHub name, so this never opens a stored connection.
-const CHOICE = ':choice';
+const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
-const random = () => randomBytes(32).toString('base64url');
+// Many hosts only take one line, so the key may also have \n instead of line breaks or be encoded as base64.
+function readKey(text) {
+  const key = text.includes('-----BEGIN') ? text : Buffer.from(text, 'base64').toString();
+  try {
+    return createPrivateKey(key.replaceAll('\\n', '\n'));
+  } catch {
+    // The original error could contain parts of the key.
+    throw new Error('GITHUB_APP_PRIVATE_KEY is not a valid private key');
+  }
+}
 
 export function githubConnections({
   clientId,
-  clientSecret,
+  privateKey,
   slug,
-  store,
   fetch = globalThis.fetch,
   now = Date.now,
+  freshFor = 5 * MINUTE,
+  retryAfter = 2500,
 }) {
-  // A new client secret makes stored tokens unreadable. People then have to connect again.
-  const secret = Buffer.from(hkdfSync('sha256', clientSecret, '', 'widgetbee connections', 32));
-  const refreshing = new Map();
+  const key = readKey(privateKey);
+  let installations = new Map(); // The name of the account in lower case and its installation.
+  let loadedAt = -Infinity;
+  let loading;
+  const tokens = new Map();
 
-  // The name is part of the encryption, so an entry can not be moved to another name.
-  function encrypt(login, value) {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', secret, iv).setAAD(Buffer.from(login));
-    const text = Buffer.concat([cipher.update(JSON.stringify(value)), cipher.final()]);
-    return Buffer.concat([iv, cipher.getAuthTag(), text]).toString('base64');
+  // Proves for some minutes that a request comes from the app itself.
+  function appToken() {
+    const seconds = Math.floor(now() / 1000);
+    const text = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({ iat: seconds - 60, exp: seconds + 540, iss: clientId })}`;
+    return `${text}.${sign('RSA-SHA256', Buffer.from(text), key).toString('base64url')}`;
   }
 
-  function decrypt(login, saved) {
-    const data = Buffer.from(saved, 'base64');
-    const decipher = createDecipheriv('aes-256-gcm', secret, data.subarray(0, 12), { authTagLength: 16 })
-      .setAAD(Buffer.from(login))
-      .setAuthTag(data.subarray(12, 28));
-    return JSON.parse(Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]));
-  }
-
-  async function read(login) {
-    const saved = await store.readConnection(login);
-    if (!saved) return;
-    try {
-      return decrypt(login, saved);
-    } catch {
-      await store.deleteConnection(login);
-    }
-  }
-
-  // GitHub reports most mistakes with status 200 and an error field.
-  async function requestTokens(parameters) {
-    const response = await fetch(TOKEN_URL, {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'User-Agent': 'widgetbee' },
-      body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, ...parameters }),
+  async function request(path, options) {
+    const response = await fetch(API + path, {
+      ...options,
+      headers: {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${appToken()}`,
+        'User-Agent': 'widgetbee',
+        'X-GitHub-Api-Version': '2026-03-10',
+      },
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error(`GitHub answered with ${response.status}`);
-    const answer = await response.json();
-    if (!answer.access_token)
-      throw Object.assign(new Error('GitHub gave no token'), { refused: Boolean(answer.error) });
-    return {
-      token: answer.access_token,
-      ...(answer.expires_in && { expiresAt: now() + answer.expires_in * 1000 }),
-      ...(answer.refresh_token && { refreshToken: answer.refresh_token }),
-    };
+    return response.json();
   }
 
-  const save = (login, tokens) => store.writeConnection(login, encrypt(login, tokens));
-
-  async function refresh(login, { refreshToken }) {
-    try {
-      const tokens = await requestTokens({ grant_type: 'refresh_token', refresh_token: refreshToken });
-      await save(login, tokens);
-      return tokens.token;
-    } catch (error) {
-      // After other failures, the next request tries again.
-      if (!error.refused) return;
-      // Another instance of the app may have been faster. Otherwise it is expired or taken back on GitHub.
-      const latest = await read(login);
-      if (latest && latest.refreshToken !== refreshToken) return latest.token;
-      await store.deleteConnection(login);
+  async function load() {
+    const found = new Map();
+    for (let page = 1; ; page++) {
+      const list = await request(`/app/installations?per_page=100&page=${page}`);
+      for (const { id, account, updated_at, suspended_at } of list)
+        if (account?.login && !suspended_at)
+          found.set(account.login.toLowerCase(), {
+            id,
+            login: account.login,
+            changedAt: Date.parse(updated_at),
+          });
+      if (list.length < 100) break;
     }
+    installations = found;
+  }
+
+  // One list for everyone, so GitHub is not asked about every name. Without an answer, the last list stays.
+  function update(maxAge) {
+    if (now() - loadedAt < maxAge) return loading;
+    loadedAt = now();
+    loading = load()
+      .catch(() => console.error('GitHub did not say where the app is installed'))
+      .finally(() => (loading = undefined));
+    return loading;
+  }
+
+  async function createToken(id) {
+    const { token, expires_at } = await request(`/app/installations/${id}/access_tokens`, { method: 'POST' });
+    return { token, expiresAt: Date.parse(expires_at) };
   }
 
   return {
-    // Where to send the browser, and what it has to bring back.
-    start() {
-      const [state, verifier] = [random(), random()];
-      const url = new URL('https://github.com/login/oauth/authorize');
-      url.search = new URLSearchParams({
-        client_id: clientId,
-        state,
-        code_challenge: createHash('sha256').update(verifier).digest('base64url'),
-        code_challenge_method: 'S256',
-      });
-      return { url: url.href, state, verifier };
-    },
+    // Where GitHub asks for the profile or organization. Also the place to change or remove it later.
+    url: `https://github.com/apps/${encodeURIComponent(slug)}/installations/new`,
 
-    // Finds out who came back from GitHub. Nothing is stored yet.
-    async identify(code, verifier) {
-      const tokens = await requestTokens({ code, code_verifier: verifier });
-      const response = await fetch('https://api.github.com/user', {
-        headers: { Authorization: `Bearer ${tokens.token}`, 'User-Agent': 'widgetbee' },
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) throw new Error(`GitHub answered with ${response.status}`);
-      const { login, id } = await response.json();
-      return { login, id, tokens };
-    },
-
-    connect: ({ login, tokens }) => save(login.toLowerCase(), tokens),
-
-    canChoose: Boolean(slug),
-
-    // Remembers in the cookie who may choose repositories. Encrypted, so nobody can name someone else.
-    rememberPerson: ({ login, id }) => encrypt(CHOICE, { login, id }),
-
-    readPerson(saved) {
-      try {
-        return decrypt(CHOICE, saved);
-      } catch {
-        return undefined;
+    // Finds out which account was just connected, or nothing if the app is not installed there.
+    // Anyone can call this with any id, so it only tells names that changed a moment ago.
+    async installed(id) {
+      const find = () => [...installations.values()].find((installation) => String(installation.id) === id);
+      await update(2000);
+      if (!find()) {
+        // The list may be a second too old.
+        await new Promise((resolve) => setTimeout(resolve, retryAfter));
+        await update(2000);
       }
+      const found = find();
+      return found && { login: Math.abs(now() - found.changedAt) < 10 * MINUTE ? found.login : undefined };
     },
 
-    // Where people choose which repositories the app may see. With the id, GitHub does not ask for the account.
-    repositoriesUrl: ({ id }) =>
-      `https://github.com/apps/${encodeURIComponent(slug)}/installations/new/permissions?target_id=${id}`,
+    forget: (login) => tokens.delete(login),
 
-    // Deletes the token here and takes the permission back on GitHub.
-    async disconnect({ login, tokens }) {
-      await store.deleteConnection(login.toLowerCase());
-      const response = await fetch(`https://api.github.com/applications/${clientId}/grant`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
-          'Content-Type': 'application/json',
-          'User-Agent': 'widgetbee',
-        },
-        body: JSON.stringify({ access_token: tokens.token }),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) throw new Error(`GitHub answered with ${response.status}`);
-    },
-
-    forget: (login) => store.deleteConnection(login),
-
-    // The token of a connected person, or nothing.
+    // The token of a connected account, or nothing. It never fails, because the shared token can help out.
     async token(login) {
-      const tokens = await read(login);
-      if (!tokens) return;
-      if (!tokens.expiresAt || now() < tokens.expiresAt - 60_000) return tokens.token;
-      if (!tokens.refreshToken) return void (await store.deleteConnection(login));
-      // A refresh token works only once, so requests at the same time share the new one.
-      if (!refreshing.has(login))
-        refreshing.set(
-          login,
-          refresh(login, tokens).finally(() => refreshing.delete(login)),
-        );
-      return refreshing.get(login);
+      await update(freshFor);
+      const installation = installations.get(login);
+      if (!installation) return void tokens.delete(login);
+      const known = tokens.get(login);
+      if (known?.id === installation.id && (known.pending || now() < known.expiresAt - 5 * MINUTE))
+        return known.pending || known.token;
+      // Requests at the same time share the new one.
+      const pending = createToken(installation.id).then(
+        (created) => {
+          tokens.set(login, { id: installation.id, ...created });
+          return created.token;
+        },
+        () => void tokens.delete(login),
+      );
+      tokens.set(login, { id: installation.id, pending });
+      return pending;
     },
   };
 }

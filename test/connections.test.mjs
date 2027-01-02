@@ -1,256 +1,210 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { generateKeyPairSync, verify } from 'node:crypto';
 import { githubConnections } from '../src/connections.mjs';
 import { githubClient } from '../src/github.mjs';
 import { createApp } from '../src/server.mjs';
 import { sqliteStore } from '../src/stores.mjs';
 import languages from '../src/widgets/languages.mjs';
 
-const HOUR = 60 * 60_000;
+const MINUTE = 60_000;
 const json = (body, status = 200) => ({ ok: status < 300, status, json: async () => body });
+const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const pem = privateKey.export({ type: 'pkcs1', format: 'pem' });
 
-// A small GitHub: every login gives a new token, and a refresh token works once.
-function setup(store = sqliteStore(':memory:'), slug) {
+// A small GitHub that knows where the app is installed and gives a new token every time.
+function setup(options) {
   const state = {
-    time: 0,
+    time: Date.parse('2027-01-02T12:00:00Z'),
     issued: 0,
-    refreshToken: '',
-    revoked: [],
-    refuse: false,
+    isDown: false,
     calls: [],
+    accounts: [],
   };
-  const fetch = async (url, { headers, body }) => {
-    state.calls.push(url);
-    if (url.endsWith('/login/oauth/access_token')) {
-      const asked = Object.fromEntries(body);
-      assert.equal(asked.client_secret, 'app-secret');
-      if (state.refuse || (asked.refresh_token && asked.refresh_token !== state.refreshToken))
-        return json({ error: 'bad_refresh_token' });
-      if (asked.code && !(asked.code === 'good' && asked.code_verifier)) return json({ error: 'bad_code' });
-      state.refreshToken = `refresh-${++state.issued}`;
-      return json({
-        access_token: `token-${state.issued}`,
-        expires_in: 28_800,
-        refresh_token: state.refreshToken,
-      });
+  const install = (id, login, values) =>
+    state.accounts.push({
+      id,
+      account: { login },
+      updated_at: new Date(state.time).toISOString(),
+      suspended_at: null,
+      ...values,
+    });
+  const fetch = async (address, { headers }) => {
+    const { pathname, searchParams } = new URL(address);
+    state.calls.push(pathname);
+    if (!pathname.startsWith('/app/')) return json({ data: { by: headers.Authorization } });
+    if (state.isDown) return json({}, 500);
+    const [head, body, signature] = headers.Authorization.replace('Bearer ', '').split('.');
+    assert.ok(
+      verify('RSA-SHA256', Buffer.from(`${head}.${body}`), publicKey, Buffer.from(signature, 'base64url')),
+    );
+    const { iss, iat, exp } = JSON.parse(Buffer.from(body, 'base64url'));
+    assert.equal(iss, 'app');
+    assert.ok(iat < state.time / 1000 && exp > state.time / 1000 && exp - iat <= 600);
+    if (pathname === '/app/installations') {
+      const start = (searchParams.get('page') - 1) * 100;
+      return json(state.accounts.slice(start, start + 100));
     }
-    if (url.endsWith('/user')) return json({ login: 'Alice', id: 7 });
-    if (url.endsWith('/applications/app/grant')) {
-      state.revoked.push(JSON.parse(body).access_token);
-      return json(null, 204);
-    }
-    return json({ data: { by: headers.Authorization } });
+    return json({
+      token: `token-${++state.issued}`,
+      expires_at: new Date(state.time + 60 * MINUTE).toISOString(),
+    });
   };
   const now = () => state.time;
   const connections = githubConnections({
     clientId: 'app',
-    clientSecret: 'app-secret',
-    slug,
-    store,
+    privateKey: pem,
+    slug: 'widgetbee',
     fetch,
     now,
+    retryAfter: 0,
+    ...options,
   });
-  const connect = async () => connections.connect(await connections.identify('good', 'verifier'));
-  return { state, store, connections, connect, fetch, now };
+  return { state, connections, install, fetch, now };
 }
 
-test('tokens are stored encrypted and bound to their name', async () => {
-  const { store, connections, connect } = setup();
-  await connect();
-  const saved = await store.readConnection('alice');
-  assert.doesNotMatch(saved + Buffer.from(saved, 'base64'), /token|refresh/);
-  assert.equal(await connections.token('alice'), 'token-1');
-  await store.writeConnection('mallory', saved);
-  assert.equal(await connections.token('mallory'), undefined);
-  assert.equal(await store.readConnection('mallory'), undefined);
-  const other = githubConnections({ clientId: 'app', clientSecret: 'another', store });
-  assert.equal(await other.token('alice'), undefined);
-});
-
-test('an expired token is renewed once, also for requests at the same time', async () => {
-  const { state, connections, connect } = setup();
-  await connect();
-  state.time = 8 * HOUR;
-  assert.deepEqual(await Promise.all([connections.token('alice'), connections.token('alice')]), [
-    'token-2',
-    'token-2',
+test('profiles and organizations with the app get their own token', async () => {
+  const { state, connections, install } = setup();
+  for (let id = 1; id <= 100; id++) install(id, `someone-${id}`);
+  install(101, 'Acme');
+  install(102, 'paused', { suspended_at: '2027-01-01T00:00:00Z' });
+  assert.deepEqual(await Promise.all([connections.token('acme'), connections.token('acme')]), [
+    'token-1',
+    'token-1',
   ]);
-  assert.equal(await connections.token('alice'), 'token-2');
-  state.time = 16 * HOUR;
-  state.refuse = true;
-  assert.equal(await connections.token('alice'), undefined);
-  state.refuse = false;
-  assert.equal(await connections.token('alice'), undefined, 'the connection is gone');
+  assert.equal(await connections.token('someone-1'), 'token-2');
+  assert.equal(await connections.token('paused'), undefined);
+  assert.equal(await connections.token('stranger'), undefined);
+  assert.equal(
+    state.calls.filter((path) => path === '/app/installations').length,
+    2,
+    'one list of two pages',
+  );
+  assert.ok(state.calls.includes('/app/installations/101/access_tokens'));
 });
 
-test('a token that another instance renewed first stays', async () => {
-  const first = setup();
-  await first.connect();
-  first.state.time = 8 * HOUR;
-  const store = {
-    ...first.store,
-    // Reads the old token, then the other instance renews it.
-    readConnection: async (login) => {
-      const saved = await first.store.readConnection(login);
-      store.readConnection = first.store.readConnection;
-      await first.connections.token(login);
-      return saved;
-    },
-  };
-  const second = githubConnections({
-    clientId: 'app',
-    clientSecret: 'app-secret',
-    store,
-    fetch: first.fetch,
-    now: first.now,
+test('a token is renewed before it expires and gone after uninstalling', async () => {
+  const { state, connections, install } = setup();
+  install(1, 'Acme');
+  assert.equal(await connections.token('acme'), 'token-1');
+  state.time += 54 * MINUTE;
+  assert.equal(await connections.token('acme'), 'token-1');
+  state.time += 2 * MINUTE;
+  assert.equal(await connections.token('acme'), 'token-2');
+  state.accounts = [];
+  state.time += 5 * MINUTE;
+  assert.equal(await connections.token('acme'), undefined);
+});
+
+test('without an answer from GitHub, the last list stays and the shared token helps out', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { state, connections, install } = setup();
+  install(1, 'Acme');
+  assert.equal(await connections.token('acme'), 'token-1');
+  state.isDown = true;
+  state.time += 10 * MINUTE;
+  assert.equal(await connections.token('acme'), 'token-1');
+  state.time += 50 * MINUTE;
+  assert.equal(await connections.token('acme'), undefined);
+  state.isDown = false;
+  assert.equal(await connections.token('acme'), 'token-2');
+});
+
+test('the private key also works in one line, and a broken one is not repeated', () => {
+  for (const privateKey of [pem.replaceAll('\n', '\\n'), Buffer.from(pem).toString('base64')])
+    assert.ok(setup({ privateKey }));
+  assert.throws(() => setup({ privateKey: 'my-secret' }), {
+    message: 'GITHUB_APP_PRIVATE_KEY is not a valid private key',
   });
-  assert.equal(await second.token('alice'), 'token-2');
-  assert.equal(await first.connections.token('alice'), 'token-2');
 });
 
-test('connected people use their own token and get fresh numbers more often', async () => {
-  const { state, connections, connect, fetch, now } = setup();
+test('connected accounts use their own token and get fresh numbers more often', async () => {
+  const { state, connections, install, fetch, now } = setup();
   const github = githubClient('shared', { connections, fetch, now });
   const ask = (owner) => github(owner, 'query', {}, ({ by }) => by);
-  assert.equal(await ask('alice'), 'Bearer shared');
-  await connect();
-  github.refresh('alice');
-  assert.equal(await ask('alice'), 'Bearer token-1');
+  install(1, 'Acme');
+  assert.equal(await ask('acme'), 'Bearer token-1');
   assert.equal(await ask('bob'), 'Bearer shared');
-  const before = state.calls.length;
-  state.time = 5 * 60_000;
-  await ask('alice');
+  const count = () => state.calls.filter((path) => path === '/graphql').length;
+  const before = count();
+  state.time += 5 * MINUTE;
+  await ask('acme');
   await ask('bob');
-  assert.equal(state.calls.length, before + 1);
+  assert.equal(count(), before + 1);
 });
 
-test('a token that GitHub no longer accepts is deleted and the shared one helps out', async () => {
-  const { store, connections, connect, now } = setup();
-  await connect();
+test('a token that GitHub no longer accepts is dropped and the shared one helps out', async () => {
+  const { connections, install, now } = setup();
+  install(1, 'Acme');
   const fetch = async (url, { headers }) =>
     headers.Authorization === 'Bearer shared' ? json({ data: 'shared' }) : json({}, 401);
-  assert.equal(await githubClient('shared', { connections, fetch, now })('alice', 'query', {}), 'shared');
-  assert.equal(await store.readConnection('alice'), undefined);
+  assert.equal(await githubClient('shared', { connections, fetch, now })('acme', 'query', {}), 'shared');
+  assert.equal(await connections.token('acme'), 'token-2');
 });
 
-test('connects and disconnects only through the button and the same browser', async () => {
-  const { state, store, connections } = setup();
-  const github = Object.assign(async () => ({}), { refresh() {} });
-  const app = createApp(store, { connections, github });
+test('GitHub asks where to connect, and people come back to their widget', async () => {
+  const { state, connections, install } = setup();
+  const refreshed = [];
+  const github = Object.assign(async () => ({}), { refresh: (name) => refreshed.push(name) });
+  const app = createApp(sqliteStore(':memory:'), { connections, github });
   app.listen(0, '127.0.0.1');
   await once(app, 'listening');
   const url = `http://127.0.0.1:${app.address().port}`;
-  const button = (action, site = 'same-origin') =>
-    fetch(`${url}/auth/github?action=${action}&widget=languages`, {
-      method: 'POST',
-      headers: { 'Sec-Fetch-Site': site },
+  const comeBack = async (query) => {
+    const response = await fetch(`${url}/auth/github/installed?${new URLSearchParams(query)}`, {
       redirect: 'manual',
     });
-  const comeBack = async (start, query = {}) => {
-    const cookie = start.headers.get('set-cookie').split(';')[0];
-    const state = new URL(start.headers.get('location')).searchParams.get('state');
-    const response = await fetch(
-      `${url}/auth/github/callback?${new URLSearchParams({ code: 'good', state, ...query })}`,
-      { headers: { Cookie: cookie }, redirect: 'manual' },
-    );
-    assert.match(response.headers.get('set-cookie'), /Max-Age=0/);
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get('set-cookie'), null);
     return response.headers.get('location');
   };
   try {
-    assert.equal((await button('disconnect', 'cross-site')).status, 403);
-    assert.equal((await (await fetch(`${url}/api/site`)).json()).canConnect, true);
+    const site = await (await fetch(`${url}/api/site`)).json();
+    assert.equal(site.connectUrl, 'https://github.com/apps/widgetbee/installations/new');
 
-    const start = await button('connect');
-    assert.equal(start.status, 303);
-    assert.match(start.headers.get('set-cookie'), /HttpOnly; SameSite=Lax/);
-    const target = new URL(start.headers.get('location'));
-    assert.equal(target.origin + target.pathname, 'https://github.com/login/oauth/authorize');
-    assert.equal(target.searchParams.get('code_challenge_method'), 'S256');
-
-    assert.equal(await comeBack(start, { state: 'foreign' }), '/widgets/languages?github=failed');
-    assert.equal(await comeBack(start, { code: 'bad' }), '/widgets/languages?github=failed');
-    assert.equal(await store.readConnection('alice'), undefined);
-
-    assert.equal(await comeBack(start), '/widgets/languages?github=connected&username=Alice');
-    assert.ok(await store.readConnection('alice'));
-
+    await connections.token('acme');
+    install(5, 'Acme');
+    state.time += 3000;
+    const back = { installation_id: '5', setup_action: 'install', state: 'languages' };
+    assert.equal(await comeBack(back), '/widgets/languages?github=connected&username=Acme');
+    assert.deepEqual(refreshed, ['acme']);
     assert.equal(
-      await comeBack(await button('disconnect')),
-      '/widgets/languages?github=disconnected&username=Alice',
+      await comeBack({ ...back, state: 'https://example.com' }),
+      '/?github=connected&username=Acme',
     );
-    assert.equal(await store.readConnection('alice'), undefined);
-    assert.deepEqual(state.revoked, ['token-2']);
-  } finally {
-    await new Promise((resolve) => app.close(resolve));
-  }
-});
 
-test('connecting is one step, and private repositories are an extra one', async () => {
-  const { state, store, connections } = setup(undefined, 'widgetbee');
-  const refreshed = [];
-  const app = createApp(store, {
-    connections,
-    github: Object.assign(async () => ({}), { refresh: (name) => refreshed.push(name) }),
-  });
-  app.listen(0, '127.0.0.1');
-  await once(app, 'listening');
-  const url = `http://127.0.0.1:${app.address().port}`;
-  const go = async (path, { from, ...options } = {}) => {
-    const response = await fetch(url + path, {
-      ...options,
-      headers: { 'Sec-Fetch-Site': 'same-origin', Cookie: from?.cookie || '' },
-      redirect: 'manual',
-    });
-    return {
-      to: response.headers.get('location'),
-      cookie: response.headers.get('set-cookie').split(';')[0],
-    };
-  };
-  const callback = (from) =>
-    go(`/auth/github/callback?code=good&state=${new URL(from.to).searchParams.get('state')}`, { from });
-  const connected = '/widgets/languages?github=connected&username=Alice';
-  try {
-    const back = await callback(await go('/auth/github?widget=languages', { method: 'POST' }));
-    assert.equal(back.to, connected, 'straight back to the page');
-    assert.ok(await store.readConnection('alice'));
-    assert.doesNotMatch(back.cookie, /alice/i);
-
-    const choose = await go('/auth/github/repositories', { from: back });
-    assert.equal(choose.to, 'https://github.com/apps/widgetbee/installations/new/permissions?target_id=7');
-    const requests = state.calls.length;
-    assert.equal((await go('/auth/github/installed?installation_id=1', { from: choose })).to, connected);
-    assert.equal(state.calls.length, requests, 'no second login');
-    assert.deepEqual(refreshed, ['alice', 'alice']);
-
-    const forged = { cookie: 'widgetbee-login=..choose.languages.Ym9i' };
-    assert.equal((await go('/auth/github/installed', { from: forged })).to, '/');
-    assert.equal((await go('/auth/github/repositories')).to, '/');
+    state.time += 11 * MINUTE;
+    assert.equal(await comeBack(back), '/widgets/languages?github=connected', 'names stay private later');
+    assert.equal(await comeBack({ ...back, installation_id: '6' }), '/widgets/languages?github=failed');
+    assert.equal(
+      await comeBack({ setup_action: 'request', state: 'languages' }),
+      '/widgets/languages?github=requested',
+    );
     assert.equal(refreshed.length, 2);
-    assert.equal((await go('/auth/github/installed')).to, '/', 'installed without our page');
   } finally {
     await new Promise((resolve) => app.close(resolve));
   }
 });
 
-test('only the own token of a person reads private repositories', async () => {
-  const { connections, connect, now } = setup();
+test('only the own token of an account reads private repositories', async () => {
+  const { connections, install, now } = setup();
   const asked = [];
   const fetch = async (url, { headers, body }) => {
     asked.push([headers.Authorization, JSON.parse(body).variables.privacy]);
     return json(
-      { data: { user: { repositories: { nodes: [] } } } },
-      headers.Authorization.includes('token') && asked.length > 2 ? 500 : 200,
+      { data: { owner: { __typename: 'Organization', repositories: { nodes: [] } } } },
+      asked.length === 3 ? 500 : 200,
     );
   };
   const github = githubClient('shared', { connections, fetch, now });
-  const load = () => languages.load({ name: 'Alice', github: (...request) => github('alice', ...request) });
-  await load();
-  await connect();
-  github.refresh('alice');
-  await load();
-  github.refresh('alice');
-  await load();
+  const load = (owner) =>
+    languages.load({ name: owner, github: (...request) => github(owner.toLowerCase(), ...request) });
+  install(1, 'Acme');
+  await load('Bob');
+  await load('Acme');
+  github.refresh('acme');
+  await load('Acme');
   assert.deepEqual(asked, [
     ['Bearer shared', 'PUBLIC'],
     ['Bearer token-1', null],
@@ -265,10 +219,19 @@ test('without a GitHub App there is nothing to connect', async () => {
   await once(app, 'listening');
   const url = `http://127.0.0.1:${app.address().port}`;
   try {
-    assert.equal((await (await fetch(`${url}/api/site`)).json()).canConnect, false);
-    assert.equal((await fetch(`${url}/auth/github`, { method: 'POST' })).status, 405);
-    assert.equal((await fetch(`${url}/auth/github/callback?code=good`)).status, 404);
+    assert.equal((await (await fetch(`${url}/api/site`)).json()).connectUrl, undefined);
+    assert.equal((await fetch(`${url}/auth/github/installed?installation_id=1`)).status, 404);
   } finally {
     await new Promise((resolve) => app.close(resolve));
   }
+});
+
+test('access tokens from earlier versions are deleted, other secrets stay', async () => {
+  const store = sqliteStore(':memory:');
+  await store.writeConnection('alice', 'old token');
+  await store.writeConnection(':usage', 'secret');
+  await store.deleteConnections();
+  assert.equal(await store.readConnection('alice'), undefined);
+  assert.equal(await store.readConnection(':usage'), 'secret');
+  await store.close();
 });

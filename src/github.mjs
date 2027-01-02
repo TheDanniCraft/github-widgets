@@ -1,4 +1,4 @@
-// Asks the GitHub GraphQL API. Connected people use their own token and get fresh numbers more often.
+// Asks the GitHub GraphQL API. Connected accounts use their own token and get fresh numbers more often.
 // Everybody else shares one token and its hourly limit of 5,000 requests, so answers stay in memory longer.
 const MINUTE = 60_000;
 // Twice as large as shown, for sharp screens.
@@ -31,7 +31,7 @@ export function githubClient(
       try {
         return { data: await ask(own, true), freshFor: connectedFreshFor };
       } catch (error) {
-        if (error.status === 401) await connections.forget(owner);
+        if (error.status === 401) connections.forget(owner);
       }
     if (now() - windowStart >= MINUTE) [windowStart, used] = [now(), 0];
     if (used + count > requestsPerMinute) throw new Error('Too many GitHub requests');
@@ -100,8 +100,8 @@ export function githubClient(
   }
 
   // pick turns the response into what the widget needs. Only that is kept.
-  // owner is the person the widget belongs to, in lower case.
-  // ownVariables are only used with the token of that person, for what the shared one must not show.
+  // owner is the person or organization the widget belongs to, in lower case.
+  // ownVariables are only used with the token of that account, for what the shared one must not show.
   const github = (owner, query, variables, pick = (data) => data, ownVariables) =>
     keep(JSON.stringify([owner, query, variables]), pick, () =>
       request(owner, 1, (token, isOwn) =>

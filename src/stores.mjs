@@ -26,8 +26,9 @@ export function sqliteStore(path) {
     async writeConnection(login, data) {
       db.prepare('INSERT OR REPLACE INTO connections VALUES(?,?)').run(login, data);
     },
-    async deleteConnection(login) {
-      db.prepare('DELETE FROM connections WHERE login=?').run(login);
+    // Everything except the entries of the app itself, which start with a colon.
+    async deleteConnections() {
+      db.exec("DELETE FROM connections WHERE login NOT LIKE ':%'");
     },
     async healthy() {
       db.prepare('SELECT 1').get();
@@ -82,8 +83,11 @@ export async function redisStore(url) {
     async writeConnection(login, data) {
       await client.set(connectionKey(login), data);
     },
-    async deleteConnection(login) {
-      await client.del(connectionKey(login));
+    async deleteConnections() {
+      for await (const keys of client.scanIterator({ MATCH: 'widgets:connections:*', COUNT: 1000 })) {
+        const old = keys.filter((key) => !key.startsWith('widgets:connections:{:'));
+        if (old.length) await client.del(old);
+      }
     },
     async healthy() {
       await client.ping();

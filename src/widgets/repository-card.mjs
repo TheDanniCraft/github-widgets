@@ -42,7 +42,7 @@ function buildQuery(day, withCommits = true) {
   }`;
 }
 
-// The token of a connected person may see private repositories. Everyone can see the widget, so they stay out.
+// The token of a connected account may see private repositories. Everyone can see the widget, so they stay out.
 function pickRepository({ repository }) {
   if (!repository || repository.isPrivate) return {};
   return {
