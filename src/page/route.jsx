@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
 
+// Pages that put several widgets together. The server has the same list in src/server.mjs.
+export const creators = {
+  '/readme': 'README creator',
+  '/badges': 'Badge creator',
+  '/repair': 'README repair',
+};
+
 export const widgetPath = (id) => `/widgets/${id}`;
 
 // The id of the widget in the address, and whether the address can exist at all.
@@ -11,7 +18,13 @@ export function useRoute() {
     return () => removeEventListener('popstate', update);
   }, []);
   const widgetId = path.match(/^\/widgets\/([^/]+)$/)?.[1];
-  return { path, widgetId, isKnown: path === '/' || Boolean(widgetId) };
+  return { path, widgetId, isKnown: path === '/' || Boolean(widgetId) || Object.hasOwn(creators, path) };
+}
+
+export function goTo(href) {
+  history.pushState(null, '', href);
+  dispatchEvent(new PopStateEvent('popstate'));
+  scrollTo(0, 0);
 }
 
 // A normal link that switches pages without loading everything again.
@@ -27,9 +40,7 @@ export function PageLink({ href, ...props }) {
     )
       return;
     event.preventDefault();
-    history.pushState(null, '', href);
-    dispatchEvent(new PopStateEvent('popstate'));
-    scrollTo(0, 0);
+    goTo(href);
   }
   return <a {...props} href={href} onClick={open} />;
 }

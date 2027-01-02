@@ -2,30 +2,14 @@ import { useState } from 'react';
 import { Button, Label, Switch } from '@heroui/react';
 import { placeholder, previewUrl } from './embed.mjs';
 
-// Looks like the README on a GitHub profile, so the widget is judged where it will live.
-export function ReadmePreview({
-  widget,
-  username,
-  options,
-  mode,
-  onModeChange,
-  isLive,
-  wantsLive,
-  onLiveChange,
-}) {
-  const [failed, setFailed] = useState(null);
-  const [attempt, setAttempt] = useState(0);
-  // Layouts can have different sizes, so the picture itself says how big it is.
-  const [width, setWidth] = useState(widget.width);
-  const isRepository = username.includes('/');
+// The bar above a file on GitHub, with the switches for the preview.
+export function ReadmeFrame({ owner, mode, onModeChange, wantsLive, onLiveChange, children }) {
   const otherMode = mode === 'light' ? 'dark' : 'light';
-  const src = previewUrl(widget, username, options, isLive);
-
   return (
     <div className="readme" data-mode={mode}>
       <div className="readme-bar">
         <p>
-          {username || placeholder} <span>/</span> README<span>.md</span>
+          {owner} <span>/</span> README<span>.md</span>
         </p>
         {onLiveChange && (
           <Switch className="readme-live" size="sm" isSelected={wantsLive} onChange={onLiveChange}>
@@ -64,6 +48,37 @@ export function ReadmePreview({
           </svg>
         </Button>
       </div>
+      {children}
+    </div>
+  );
+}
+
+// Looks like the README on a GitHub profile, so the widget is judged where it will live.
+export function ReadmePreview({
+  widget,
+  username,
+  options,
+  mode,
+  onModeChange,
+  isLive,
+  wantsLive,
+  onLiveChange,
+}) {
+  const [failed, setFailed] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  // Layouts can have different sizes, so the picture itself says how big it is.
+  const [width, setWidth] = useState(widget.width);
+  const isRepository = username.includes('/');
+  const src = previewUrl(widget, username, options, isLive);
+
+  return (
+    <ReadmeFrame
+      owner={username || placeholder}
+      mode={mode}
+      onModeChange={onModeChange}
+      wantsLive={wantsLive}
+      onLiveChange={onLiveChange}
+    >
       {!isRepository && (
         <>
           <p className="readme-title">Hi there 👋</p>
@@ -98,6 +113,6 @@ export function ReadmePreview({
       </div>
       {/* Widgets about a repository are at home at the top of its README. */}
       {isRepository && <p>This is the README of your project.</p>}
-    </div>
+    </ReadmeFrame>
   );
 }

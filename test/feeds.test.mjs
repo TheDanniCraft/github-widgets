@@ -223,3 +223,20 @@ test('recognizes the blog system and lists the fields with examples', async () =
   listFields(`<rss><item>${'<![CDATA['.repeat(200_000)}</item></rss>`, 'https://example.com/');
   assert.ok(Date.now() - start < 1000);
 });
+
+test('small pictures and the text of badges are kept for a while', async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+  const { feeds, asked } = web({
+    'https://raw.githubusercontent.com/a/b/main/logo.svg': { body: svg, type: 'text/plain' },
+    'https://a.test/page': { body: '<html></html>', type: 'text/html' },
+    'https://a.test/large.png': { body: 'x'.repeat(200_000), type: 'image/png' },
+    'https://a.test/badge.json': { body: '{"message":"1"}', type: 'application/json' },
+  });
+  const { image } = await feeds.icon('https://github.com/a/b/blob/main/logo.svg');
+  assert.equal(image, `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`);
+  for (const address of ['https://a.test/page', 'https://a.test/large.png', 'https://a.test/missing'])
+    assert.equal((await feeds.icon(address)).image, undefined, address);
+  for (let time = 0; time < 2; time++)
+    assert.deepEqual((await feeds.json('https://a.test/badge.json')).json, { message: '1' });
+  assert.equal(asked.filter((address) => `${address}`.endsWith('badge.json')).length, 1);
+});

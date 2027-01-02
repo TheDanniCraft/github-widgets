@@ -13,7 +13,7 @@
   },
   "scripts": {
     "start": "node src/server.mjs",
-    "build": "vite build",
+    "build": "vite build && node docs/icons.mjs",
     "dev": "node --watch src/server.mjs",
     "dev:page": "vite",
     "test": "node --test",
@@ -43,6 +43,7 @@
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "simple-icons": "^16.42.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.6"
   }

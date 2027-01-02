@@ -6,7 +6,9 @@ import { widgets as collection, describe, validate } from './widgets/index.mjs';
 import { githubConnections } from './connections.mjs';
 import { feedClient } from './feeds.mjs';
 import { githubClient } from './github.mjs';
+import { searchIcons } from './icons.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
+import { readReadme } from './readme-source.mjs';
 import { allPictures, socialPicture } from './social.mjs';
 import { applyStyle, cardSpace, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
@@ -103,6 +105,22 @@ function withPreview(html, path, origin, picture) {
   return html.replace('</head>', () => `${tags.join('')}</head>`);
 }
 
+// Pages that put several widgets together.
+const creators = {
+  '/repair': [
+    'Fix broken widgets in your GitHub README',
+    'GitHub Readme Stats, OSSInsight, profile trophies or your visitor counter show nothing any more? Paste your README and get it back with widgets that work.',
+  ],
+  '/readme': [
+    'README creator',
+    'Build the README of your profile, project or organization from templates, widgets and badges. Free and without an account.',
+  ],
+  '/badges': [
+    'Badge creator for your GitHub README',
+    'Put all badges of your project together in one theme, each with its own link, and copy them in one go.',
+  ],
+};
+
 const legalPages = {
   '/imprint': ['Imprint', 'Who runs this instance of Widgetbee.'],
   '/privacy': ['Privacy', 'Which data Widgetbee needs, why and for how long.'],
@@ -132,11 +150,13 @@ export function createApp(
     operator: operatorData,
     publicUrl,
     usage = usageStats({}),
+    fetch = globalThis.fetch,
     widgets: all = collection,
     page = resolve(root, '../dist'),
   } = {},
 ) {
   const allowNewCounter = perMinute(newCountersPerMinute);
+  const mayRead = perMinute(60);
   // Existing counters always count. Over the limit, an unknown name still gets its widget, but nothing is stored.
   const mayCount = async (id, day) =>
     !newCountersPerMinute || (await store.hit(id, day, false)).total > 0 || allowNewCounter();
@@ -161,6 +181,7 @@ export function createApp(
     origin &&
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[
       '/',
+      ...Object.keys(creators),
       ...widgets.map(({ id }) => `/widgets/${id}`),
     ]
       .map((path) => `  <url><loc>${origin}${path}</loc></url>\n`)
@@ -174,7 +195,9 @@ export function createApp(
     const day = today();
     // Widgets with their own counters can prefix the key, for example "stars:name". Names never contain a colon.
     const views = async (key) => store.hit(key, day, count && (await mayCount(key, day)));
-    const { theme, accent, text, ...style } = styleOptions(params);
+    const { theme, accent, text, ...look } = styleOptions(params);
+    // Small widgets, for example badges, draw their card themselves. The rest stays the same for all.
+    const style = widget.drawsCard ? { rotate: look.rotate, css: look.css, hasOwnCard: true } : look;
     const options = widget.options?.(params) || {};
     const fixed = ['width', 'height'].filter((side) => options[side]);
     for (const side of fixed) options[side] -= cardSpace(style);
@@ -184,13 +207,14 @@ export function createApp(
     ask.read = (...request) => github.read(owner, ...request);
     ask.avatars = (people) => github.avatars(people);
     const data =
-      (sample && widget.sample({ name, day, options })) ||
+      (sample && (await widget.sample({ name, day, options }))) ||
       (await widget.load({ name, day, options, views, feeds, github: ask }));
     if (request) usage.widgetUsed(widget, request, { name, options, theme });
     const svg = await widget.render(data, {
       theme,
       accent,
       text,
+      card: look,
       ...options,
       name,
       day,
@@ -301,7 +325,8 @@ export function createApp(
       if (url.pathname === '/api/site') return send(200, 'application/json', site);
       const [, first, second, ...rest] = url.pathname.split('/');
       const isWidgetPage = first === 'widgets' && second && !rest.length;
-      if ((url.pathname === '/' || isWidgetPage) && !files.has('/index.html'))
+      const isCreator = Object.hasOwn(creators, url.pathname);
+      if ((url.pathname === '/' || isWidgetPage || isCreator) && !files.has('/index.html'))
         return send(503, 'text/plain', 'The page is not built yet. Run "npm run build" and restart.');
       if (url.pathname === '/' || url.pathname === '/index.html')
         return files.has('/index.html') ? sendPage('/') : notFound();
@@ -325,13 +350,19 @@ export function createApp(
       if (url.pathname === '/api/widgets') return send(200, 'application/json', catalog);
       if (operator && legalPages[url.pathname] && files.has('/index.html'))
         return sendPage(url.pathname, ...legalPages[url.pathname]);
+      if (isCreator) return sendPage(url.pathname, ...creators[url.pathname]);
       if (isWidgetPage) {
         const widget = byId.get(second);
         if (!widget) return notFound();
         return sendPage(url.pathname, `${widget.name} for your GitHub README`, widget.description);
       }
       if (Object.hasOwn(allPictures, url.pathname))
-        return send(200, 'image/png', await pictureOfAll(url.pathname), 'public, max-age=3600');
+        return send(
+          200,
+          allPictures[url.pathname].type || 'image/png',
+          await pictureOfAll(url.pathname),
+          'public, max-age=3600',
+        );
       if (first === 'social' && !rest.length && second?.endsWith('.png')) {
         const widget = byId.get(second.slice(0, -4));
         if (!widget?.sample) return notFound();
@@ -346,6 +377,41 @@ export function createApp(
           return send(400, 'text/plain', 'A valid username is required');
         const sample = url.searchParams.get('sample') === 'true' && Boolean(widget.sample);
         return send(200, 'image/svg+xml', await renderSvg(widget, name, url.searchParams, { sample }));
+      }
+      // For repairing old READMEs: the README itself, and the names behind the numbers in old addresses.
+      if (first === 'api' && second === 'readmes' && subjects.any.test(rest.join('/'))) {
+        if (!mayRead()) return send(429, 'text/plain', 'Too many requests');
+        const found = (await readReadme(rest.join('/'), fetch)) || { text: '' };
+        // The editor on GitHub needs the name of the branch. Without it, the page only shows the code.
+        if (github && found.text)
+          Object.assign(
+            found,
+            await github
+              .read('', [`/repos/${found.repository}`], ([{ default_branch: branch }]) => ({ branch }))
+              .catch(() => ({})),
+          );
+        return send(200, 'application/json', JSON.stringify(found));
+      }
+      if (
+        github &&
+        first === 'api' &&
+        second === 'names' &&
+        rest.length === 2 &&
+        /^\d{1,12}$/.test(rest[1])
+      ) {
+        const path = { account: `/user/${rest[1]}`, repository: `/repositories/${rest[1]}` }[rest[0]];
+        if (!path) return notFound();
+        const pick = ([found]) => (found.private ? {} : { name: found.full_name || found.login });
+        return send(200, 'application/json', JSON.stringify(await github.read('', [path], pick)));
+      }
+      if (url.pathname === '/api/icons') {
+        const search = (url.searchParams.get('search') || '').slice(0, 60);
+        return send(
+          200,
+          'application/json',
+          JSON.stringify(await searchIcons(search)),
+          'public, max-age=3600',
+        );
       }
       // Widgets can look at what people entered, so that the page can offer fitting choices.
       if (first === 'api' && second === 'inspect' && rest.length === 1) {

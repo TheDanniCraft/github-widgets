@@ -389,6 +389,12 @@ test('a new widget gets its page, its place in the sitemap and its own link prev
       }
       assert.equal(drawn, before + 1, path);
     }
+    const moving = await request('/banner.svg');
+    assert.equal(moving.headers.get('content-type'), 'image/svg+xml');
+    const svg = await moving.text();
+    assert.match(svg, /@keyframes wall-0/);
+    assert.match(svg, /reverse/, 'columns next to each other move in opposite directions');
+    assert.match(svg, /prefers-reduced-motion/);
     const plain = await (await request('/widgets/no-example')).text();
     assert.ok(plain.includes(`property="og:image" content="${origin}/social.png"`));
     for (const path of ['/social/no-example.png', '/social/unknown.png', '/social/brand-new.svg'])

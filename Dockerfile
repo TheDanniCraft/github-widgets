@@ -4,6 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json vite.config.mjs ./
 RUN npm ci
 COPY src ./src
+COPY docs/icons.mjs ./docs/icons.mjs
+COPY templates ./templates
 RUN npm run build && rm -rf src/page && npm ci --omit=dev
 
 # Alpine's own Node.js is much smaller than the official image and comes without npm.
@@ -25,6 +27,7 @@ FROM runtime AS test
 USER root
 COPY test ./test
 COPY src/page ./src/page
+COPY templates ./templates
 RUN chown node:node /app
 USER node
 HEALTHCHECK NONE

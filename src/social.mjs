@@ -29,11 +29,29 @@ const sizeOf = (widget) => {
 const withOwnIds = (widget, prefix) =>
   widget.replace(/(\sid="|url\(#|href="#)(?=[^"\s)])/g, (start) => `${start}${prefix}-`);
 
+// What moves is not only hidden but gone, so that pictures with many widgets stay small.
+function withoutMotion(widget) {
+  // Embedded fonts first: they are long, and the picture brings its own.
+  let rest = widget
+    .replace(/@font-face\{[^{}]*\}/g, '')
+    .replace(/@keyframes [\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+    .replace(/[^{}<>]{1,200}\{animation:[^{}]*infinite\}/g, '')
+    .replace(/<animate(?:Motion)?\b[^>]*\/>/g, '');
+  for (let start; (start = rest.indexOf('<g class="moving">')) >= 0;) {
+    let depth = 0;
+    const tags = /<(\/?)g\b[^>]*>/g;
+    tags.lastIndex = start;
+    for (let tag; (tag = tags.exec(rest));) if (!(depth += tag[1] ? -1 : 1)) break;
+    rest = rest.slice(0, start) + rest.slice(tags.lastIndex);
+    if (!tags.lastIndex) break;
+  }
+  return rest;
+}
+
 // Draws the widget itself into the picture. Nothing moves there, so it looks like for people who turned off animations.
 function place(widget, x, y, scale) {
   const { width, height } = sizeOf(widget);
-  return widget
-    .replace(/font-family="[^"]*monospace"/g, 'font-family="JetBrains Mono"')
+  return withoutMotion(widget)
     .replace(/@media \(prefers-reduced-motion:\s*reduce\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g, '$1')
     .replace(/<svg\b[^>]*>/, (tag) => {
       const rest = tag.slice(0, -1).replace(/\s(?:width|height|x|y)="[^"]*"/g, '');
@@ -48,7 +66,9 @@ const brand = `<image x="72" y="42" width="48" height="46" href="data:image/svg+
 
 async function draw(width, height, content, zoom = 1) {
   const font = await start();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" fill="#241a02"><rect width="${width}" height="${height}" fill="#ffc21a"/>${content}</svg>`;
+  // Only these letters are there, and none from the computer.
+  const own = content.replace(/font-family="[^"]*monospace"/g, 'font-family="JetBrains Mono"');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" fill="#241a02"><rect width="${width}" height="${height}" fill="#ffc21a"/>${own}</svg>`;
   const resvg = new Resvg(svg, { font, fitTo: { mode: 'zoom', value: zoom } });
   try {
     const picture = resvg.render();
@@ -144,13 +164,49 @@ function wallPicture(widgets, { width, height, zoom, top, card, left }) {
   return draw(
     width,
     height,
-    `<g transform="rotate(${-TILT} ${pivotX} ${pivotY})">${wall}</g>${brand}${[
-      text('Widgets for', 70, top, 82, 'Gabarito', title),
-      text('your README', 70, top + 82, 82, 'Gabarito', title),
-      text('Free and open source.', 74, top + 142, 25),
-    ].join('')}`,
+    `<g transform="rotate(${-TILT} ${pivotX} ${pivotY})">${wall}</g>${brand}${words(top)}`,
     zoom,
   );
+}
+const words = (top) =>
+  [
+    text('Widgets for', 70, top, 82, 'Gabarito', title),
+    text('your README', 70, top + 82, 82, 'Gabarito', title),
+    text('Free and open source.', 74, top + 142, 25),
+  ].join('');
+
+// The same wall for places that show SVG. Its columns move past, every second one the other way, so all widgets
+// appear without a larger picture.
+const PACE = 20;
+const RESERVE = 130;
+function movingWall(widgets, { width, height, top, card, left }) {
+  const gap = 12;
+  const cards = cardsFor(widgets, { width: card, padding: 16 });
+  const columns = Math.ceil((width - left) / (card + gap));
+  const needed = height + 2 * RESERVE;
+  let rules = '';
+  const wall = Array.from({ length: cards.length && columns }, (_, column) => {
+    const own = cards.filter((_, index) => index % columns === column % Math.min(columns, cards.length));
+    const x = left + column * (card + gap);
+    let drawn = '';
+    let used = 0;
+    // Each column is at least as high as the picture. Then it only needs to be there twice.
+    while (used < needed)
+      for (const item of own) {
+        drawn += item.draw(x, used - RESERVE);
+        used += item.height + gap;
+      }
+    rules += `@keyframes wall-${column}{to{transform:translateY(${-used.toFixed(1)}px)}}.wall-${column}{animation:wall-${column} ${(used / PACE).toFixed(0)}s linear infinite${column % 2 ? ' reverse' : ''}}`;
+    return `<g class="wall-${column}"><g id="column-${column}">${drawn}</g><use href="#column-${column}" y="${used.toFixed(1)}"/></g>`;
+  }).join('');
+  const faces = ['gabarito', 'figtree']
+    .map(
+      (name) =>
+        `@font-face{font-family:${name[0].toUpperCase()}${name.slice(1)};font-weight:400 900;src:url(data:font/ttf;base64,${read(`fonts/${name}.ttf`).toString('base64')})}`,
+    )
+    .join('');
+  const [pivotX, pivotY] = [left + card, height / 2];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="#241a02" role="img" aria-label="Widgetbee: Widgets for your README"><style>${faces}${rules}@media (prefers-reduced-motion:reduce){[class^="wall-"]{animation:none}}</style><rect width="${width}" height="${height}" fill="#ffc21a"/><g transform="rotate(${-TILT} ${pivotX} ${pivotY})">${wall}</g>${brand}${words(top)}</svg>`;
 }
 
 // Every widget where people use it: in the README of a profile and in the one of a project. The picture grows with them.
@@ -207,13 +263,12 @@ function readmePicture(widgets) {
   return draw(2 * (margin + width) + gap, Math.ceil(height) + 2 * margin, content.join(''), 2);
 }
 
+const banner = { width: 1280, height: 420, top: 196, card: 214, left: 606 };
 export const allPictures = {
-  // The top of the README and of the GitHub App.
-  '/banner.png': {
-    choose: wallCards,
-    draw: (cards) =>
-      wallPicture(cards, { width: 1280, height: 420, zoom: 2, top: 196, card: 214, left: 606 }),
-  },
+  // The top of the README.
+  '/banner.svg': { type: 'image/svg+xml', choose: wallCards, draw: (cards) => movingWall(cards, banner) },
+  // The same without movement, for example for the GitHub App.
+  '/banner.png': { choose: wallCards, draw: (cards) => wallPicture(cards, { ...banner, zoom: 2 }) },
   // Link previews of the page.
   '/social.png': {
     choose: wallCards,

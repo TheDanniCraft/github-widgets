@@ -88,6 +88,36 @@ export const pickChoice = (params, setting) =>
   setting.choices.find(({ value }) => value === params.get(setting.name))?.value ?? standardOf(setting);
 
 // A switch on the page. In the URL it is name=show or name=hide.
+// Curves with corners at the values, or rounded ones that go through the same values.
+export const curveSetting = (uselessIf) => ({
+  name: 'curve',
+  label: 'Curve',
+  choices: [
+    { value: 'straight', label: 'Straight lines' },
+    { value: 'smooth', label: 'Smooth' },
+  ],
+  uselessIf,
+});
+
+// points: [[x, y], …] from left to right. Smooth ones never go above or below the values next to them.
+export function curve(points, isSmooth) {
+  const at = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  if (!isSmooth || points.length < 3) return `M${points.map(at).join('L')}`;
+  const slopes = points.slice(1).map(([x, y], index) => (y - points[index][1]) / (x - points[index][0]));
+  const tangents = points.map((_, index) => {
+    const [before, after] = [slopes[index - 1] ?? slopes[index], slopes[index] ?? slopes[index - 1]];
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  });
+  return points.slice(1).reduce(
+    (path, [x, y], index) => {
+      const [lastX, lastY] = points[index];
+      const third = (x - lastX) / 3;
+      return `${path}C${at([lastX + third, lastY + tangents[index] * third])} ${at([x - third, y - tangents[index + 1] * third])} ${at([x, y])}`;
+    },
+    `M${at(points[0])}`,
+  );
+}
+
 export const visibility = (name, label, rules) => ({
   name,
   label,

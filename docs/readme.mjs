@@ -52,7 +52,10 @@ const valuesOf = (setting) => {
   return placeholder ? `For example \`${name}=${encodeURI(placeholder.replaceAll(', ', ','))}\`` : 'Text';
 };
 
-const options = ({ name, note, settings = [], classes = [] }) => `<details>
+const options = ({ name, note, settings: all = [], classes = [] }) => {
+  // What only the page needs is no parameter.
+  const settings = all.filter(({ staysInCode }) => !staysInCode);
+  return `<details>
 <summary><b>${name}</b></summary>
 
 ${note ? `${note}\n` : ''}
@@ -73,6 +76,7 @@ Classes: ${['card', ...classes].map((name) => `\`.${name}\``).join(', ')}
 
 </details>
 `;
+};
 
 // Replaces everything between <!-- name:start --> and <!-- name:end -->.
 const fill = (text, name, content) => {

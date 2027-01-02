@@ -1,0 +1,31 @@
+{
+  "title": "Minimal",
+  "by": "TheDanniCraft",
+  "kind": "profile",
+  "themes": {
+    "light": "catppuccin-latte",
+    "dark": "catppuccin-mocha"
+  },
+  "blocks": [
+    {
+      "type": "widget",
+      "widget": "header",
+      "values": {
+        "title": "YOUR-NAME"
+      },
+      "center": true
+    },
+    {
+      "type": "text",
+      "text": "",
+      "hint": "What do you do, in one sentence?",
+      "center": true
+    },
+    {
+      "type": "links",
+      "text": "",
+      "hint": "Website · Blog · LinkedIn",
+      "center": true
+    }
+  ]
+}

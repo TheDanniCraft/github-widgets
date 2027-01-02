@@ -1,0 +1,41 @@
+{
+  "title": "Projects",
+  "by": "TheDanniCraft",
+  "kind": "profile",
+  "themes": {
+    "light": "catppuccin-latte",
+    "dark": "catppuccin-mocha"
+  },
+  "blocks": [
+    {
+      "type": "widget",
+      "widget": "header",
+      "values": {
+        "title": "YOUR-NAME",
+        "look": "glow"
+      },
+      "center": true
+    },
+    {
+      "type": "text",
+      "text": "",
+      "hint": "What do you do, in one sentence?",
+      "center": true
+    },
+    {
+      "type": "heading",
+      "text": "Things I built",
+      "level": 2
+    },
+    {
+      "type": "text",
+      "text": "",
+      "hint": "Two or three projects you are proud of, each with a link and one sentence"
+    },
+    {
+      "type": "widget",
+      "widget": "contributions",
+      "center": true
+    }
+  ]
+}

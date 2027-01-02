@@ -133,6 +133,7 @@ export default {
   // keepsOne: true on switches keeps the last one of them on.
   // Other types: 'text' with a placeholder and a maxLength, and visibility() from src/svg.mjs for a switch.
   // isRequired: true asks for a text before people copy the code, isLink: true links the widget to it.
+  // 'icon' and 'icons' search the logos of Simple Icons. staysInCode: true is for what only the code needs, like a link.
   // section: 'A title' puts rarely needed settings behind a button with that title.
 
   // Turns your query parameters into safe values. They come from the public URL, so validate them.
@@ -149,12 +150,14 @@ export default {
   // For data from GitHub, set needsGithub: true and call github(query, variables, pick) here. It uses the
   // GraphQL API and keeps the result of pick for a while. The widget is hidden without a GITHUB_TOKEN.
   // github.read(paths, pick) does the same with the REST API, and github.avatars(people) gets profile pictures. Never show anything about private repositories.
-  // feeds(address) reads a blog. Do not open addresses from a URL in any other way, src/feeds.mjs keeps
+  // feeds(address) reads a blog, feeds.icon(address) a small picture and feeds.json(address) some JSON. Do not open addresses from a URL in any other way, src/feeds.mjs keeps
   // them away from private networks.
 
   // Optional. Example data for the page, in the same format as load returns it. Both also get the options.
   // Return undefined to show the real data instead.
   sample: () => ({ total: 128 }),
+
+  // Optional. Where a click on the widget leads, if that is not the profile: link: 'https://github.com/sponsors/{name}'
 
   // Optional. Looks at what people entered and returns { message, isProblem, choices: { setting: [{ value, label,
   // sample }] } } for the page. Settings of the type 'found' offer these choices: inspect: ({ options, feeds }) => …
@@ -168,9 +171,26 @@ export default {
 };
 ```
 
-With a `sample`, the widget is also in the pictures that the server draws: `/banner.png`, `/showcase.png` and the link previews. There is nothing to update by hand.
+With a `sample`, the widget is also in the pictures that the server draws: `/banner.svg`, `/banner.png`, `/showcase.png` and the link previews. There is nothing to update by hand.
 
 `name` contains only letters, numbers, `_` and `-`, so it is safe to use in the SVG. Keep the background transparent, people can add a card themselves, and remember that GitHub loads the SVG as an image: scripts, external fonts and external images do not work.
+
+`src/people.mjs` draws profile pictures, and `src/recent-commits.mjs` reads the public commits of the last year. Use them instead of writing your own.
+
+## Add a service to the README repair
+
+The [README repair](https://widgetbee.dev/repair) replaces the pictures of services that are gone. Add the service to `services` in `src/page/repair.mjs`: its `hosts`, and `read`, which turns an address into the `widget` with its `name` and `values`. Set `isGone: true` only if you checked that it does not answer any more. Add an address to `test/repair.test.mjs`.
+
+## Add a README template
+
+Build it in the [README creator](https://widgetbee.dev/readme), open Templates and choose "Suggest mine as a template". GitHub opens with the file filled in. Give it a short `title`, check `by` and name the file `kind-your-title.json`, for example `profile-minimal.json`. You can also write the file in `templates/` yourself.
+
+- Less is more. A header, one or two widgets and some space are enough.
+- Leave gaps. A part with a `hint` and an empty `text` shows people what fits there, and it never gets into their code.
+- Write `YOUR-NAME`, `OWNER/REPOSITORY` and `PROJECT-NAME` where everybody's own name belongs.
+- No own pictures, logos or links that advertise something.
+
+`npm test` checks every template.
 
 ## Add a theme
 

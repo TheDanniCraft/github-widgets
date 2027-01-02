@@ -18,7 +18,10 @@ export function Gallery({ widgets, suggestUrl }) {
       <div className="intro">
         <div>
           <h1>Widgets for your README</h1>
-          <p>Pick one, make it match your profile and paste the code.</p>
+          <p>
+            Pick one, make it match your profile and paste the code. Or start with a{' '}
+            <PageLink href="/readme">whole README</PageLink>.
+          </p>
         </div>
         <img src="/logo-dark.svg" alt="" width="232" height="219" />
       </div>

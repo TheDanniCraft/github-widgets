@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Accordion, Link, Spinner } from '@heroui/react';
+import { Accordion, Button, Dropdown, Label, Link, Spinner } from '@heroui/react';
 import { Builder } from './builder.jsx';
 import { readLogin } from './connect.jsx';
 import { rememberedName, rememberName } from './embed.mjs';
+import { BadgeCreator, ReadmeCreator } from './creator.jsx';
 import { Gallery } from './gallery.jsx';
 import { legalPages } from './legal.jsx';
 import { repository, support } from './links.mjs';
-import { PageLink, useRoute } from './route.jsx';
+import { ReadmeRepair } from './repair.jsx';
+import { creators, goTo, PageLink, useRoute } from './route.jsx';
 import { Broken, NotFound } from './trouble.jsx';
 
 const startTitle = document.title.includes('|')
@@ -94,12 +96,36 @@ function Questions({ widget, connectUrl, countsWidgets, open, setOpen }) {
   );
 }
 
-const FooterLink = ({ href, ...props }) =>
+const AnyLink = ({ href, ...props }) =>
   href.startsWith('/') ? (
     <PageLink className="link" href={href} {...props} />
   ) : (
     <Link href={href} {...props} />
   );
+
+// On small screens, the links do not fit next to the logo.
+const links = [...Object.entries(creators), [repository, 'GitHub'], [support, 'Support']];
+const SmallMenu = () => (
+  <Dropdown>
+    <Button isIconOnly variant="ghost" className="menu-button" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    </Button>
+    <Dropdown.Popover placement="bottom end">
+      <Dropdown.Menu
+        aria-label="Project"
+        onAction={(href) => (href.startsWith('/') ? goTo(href) : location.assign(href))}
+      >
+        {links.map(([href, name]) => (
+          <Dropdown.Item key={href} id={href} textValue={name}>
+            <Label>{name}</Label>
+          </Dropdown.Item>
+        ))}
+      </Dropdown.Menu>
+    </Dropdown.Popover>
+  </Dropdown>
+);
 
 export function App() {
   const [data, setData] = useState(null);
@@ -126,6 +152,7 @@ export function App() {
       .scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth', block: 'start' });
   }
 
+  const Creator = { '/readme': ReadmeCreator, '/badges': BadgeCreator, '/repair': ReadmeRepair }[path];
   const Legal = legalPages[path];
   const title = { '/imprint': 'Imprint', '/privacy': 'Privacy' }[path];
   const hasLegal = Boolean(data?.operator && Legal);
@@ -135,9 +162,10 @@ export function App() {
 
   useEffect(() => {
     if (isLost) document.title = 'Page not found | Widgetbee';
+    else if (creators[path]) document.title = `${creators[path]} | Widgetbee`;
     else if (hasLegal) document.title = `${title} | Widgetbee`;
     else if (data) document.title = widget ? `${widget.name} for your GitHub README | Widgetbee` : startTitle;
-  }, [data, widget, isLost, hasLegal, title]);
+  }, [data, widget, isLost, hasLegal, title, path]);
 
   return (
     <>
@@ -147,10 +175,13 @@ export function App() {
           Widgetbee
         </PageLink>
         <nav aria-label="Project">
-          <Link href={`${repository}/blob/master/CONTRIBUTING.md#add-a-widget`}>Build a widget</Link>
-          <Link href={repository}>GitHub</Link>
-          <Link href={support}>Support</Link>
+          {links.map(([href, name]) => (
+            <AnyLink key={href} href={href}>
+              {name}
+            </AnyLink>
+          ))}
         </nav>
+        <SmallMenu />
       </header>
       {isLost && <NotFound isWidget={isKnown} />}
       {data && widget && (
@@ -165,9 +196,10 @@ export function App() {
           onExplain={explainConnect}
         />
       )}
-      {data && isKnown && !widgetId && (
+      {data && isKnown && !widgetId && !Creator && (
         <Gallery widgets={data.widgets} suggestUrl={`${repository}/issues/new/choose`} />
       )}
+      {data && Creator && <Creator widgets={data.widgets} themes={data.themes} />}
       {hasLegal && <Legal {...data} />}
       {data && !isLost && !hasLegal && (
         <Questions
@@ -189,9 +221,10 @@ export function App() {
           An open source project by <Link href="https://thedannicraft.de">TheDanniCraft</Link>, not affiliated
           with GitHub.
         </p>
+        <Link href={`${repository}/blob/master/CONTRIBUTING.md#add-a-widget`}>Build a widget</Link>
         {data?.links.status && <Link href={data.links.status}>Status</Link>}
-        {data?.links.imprint && <FooterLink href={data.links.imprint}>Imprint</FooterLink>}
-        {data?.links.privacy && <FooterLink href={data.links.privacy}>Privacy</FooterLink>}
+        {data?.links.imprint && <AnyLink href={data.links.imprint}>Imprint</AnyLink>}
+        {data?.links.privacy && <AnyLink href={data.links.privacy}>Privacy</AnyLink>}
       </footer>
     </>
   );

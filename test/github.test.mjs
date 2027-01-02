@@ -196,7 +196,7 @@ test('widgets with GitHub data need a token and answer for unknown names', async
     const offered = await (await fetch(without.url + '/api/widgets')).json();
     assert.deepEqual(
       offered.map(({ id }) => id),
-      ['profile-views', 'blog-posts', 'typing-text'],
+      ['profile-views', 'header', 'badge', 'tech-stack', 'blog-posts', 'typing-text'],
     );
     for (const path of ['languages', 'contributions'])
       assert.match(await (await fetch(`${withToken.url}/${path}/Alice`)).text(), /does not know this name/);

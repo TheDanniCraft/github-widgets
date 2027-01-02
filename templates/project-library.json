@@ -1,0 +1,67 @@
+{
+  "title": "Library",
+  "by": "TheDanniCraft",
+  "kind": "project",
+  "themes": {
+    "light": "catppuccin-latte",
+    "dark": "catppuccin-mocha"
+  },
+  "blocks": [
+    {
+      "type": "widget",
+      "widget": "header",
+      "values": {
+        "title": "PROJECT-NAME"
+      },
+      "center": true
+    },
+    {
+      "type": "badges",
+      "center": true,
+      "size": "small",
+      "items": [
+        {
+          "content": "https://img.shields.io/github/v/release/OWNER/REPOSITORY?label=version",
+          "link": "https://github.com/OWNER/REPOSITORY/releases",
+          "alt": "Version"
+        },
+        {
+          "content": "https://img.shields.io/github/check-runs/OWNER/REPOSITORY/HEAD",
+          "link": "https://github.com/OWNER/REPOSITORY/actions",
+          "alt": "Checks"
+        },
+        {
+          "content": "https://img.shields.io/github/license/OWNER/REPOSITORY",
+          "link": "https://github.com/OWNER/REPOSITORY/blob/HEAD/LICENSE",
+          "alt": "License"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "",
+      "hint": "What does it do, in one sentence?"
+    },
+    {
+      "type": "heading",
+      "text": "Install",
+      "level": 2
+    },
+    {
+      "type": "code",
+      "language": "sh",
+      "text": "npm install PROJECT-NAME"
+    },
+    {
+      "type": "heading",
+      "text": "Use it",
+      "level": 2
+    },
+    {
+      "type": "code",
+      "language": "js",
+      "text": "",
+      "hint": "The shortest example that works"
+    }
+  ]
+}

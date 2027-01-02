@@ -1,3 +1,5 @@
+import { avatar, grid, gridHeight, more, pattern } from '../people.mjs';
+import { recentCommits } from '../recent-commits.mjs';
 import { escapeText, fit, frame, isShown, notice, number, pickChoice, visibility } from '../svg.mjs';
 
 const QUERY = `query ($owner: String!, $name: String!) {
@@ -6,7 +8,6 @@ const QUERY = `query ($owner: String!, $name: String!) {
 const HOUR = 60 * 60_000;
 const PER_PAGE = 100;
 const WIDTH = 440;
-const PER_ROW = 8;
 
 // People with the most commits come first. GitHub lists them that way.
 const pickPeople = ([people]) => ({
@@ -23,6 +24,17 @@ const pickPeople = ([people]) => ({
   // There are more than GitHub lists at once.
   isCut: people?.length === PER_PAGE,
 });
+
+// For a person or an organization, GitHub has no such list. Then the latest commits say who is active.
+function countPeople(commits) {
+  const people = new Map();
+  for (const { login, avatar } of commits.filter(({ login }) => login)) {
+    const person = people.get(login) || { name: login, commits: 0, isBot: false, avatar };
+    person.commits++;
+    people.set(login, person);
+  }
+  return { people: [...people.values()].sort((a, b) => b.commits - a.commits) };
+}
 
 const layout = {
   name: 'layout',
@@ -55,33 +67,12 @@ const measure = (options, data = {}) => {
   const places = Math.max(1, shown.length + (rest ? 1 : 0));
   return {
     width: WIDTH,
-    height: options.layout === 'grid' ? Math.ceil(places / PER_ROW) * 56 - 4 : Math.ceil(places / 2) * 48,
+    height: options.layout === 'grid' ? gridHeight(places) : Math.ceil(places / 2) * 48,
   };
 };
 
-// The picture of a person, or the first letter of the name.
-function avatar({ name, picture }, index, x, y, radius, accent) {
-  const circle = `cx="${x}" cy="${y}" r="${radius}"`;
-  if (!picture)
-    return `<circle class="picture" ${circle} fill="${accent}" opacity=".2"/><text x="${x}" y="${(y + radius * 0.32).toFixed(1)}" font-size="${(radius * 0.9).toFixed(1)}" font-weight="700" text-anchor="middle" fill="${accent}">${escapeText(name.slice(0, 1).toUpperCase())}</text>`;
-  return `<clipPath id="person-${index}"><circle ${circle}/></clipPath><image class="picture" x="${x - radius}" y="${y - radius}" width="${radius * 2}" height="${radius * 2}" clip-path="url(#person-${index})" href="${escapeText(picture)}"/>`;
-}
-
-const more = (rest, x, y, radius, text) =>
-  `<g class="more"><circle cx="${x}" cy="${y}" r="${radius}" fill="${text}" opacity=".12"/><text x="${x}" y="${y + 4}" font-size="12" font-weight="700" text-anchor="middle">${rest}</text></g>`;
-
 const layouts = {
-  grid: (shown, rest, { text, accent }) => {
-    const place = (index) => [24 + (index % PER_ROW) * 56, 26 + Math.floor(index / PER_ROW) * 56];
-    return (
-      shown
-        .map(
-          (person, index) =>
-            `<g class="person"><title>${escapeText(person.name)}</title>${avatar(person, index, ...place(index), 23, accent)}</g>`,
-        )
-        .join('') + (rest && more(rest, ...place(shown.length), 23, text))
-    );
-  },
+  grid,
   list: (shown, rest, { text, accent }) => {
     const place = (index) => [22 + (index % 2) * 224, 24 + Math.floor(index / 2) * 48];
     return (
@@ -95,15 +86,14 @@ const layouts = {
   },
 };
 
-// Example pictures with a pattern, like GitHub has them for people without a picture.
-function pattern(index) {
-  const color = ['#8839ef', '#1e66f5', '#179299', '#df8e1d', '#e64553', '#40a02b', '#ea76cb'][index % 7];
-  const cells = Array.from({ length: 15 }, (_, cell) => {
-    if (((index + 3) * (cell + 7) * 2654435761) % 4294967296 < 2_000_000_000) return '';
-    const [column, row] = [cell % 3, Math.floor(cell / 3)];
-    return `M${column + 1} ${row + 1}h1v1h-1zM${5 - column} ${row + 1}h1v1h-1z`;
-  });
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7" shape-rendering="crispEdges"><path fill="#eceef1" d="M0 0h7v7H0z"/><path fill="${color}" d="${cells.join('')}"/></svg>`)}`;
+// Only the pictures that are shown.
+async function withPictures(data, github, options) {
+  const { shown } = choose(options, data);
+  const pictures = new Map((await github.avatars(shown)).map(({ name, picture }) => [name, picture]));
+  return {
+    ...data,
+    people: data.people.map((person) => ({ ...person, picture: pictures.get(person.name) })),
+  };
 }
 
 export default {
@@ -111,9 +101,10 @@ export default {
   path: 'contributors',
   name: 'Contributors',
   category: 'Projects',
-  description: 'Shows the people who contributed to a repository, with their profile pictures.',
-  note: 'Works for public repositories. Who has the most commits comes first, and only people with a GitHub account appear. GitHub updates its list every few hours.',
-  subject: 'repository',
+  description:
+    'Shows the people who contributed to a repository or to all projects of an organization, with their profile pictures.',
+  note: 'Works for public repositories. Who has the most commits comes first, and only people with a GitHub account appear. Enter only a name instead of OWNER/REPOSITORY to see who was active in the repositories of an organization or a person in the last year. The list updates every few hours.',
+  subject: 'any',
   width: WIDTH,
   height: 108,
   size: measure,
@@ -127,6 +118,10 @@ export default {
   classes: ['person', 'picture', 'name', 'commits', 'more'],
   load: async ({ name, github, options }) => {
     const [owner, repository] = name.toLowerCase().split('/');
+    if (!repository) {
+      const commits = await recentCommits(github, owner);
+      return commits ? withPictures(countPeople(commits), github, options) : {};
+    }
     // The token of a connected account may see private repositories. Everyone can see the widget, so they stay out.
     const isPublic = await github(QUERY, { owner, name: repository }, ({ repository }) =>
       Boolean(repository && !repository.isPrivate),
@@ -137,13 +132,7 @@ export default {
       pickPeople,
       { freshFor: 6 * HOUR },
     );
-    // Only the pictures that are shown.
-    const { shown } = choose(options, data);
-    const pictures = new Map((await github.avatars(shown)).map(({ name, picture }) => [name, picture]));
-    return {
-      ...data,
-      people: data.people.map((person) => ({ ...person, picture: pictures.get(person.name) })),
-    };
+    return withPictures(data, github, options);
   },
   sample: () => ({
     people: [

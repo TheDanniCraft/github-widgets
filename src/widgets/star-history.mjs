@@ -1,4 +1,14 @@
-import { frame, isShown, notice, number, pickChoice, short, visibility } from '../svg.mjs';
+import {
+  curve,
+  curveSetting,
+  frame,
+  isShown,
+  notice,
+  number,
+  pickChoice,
+  short,
+  visibility,
+} from '../svg.mjs';
 
 const QUERY = `query ($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) { isPrivate createdAt stargazerCount }
@@ -24,6 +34,7 @@ const range = {
     { value: 'year', label: 'Last year' },
   ],
 };
+const shape = curveSetting({ layout: 'bars' });
 const total = visibility('total', 'Total');
 const axes = visibility('axes', 'Scale and dates');
 
@@ -98,9 +109,10 @@ export default {
   height: 190,
   size: measure,
   needsGithub: true,
-  settings: [layout, range, total, axes],
+  settings: [layout, shape, range, total, axes],
   options: (params) => ({
     layout: pickChoice(params, layout),
+    curve: pickChoice(params, shape),
     range: pickChoice(params, range),
     total: isShown(params, total),
     axes: isShown(params, axes),
@@ -144,7 +156,9 @@ export default {
     if (!weeks) return notice(size, 'No public repository with this name', text);
     if (weeks.length < 2 || !stars) return notice(size, 'No stars yet', text);
     const isBars = options.layout === 'bars';
-    const groups = group(weeks, isBars ? 48 : 100);
+    const isSmooth = !isBars && options.curve === 'smooth';
+    // Many points close together look like stairs, however round the line between them is.
+    const groups = group(weeks, isBars ? 48 : isSmooth ? 16 : 100);
     let sum = Math.max(0, stars - weeks.reduce((all, [, count]) => all + count, 0));
     const values = groups.map(([, count]) => (isBars ? count : (sum += count)));
     const marks = scale(Math.max(...values));
@@ -154,7 +168,10 @@ export default {
     const step = (RIGHT - left) / (isBars ? groups.length : groups.length - 1);
     const x = (index) => left + index * step;
     const y = (value) => bottom - (value / marks.at(-1)) * 110;
-    const points = values.map((value, index) => `${x(index).toFixed(1)} ${y(value).toFixed(1)}`).join('L');
+    const line = curve(
+      values.map((value, index) => [x(index), y(value)]),
+      isSmooth,
+    );
     const chart = isBars
       ? values
           .map(
@@ -162,7 +179,7 @@ export default {
               `<rect class="bar" x="${(x(index) + step * 0.15).toFixed(1)}" y="${y(value).toFixed(1)}" width="${(step * 0.7).toFixed(1)}" height="${(bottom - y(value)).toFixed(1)}" rx="${Math.min(3, step * 0.3).toFixed(1)}" fill="${accent}"/>`,
           )
           .join('')
-      : `${options.layout === 'area' ? `<path class="area" d="M${points}L${RIGHT} ${bottom}L${left} ${bottom}Z" fill="${accent}" opacity=".2"/>` : ''}<path class="line" d="M${points}" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+      : `${options.layout === 'area' ? `<path class="area" d="${line}L${RIGHT} ${bottom}L${left} ${bottom}Z" fill="${accent}" opacity=".2"/>` : ''}<path class="line" d="${line}" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
     return frame(
       size,
       { title: `Star history of ${name}`, description: `${number(stars)} stars`, text },
