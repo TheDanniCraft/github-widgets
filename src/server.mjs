@@ -7,7 +7,7 @@ import { githubConnections } from './connections.mjs';
 import { feedClient } from './feeds.mjs';
 import { githubClient } from './github.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
-import { socialPicture } from './social.mjs';
+import { allPictures, lookOf, socialPicture } from './social.mjs';
 import { applyStyle, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
 import { usageStats } from './usage.mjs';
@@ -196,25 +196,47 @@ export function createApp(
     return applyStyle(svg, widget.size?.(options, data) || widget, style);
   };
 
-  // The pictures for link previews show the example of a widget, so each one is drawn only once.
+  // The pictures for link previews and the README show the examples of the widgets, so each one is drawn only once.
   const pictures = new Map();
-  const socialPreview = (widget) => {
-    const draw = async () => {
-      const name = exampleNames[widget.subject || 'user'];
-      const style = new URLSearchParams({ theme: 'catppuccin-latte' });
-      const svg = await renderSvg(widget, name, style, { sample: true });
-      return socialPicture({ name: widget.name, description: widget.description, widget: svg });
-    };
-    if (!pictures.has(widget.id))
+  const drawOnce = (key, draw) => {
+    if (!pictures.has(key))
       pictures.set(
-        widget.id,
+        key,
         draw().catch((error) => {
-          pictures.delete(widget.id);
+          pictures.delete(key);
           throw error;
         }),
       );
-    return pictures.get(widget.id);
+    return pictures.get(key);
   };
+  const exampleOf = (widget, style) =>
+    renderSvg(widget, exampleNames[widget.subject || 'user'], new URLSearchParams(style), { sample: true });
+  const socialPreview = (widget) =>
+    drawOnce(widget.id, async () => {
+      const { name, description } = widget;
+      return socialPicture({
+        name,
+        description,
+        widget: await exampleOf(widget, { theme: 'catppuccin-latte' }),
+      });
+    });
+  const pictureOfAll = (path) =>
+    drawOnce(path, async () => {
+      const shown = widgets.filter(({ sample }) => sample);
+      // After all widgets, the ones with several layouts come again in their second one.
+      const others = shown.flatMap((widget) => {
+        const layout = widget.settings?.find(({ name }) => name === 'layout')?.choices[1]?.value;
+        return layout ? { widget, layout } : [];
+      });
+      const cards = [...shown.map((widget) => ({ widget })), ...others].map(
+        async ({ widget, layout }, index) => ({
+          name: widget.name,
+          isRepeated: Boolean(layout),
+          widget: await exampleOf(widget, { theme: lookOf(index).theme, ...(layout && { layout }) }),
+        }),
+      );
+      return allPictures[path](await Promise.all(cards));
+    });
 
   const redirect = (res, location, cookie) => {
     res.writeHead(303, { Location: location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie });
@@ -350,6 +372,8 @@ export function createApp(
         if (!widget) return notFound();
         return sendPage(url.pathname, `${widget.name} for your GitHub README`, widget.description);
       }
+      if (Object.hasOwn(allPictures, url.pathname))
+        return send(200, 'image/png', await pictureOfAll(url.pathname), 'public, max-age=3600');
       if (first === 'social' && !rest.length && second?.endsWith('.png')) {
         const widget = byId.get(second.slice(0, -4));
         if (!widget?.sample) return notFound();
