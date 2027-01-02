@@ -149,7 +149,7 @@ test('the built page is served with caching for hashed files only', async () => 
       assert.equal((await request('/widgets/profile-views')).status, status);
       if (status !== 200) continue;
       const widgetPage = await (await request('/widgets/profile-views')).text();
-      assert.match(widgetPage, /<title>Profile views for your README \| Widgetbee<\/title>/);
+      assert.match(widgetPage, /<title>Profile views for your GitHub README \| Widgetbee<\/title>/);
       assert.match(widgetPage, /content="Shows how often/);
       for (const path of ['/widgets/nope', '/nope', '/a/b/c', '/preview/nope.svg']) {
         const url = `http://127.0.0.1:${app.address().port}${path}`;
@@ -167,6 +167,51 @@ test('the built page is served with caching for hashed files only', async () => 
       assert.match((await request('/assets/app-123.js')).headers.get('cache-control'), /immutable/);
       for (const path of ['/assets/nope.js', '/..%2fpackage.json', '/assets'])
         assert.equal((await request(path)).status, 404, path);
+    } finally {
+      await new Promise((resolve) => app.close(resolve));
+    }
+  }
+  rmSync(page, { recursive: true });
+});
+
+test('search engines and link previews get full addresses only when the instance knows its own', async () => {
+  const page = mkdtempSync(join(tmpdir(), 'widgetbee-page-'));
+  writeFileSync(
+    join(page, 'index.html'),
+    '<head><title>Widgetbee</title><meta name="description" content="All widgets" /></head>',
+  );
+  for (const [publicUrl, origin] of [
+    ['https://widgets.example.com/', 'https://widgets.example.com'],
+    [undefined, undefined],
+    ['javascript:alert(1)', undefined],
+    ['"><script>', undefined],
+  ]) {
+    const app = createApp(sqliteStore(':memory:'), { page, publicUrl });
+    app.listen(0, '127.0.0.1');
+    await once(app, 'listening');
+    const request = (path) => fetch(`http://127.0.0.1:${app.address().port}${path}`);
+    try {
+      const start = await (await request('/?github=connected')).text();
+      assert.match(start, /property="og:title" content="Widgetbee"/);
+      assert.match(start, /property="og:description" content="All widgets"/);
+      const widget = await (await request('/widgets/profile-views')).text();
+      assert.match(widget, /property="og:title" content="Profile views for your GitHub README \| Widgetbee"/);
+      const sitemap = await request('/sitemap.xml');
+      const robots = await request('/robots.txt');
+      if (!origin) {
+        assert.doesNotMatch(start, /canonical|og:image|og:url|<script/);
+        assert.equal(sitemap.status, 404);
+        assert.equal(robots.status, 404);
+        continue;
+      }
+      assert.ok(start.includes(`<link rel="canonical" href="${origin}/" />`));
+      assert.ok(start.includes(`property="og:image" content="${origin}/social.png"`));
+      assert.ok(widget.includes(`<link rel="canonical" href="${origin}/widgets/profile-views" />`));
+      const addresses = [...(await sitemap.text()).matchAll(/<loc>([^<]*)/g)].map(([, address]) => address);
+      assert.equal(addresses[0], `${origin}/`);
+      for (const address of addresses)
+        assert.equal((await request(address.slice(origin.length))).status, 200, address);
+      assert.ok((await robots.text()).includes(`Sitemap: ${origin}/sitemap.xml`));
     } finally {
       await new Promise((resolve) => app.close(resolve));
     }
@@ -289,4 +334,52 @@ test('broken or conflicting widgets fail at startup', () => {
   assert.throws(() => start([{ ...greeting, path: 'api' }]), /already taken/);
   assert.throws(() => start([{ ...greeting, render: undefined }]), /missing "render"/);
   assert.throws(() => start([{ ...greeting, settings: [{ name: 'css' }] }]), /every widget has it/);
+});
+
+test('a new widget gets its page, its place in the sitemap and its own link preview', async () => {
+  const page = mkdtempSync(join(tmpdir(), 'widgetbee-'));
+  writeFileSync(join(page, 'index.html'), '<head><title>Widgetbee</title></head>');
+  let drawn = 0;
+  const added = {
+    id: 'brand-new',
+    path: 'brand-new',
+    name: 'Brand <new>',
+    category: 'Profile',
+    description: 'Was not there before.',
+    width: 200,
+    height: 40,
+    load: async () => ({}),
+    sample: () => ({}),
+    render: () => {
+      drawn++;
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40" viewBox="0 0 200 40"><text y="24">New</text></svg>';
+    },
+  };
+  const origin = 'https://widgets.example.com';
+  const widgets = [added, { ...added, id: 'no-example', path: 'no-example', sample: undefined }];
+  const app = createApp(sqliteStore(':memory:'), { page, publicUrl: origin, widgets });
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
+  const request = (path) => fetch(`http://127.0.0.1:${app.address().port}${path}`);
+  try {
+    assert.ok(
+      (await (await request('/sitemap.xml')).text()).includes(`<loc>${origin}/widgets/brand-new</loc>`),
+    );
+    const html = await (await request('/widgets/brand-new')).text();
+    assert.ok(html.includes(`property="og:image" content="${origin}/social/brand-new.png"`));
+    const pictures = await Promise.all([1, 2].map(() => request('/social/brand-new.png')));
+    for (const picture of pictures) {
+      assert.equal(picture.headers.get('content-type'), 'image/png');
+      const bytes = Buffer.from(await picture.arrayBuffer());
+      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
+    }
+    assert.equal(drawn, 1);
+    const plain = await (await request('/widgets/no-example')).text();
+    assert.ok(plain.includes(`property="og:image" content="${origin}/social.png"`));
+    for (const path of ['/social/no-example.png', '/social/unknown.png', '/social/brand-new.svg'])
+      assert.equal((await request(path)).status, 404, path);
+  } finally {
+    await new Promise((resolve) => app.close(resolve));
+    rmSync(page, { recursive: true });
+  }
 });

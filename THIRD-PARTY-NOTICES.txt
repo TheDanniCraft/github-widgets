@@ -27,4 +27,6 @@ SOFTWARE.
 
 The page uses the fonts Gabarito (Copyright 2023 The Gabarito Project Authors, https://github.com/naipefoundry/gabarito) and Figtree (Copyright 2022 The Figtree Project Authors, https://github.com/erikdkennedy/figtree), both under the SIL Open Font License 1.1: https://openfontlicense.org
 
+The pictures for link previews also use JetBrains Mono (Copyright 2020 The JetBrains Mono Project Authors, https://github.com/JetBrains/JetBrainsMono) under the same license. The files in src/fonts are reduced to Latin letters, their license is next to them. The pictures are drawn with resvg (https://github.com/thx/resvg-js) under the Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/
+
 The licenses of all JavaScript and CSS packages in the page are listed in /licenses.txt of every running instance.

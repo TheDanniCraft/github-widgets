@@ -1,0 +1,99 @@
+<!doctype html>
+<!-- Source of src/page/public/social.png, the picture for link previews. Run "npm run build" and "npm start", open this file in a browser and capture 1200 x 630 pixels. -->
+<meta charset="utf-8" />
+<link rel="stylesheet" href="../node_modules/@fontsource-variable/gabarito/index.css" />
+<link rel="stylesheet" href="../node_modules/@fontsource-variable/figtree/index.css" />
+<style>
+  body {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    margin: 0;
+    overflow: hidden;
+    background: #ffc21a;
+    color: #241a02;
+    font: 500 24px/1.4 'Figtree Variable';
+  }
+  h1 {
+    position: absolute;
+    top: 116px;
+    left: 72px;
+    margin: 0;
+    font: 800 90px/0.98 'Gabarito Variable';
+    letter-spacing: -0.035em;
+  }
+  p {
+    position: absolute;
+    top: 222px;
+    left: 76px;
+    margin: 0;
+  }
+  /* The cards turn around one point below the banner, like cards in a hand. */
+  figure {
+    position: absolute;
+    top: 306px;
+    left: 455px;
+    display: flex;
+    align-items: center;
+    width: 290px;
+    height: 290px;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0 20px;
+    overflow: hidden;
+    border-radius: 24px;
+    box-shadow: 0 0 0 6px #ffc21a;
+    transform: rotate(var(--turn));
+    transform-origin: 50% 900px;
+  }
+  figure img {
+    flex: none;
+    width: var(--size, 100%);
+  }
+  header {
+    position: absolute;
+    top: 48px;
+    left: 74px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font: 700 34px/1 'Gabarito Variable';
+    letter-spacing: -0.02em;
+  }
+  header img {
+    width: 54px;
+  }
+</style>
+<h1>Widgets for your README</h1>
+<p>Free and open source.</p>
+<figure style="--turn: -26deg; --size: 470px; background: #0d1117">
+  <img
+    src="http://localhost:3000/preview/languages.svg?username=octocat&amp;sample=true&amp;theme=tokyonight&amp;layout=ring&amp;colors=github"
+    alt=""
+  />
+</figure>
+<figure style="--turn: -13deg; --size: 290px; background: #fff">
+  <img
+    src="http://localhost:3000/preview/github-stats.svg?username=octocat&amp;sample=true&amp;theme=shadow_red&amp;layout=list"
+    alt=""
+  />
+</figure>
+<figure style="--turn: 0deg; --size: 660px; background: #0d1117">
+  <img
+    src="http://localhost:3000/preview/contributions.svg?username=octocat&amp;sample=true&amp;theme=gruvbox&amp;layout=dots"
+    alt=""
+  />
+</figure>
+<figure style="--turn: 13deg; --size: 520px; background: #fff">
+  <img
+    src="http://localhost:3000/preview/star-history.svg?username=octocat/hello-world&amp;sample=true&amp;theme=vue&amp;layout=bars&amp;axes=hide"
+    alt=""
+  />
+</figure>
+<figure style="--turn: 26deg; --size: 100%; background: #fff">
+  <img
+    src="http://localhost:3000/preview/profile-views.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte"
+    alt=""
+  />
+</figure>
+<header><img src="../src/page/public/logo-dark.svg" alt="" />Widgetbee</header>

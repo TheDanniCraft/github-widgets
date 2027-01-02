@@ -23,6 +23,7 @@
     "prepare": "husky || true"
   },
   "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
     "redis": "^6.4.0"
   },
   "homepage": "https://widgetbee.dev",

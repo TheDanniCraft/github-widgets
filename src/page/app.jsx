@@ -8,7 +8,9 @@ import { repository, support } from './links.mjs';
 import { PageLink, useRoute } from './route.jsx';
 import { Broken, NotFound } from './trouble.jsx';
 
-const startTitle = document.title.includes('|') ? 'Widgetbee: widgets for your README' : document.title;
+const startTitle = document.title.includes('|')
+  ? 'Widgetbee: free widgets for your GitHub README'
+  : document.title;
 
 const load = (path) =>
   fetch(path).then((response) => {
@@ -137,7 +139,7 @@ export function App() {
   useEffect(() => {
     if (isLost) document.title = 'Page not found | Widgetbee';
     else if (hasLegal) document.title = `${title} | Widgetbee`;
-    else if (data) document.title = widget ? `${widget.name} for your README | Widgetbee` : startTitle;
+    else if (data) document.title = widget ? `${widget.name} for your GitHub README | Widgetbee` : startTitle;
   }, [data, widget, isLost, hasLegal, title]);
 
   return (
