@@ -374,6 +374,21 @@ test('a new widget gets its page, its place in the sitemap and its own link prev
       assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
     }
     assert.equal(drawn, 1);
+    // The pictures with all widgets leave out the ones without an example and are drawn once as well.
+    for (const [path, width, height] of [
+      ['/banner.png', 2560, 840],
+      ['/social.png', 1200, 630],
+      ['/showcase.png', 2560],
+    ]) {
+      const before = drawn;
+      for (const picture of await Promise.all([1, 2].map(() => request(path)))) {
+        assert.equal(picture.headers.get('content-type'), 'image/png', path);
+        const bytes = Buffer.from(await picture.arrayBuffer());
+        assert.equal(bytes.readUInt32BE(16), width, path);
+        if (height) assert.equal(bytes.readUInt32BE(20), height, path);
+      }
+      assert.equal(drawn, before + 1, path);
+    }
     const plain = await (await request('/widgets/no-example')).text();
     assert.ok(plain.includes(`property="og:image" content="${origin}/social.png"`));
     for (const path of ['/social/no-example.png', '/social/unknown.png', '/social/brand-new.svg'])

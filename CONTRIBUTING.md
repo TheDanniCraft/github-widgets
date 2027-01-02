@@ -168,6 +168,8 @@ export default {
 };
 ```
 
+With a `sample`, the widget is also in the pictures that the server draws: `/banner.png`, `/showcase.png` and the link previews. There is nothing to update by hand.
+
 `name` contains only letters, numbers, `_` and `-`, so it is safe to use in the SVG. Keep the background transparent, people can add a card themselves, and remember that GitHub loads the SVG as an image: scripts, external fonts and external images do not work.
 
 ## Add a theme

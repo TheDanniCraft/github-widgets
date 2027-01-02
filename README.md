@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://widgetbee.dev"><img src="docs/banner.png" alt="Widgetbee: Widgets for your README" width="100%"></a>
+<a href="https://widgetbee.dev"><img src="https://widgetbee.dev/banner.png" alt="Widgetbee: Widgets for your README" width="100%"></a>
 
 <a href="https://donate.thedannicraft.de/top/widgetbee/visit"><img src="https://donate.thedannicraft.de/readme/top.svg?project=widgetbee" alt="Sponsor of the month"></a>
 
@@ -474,19 +474,20 @@ npm run dev
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, the pull request rules and how to build a widget. Questions go to the [discussions](https://github.com/TheDanniCraft/widgetbee/discussions), security problems to [SECURITY.md](SECURITY.md).
 
-| Path                | Purpose                                           |
-| ------------------- | ------------------------------------------------- |
-| `src/server.mjs`    | HTTP server and routes                            |
-| `src/widgets/`      | One file per widget, plus the list of all widgets |
-| `src/stores.mjs`    | SQLite and Redis storage                          |
-| `src/themes.mjs`    | Theme palettes                                    |
-| `src/style.mjs`     | Colors, card and CSS that every widget shares     |
-| `src/settings.mjs`  | Rules for the settings on the page                |
-| `src/usage.mjs`     | Optional statistics with Umami                    |
-| `src/page/`         | The page, built with React and HeroUI             |
-| `test/`             | Tests                                             |
-| `docs/generate.mjs` | Regenerates the theme pictures                    |
-| `docs/readme.mjs`   | Writes the widgets and options into this README   |
+| Path                | Purpose                                                    |
+| ------------------- | ---------------------------------------------------------- |
+| `src/server.mjs`    | HTTP server and routes                                     |
+| `src/widgets/`      | One file per widget, plus the list of all widgets          |
+| `src/stores.mjs`    | SQLite and Redis storage                                   |
+| `src/themes.mjs`    | Theme palettes                                             |
+| `src/style.mjs`     | Colors, card and CSS that every widget shares              |
+| `src/settings.mjs`  | Rules for the settings on the page                         |
+| `src/social.mjs`    | Banner, overview and link previews, drawn from the widgets |
+| `src/usage.mjs`     | Optional statistics with Umami                             |
+| `src/page/`         | The page, built with React and HeroUI                      |
+| `test/`             | Tests                                                      |
+| `docs/generate.mjs` | Regenerates the theme pictures                             |
+| `docs/readme.mjs`   | Writes the widgets and options into this README            |
 
 ## Sponsors
 
