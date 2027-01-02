@@ -7,6 +7,7 @@ import { githubConnections } from './connections.mjs';
 import { feedClient } from './feeds.mjs';
 import { githubClient } from './github.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
+import { socialPicture } from './social.mjs';
 import { applyStyle, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
 import { usageStats } from './usage.mjs';
@@ -78,7 +79,7 @@ const readPublicUrl = (text) => {
 };
 
 // Link previews in chats and social networks, and the one address of a page for search engines.
-function withPreview(html, path, origin) {
+function withPreview(html, path, origin, picture) {
   const title = html.match(/<title>([^<]*)/)?.[1] || 'Widgetbee';
   const description = html.match(/name="description"\s+content="([^"]*)/)?.[1] || '';
   const tags = [
@@ -89,10 +90,10 @@ function withPreview(html, path, origin) {
     ...(origin
       ? [
           ['property="og:url"', origin + path],
-          ['property="og:image"', `${origin}/social.png`],
+          ['property="og:image"', origin + picture],
           ['property="og:image:width"', '1200'],
           ['property="og:image:height"', '630'],
-          ['property="og:image:alt"', 'Widgetbee: widgets for your README'],
+          ['property="og:image:alt"', title],
           ['name="twitter:card"', 'summary_large_image'],
         ]
       : []),
@@ -114,6 +115,8 @@ const subjects = {
   repository: /^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/(?!\.{1,2}$)[a-zA-Z0-9._-]{1,100}$/,
   none: /^$/,
 };
+
+const exampleNames = { user: 'octocat', repository: 'octocat/hello-world', none: '' };
 
 export function createApp(
   store = sqliteStore(resolve(root, '../data/counters.sqlite')),
@@ -190,6 +193,26 @@ export function createApp(
     return applyStyle(svg, widget.size?.(options, data) || widget, style);
   };
 
+  // The pictures for link previews show the example of a widget, so each one is drawn only once.
+  const pictures = new Map();
+  const socialPreview = (widget) => {
+    const draw = async () => {
+      const name = exampleNames[widget.subject || 'user'];
+      const style = new URLSearchParams({ theme: 'catppuccin-latte' });
+      const svg = await renderSvg(widget, name, style, { sample: true });
+      return socialPicture({ name: widget.name, description: widget.description, widget: svg });
+    };
+    if (!pictures.has(widget.id))
+      pictures.set(
+        widget.id,
+        draw().catch((error) => {
+          pictures.delete(widget.id);
+          throw error;
+        }),
+      );
+    return pictures.get(widget.id);
+  };
+
   const redirect = (res, location, cookie) => {
     res.writeHead(303, { Location: location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie });
     res.end();
@@ -262,7 +285,9 @@ export function createApp(
     const sendPage = (path, ...head) => {
       const [type, html] = files.get('/index.html');
       const text = head.length ? withTitle(html.toString(), ...head) : html.toString();
-      return send(200, type, withPreview(text, path, origin), 'no-cache');
+      const widget = byId.get(path.split('/')[2]);
+      const picture = widget?.sample ? `/social/${widget.id}.png` : '/social.png';
+      return send(200, type, withPreview(text, path, origin, picture), 'no-cache');
     };
     // People get the page, which shows that nothing is here. Everything else gets a short text.
     const notFound = () =>
@@ -321,6 +346,11 @@ export function createApp(
         const widget = byId.get(second);
         if (!widget) return notFound();
         return sendPage(url.pathname, `${widget.name} for your GitHub README`, widget.description);
+      }
+      if (first === 'social' && !rest.length && second?.endsWith('.png')) {
+        const widget = byId.get(second.slice(0, -4));
+        if (!widget?.sample) return notFound();
+        return send(200, 'image/png', await socialPreview(widget), 'public, max-age=3600');
       }
       // Previews never count.
       if (first === 'preview' && !rest.length && second?.endsWith('.svg')) {
