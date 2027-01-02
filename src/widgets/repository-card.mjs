@@ -13,6 +13,8 @@ import {
 
 const DAY = 86_400_000;
 const PARTS = 26;
+// The most lines of a description.
+const LINES = 3;
 
 // The commits of the last year in parts of two weeks, all in one request.
 function buildQuery(day, withCommits = true) {
@@ -78,6 +80,7 @@ const activity = visibility('activity', 'Commits of the last year');
 // The compact layout has room for three facts, so the later ones only count if earlier ones are hidden.
 const full = (...names) => ({
   layout: 'compact',
+  zeros: 'show',
   ...Object.fromEntries(names.map((name) => [name, 'show'])),
 });
 const facts = [
@@ -96,6 +99,18 @@ const facts = [
     ],
   ],
 ].map(([name, label, uselessIf]) => visibility(name, label, { uselessIf }));
+const zeros = visibility('zeros', 'Numbers that are zero', {
+  help: 'Hide them for a new project. Each number appears by itself as soon as there is something to count.',
+});
+const about = {
+  name: 'about',
+  label: 'Own description',
+  help: 'Replaces the one from GitHub, for example because that one is too long.',
+  type: 'text',
+  placeholder: 'What it does, in one sentence',
+  maxLength: 240,
+  uselessIf: [{ layout: 'compact' }, { description: 'hide' }],
+};
 
 const sizes = {
   card: ({ description, facts, activity }) => ({
@@ -116,9 +131,19 @@ const sizes = {
 
 // How many lines the description needs, so that a short one leaves no gap.
 const countLines = ({ layout, description }, { description: text }) =>
-  description ? wrap(text || '', layout === 'banner' ? 78 : 62, 2).length : 0;
-const measure = (options, repository = {}) =>
-  sizes[options.layout]({ ...options, description: countLines(options, repository) });
+  description ? wrap(text || '', layout === 'banner' ? 78 : 62, LINES).length : 0;
+
+// Repositories without code have no language.
+const shownFacts = ({ facts, zeros }, repository) =>
+  facts.filter((name) => (name === 'language' ? repository.language : zeros || repository[name]));
+
+// Before the repository is known, everything gets its space.
+const complete = (options, repository = {}) => ({
+  ...options,
+  description: countLines(options, { description: options.about || repository.description }),
+  ...(repository.title && { facts: shownFacts(options, repository) }),
+});
+const measure = (options, repository) => sizes[options.layout](complete(options, repository));
 
 // 16 by 16, drawn as lines.
 const icons = {
@@ -135,12 +160,10 @@ const icon = (name, x, y, size, color) =>
 
 // Language, stars and so on in one line. Every part takes the space that its text needs.
 function line(repository, { facts, accent }, size, top) {
-  const parts = facts
-    .filter((name) => name !== 'language' || repository.language)
-    .map((name) => {
-      const text = name === 'language' ? fit(repository.language.name, 18) : short(repository[name]);
-      return { name, text, space: size * 1.5 + text.length * size * 0.6 };
-    });
+  const parts = facts.map((name) => {
+    const text = name === 'language' ? fit(repository.language.name, 18) : short(repository[name]);
+    return { name, text, space: size * 1.5 + text.length * size * 0.6 };
+  });
   const gap = size * 1.3;
   let x = 4;
   return parts
@@ -204,7 +227,7 @@ const layouts = {
       icon('repository', 4, 4, 16, options.accent),
       `<text x="28" y="17" font-size="15" font-weight="700">${title(repository, options, Math.floor(room / 9) - archived.length)}<tspan class="archived" font-weight="400" opacity=".75">${archived}</tspan></text>`,
       version && tag(version, 418, 2, 11, options.accent),
-      options.description && paragraph(wrap(repository.description, 62, 2), 4, 44, 11, 17),
+      options.description && paragraph(wrap(repository.description, 62, LINES), 4, 44, 11, 17),
       line(repository, options, 12, facts),
       options.activity &&
         `<text class="commits" x="4" y="${height - 58}" font-size="10" opacity=".75">${commitText(repository)}</text>${skyline(repository.commits, options, 2, height - 2, 416, 46)}`,
@@ -225,7 +248,7 @@ const layouts = {
         `<text class="owner" x="6" y="22" font-size="17" opacity=".75">${escapeText(repository.owner)}</text>`,
       version && tag(version, 716, 4, 14, options.accent),
       `<text class="name" x="3" y="${top + 50}" font-size="${size}" font-weight="700">${escapeText(name)}</text>`,
-      options.description && paragraph(wrap(repository.description, 78, 2), 6, top + 84, 15, 21),
+      options.description && paragraph(wrap(repository.description, 78, LINES), 6, top + 84, 15, 21),
       `<g transform="translate(2 0)">${line(repository, options, 15, facts)}</g>`,
       options.activity &&
         `${skyline(repository.commits, options, 2, height - 2, 716, 84)}<text class="commits" x="716" y="${facts + 14}" font-size="12" text-anchor="end" opacity=".75">${commitText(repository)}</text>`,
@@ -247,13 +270,16 @@ export default {
   height: 294,
   size: measure,
   needsGithub: true,
-  settings: [layout, activity, release, owner, description, ...facts],
+  settings: [layout, activity, release, owner, description, about, ...facts, zeros],
   options: (params) => ({
     layout: pickChoice(params, layout),
     activity: isShown(params, activity),
     release: isShown(params, release),
     owner: isShown(params, owner),
     description: isShown(params, description),
+    // Without characters that are not allowed in the picture.
+    about: fit((params.get('about') || '').slice(0, about.maxLength).trim(), Infinity),
+    zeros: isShown(params, zeros),
     facts: facts.filter((fact) => isShown(params, fact)).map(({ name }) => name),
   }),
   classes: [
@@ -285,12 +311,13 @@ export default {
     stars: 1284,
     forks: 96,
     issues: 12,
-    pulls: 3,
+    pulls: 0,
     release: 'v2.4.0',
     commits: [3, 6, 4, 9, 14, 8, 5, 2, 0, 3, 7, 12, 18, 11, 9, 6, 8, 15, 22, 17, 12, 9, 14, 19, 26, 21],
   }),
-  render: (repository, { text, accent, ...options }) => {
-    const size = measure(options, repository);
+  render: (found, { text, accent, ...options }) => {
+    const size = measure(options, found);
+    const repository = { ...found, ...(options.about && { description: options.about }) };
     if (!repository.title) return notice(size, 'No public repository with this name', text);
     return frame(
       size,
@@ -299,11 +326,7 @@ export default {
         description: `${repository.description} Stars: ${number(repository.stars)}, forks: ${number(repository.forks)}`,
         text,
       },
-      layouts[options.layout](
-        repository,
-        { ...options, accent, description: countLines(options, repository) },
-        size,
-      ),
+      layouts[options.layout](repository, { ...complete(options, repository), accent }, size),
     );
   },
 };

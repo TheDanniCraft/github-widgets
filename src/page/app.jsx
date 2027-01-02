@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Accordion, Link, Spinner } from '@heroui/react';
 import { Builder } from './builder.jsx';
 import { LoginButton, readLogin } from './connect.jsx';
+import { rememberedName, rememberName } from './embed.mjs';
 import { Gallery } from './gallery.jsx';
 import { legalPages } from './legal.jsx';
 import { repository, support } from './links.mjs';
@@ -161,8 +162,8 @@ export function App() {
           key={widget.id}
           widget={widget}
           themes={data.themes}
-          name={names[widget.subject] || ''}
-          setName={(name) => setNames({ ...names, [widget.subject]: name })}
+          name={rememberedName(names, widget.subject)}
+          setName={(name) => setNames(rememberName(names, widget.subject, name))}
           login={data.canConnect && login}
           canChoose={data.canChoose}
           onExplain={explainConnect}

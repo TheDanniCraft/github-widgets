@@ -10,14 +10,15 @@ const site = 'https://widgetbee.dev';
 const file = new URL('../README.md', import.meta.url);
 const MAX_WIDTH = 560;
 
-const names = { user: 'YOUR-USERNAME', repository: 'OWNER/REPOSITORY' };
-const examples = { user: 'octocat', repository: 'octocat/hello-world' };
+const names = { user: ['YOUR-USERNAME'], repository: ['OWNER/REPOSITORY'] };
+names.any = [...names.user, ...names.repository];
+const examples = { user: 'octocat', repository: 'octocat/hello-world', any: 'octocat' };
 
 // How people write the address themselves. Widgets without a name have a setting that is needed instead.
 const addressOf = ({ path, subject = 'user', settings = [] }) => {
-  if (names[subject]) return `/${path}/${names[subject]}`;
+  if (names[subject]) return names[subject].map((name) => `\`/${path}/${name}\``).join(' or ');
   const needed = settings.filter(({ isRequired }) => isRequired);
-  return `/${path}${needed.map(({ name }, index) => `${index ? '&' : '?'}${name}=YOUR-${name.toUpperCase()}`).join('')}`;
+  return `\`/${path}${needed.map(({ name }, index) => `${index ? '&' : '?'}${name}=YOUR-${name.toUpperCase()}`).join('')}\``;
 };
 
 const entry = (widget) => {
@@ -32,7 +33,7 @@ const entry = (widget) => {
   };
   return `### ${name}
 
-${description} \`${addressOf(widget)}\`
+${description} ${addressOf(widget)}
 
 <a href="${site}/widgets/${id}"><picture><source media="(prefers-color-scheme: dark)" srcset="${picture('catppuccin-mocha')}"><img src="${picture('catppuccin-latte')}" alt="Example of ${escapeText(name)}" width="${Math.min(width, MAX_WIDTH)}"></picture></a>
 `;

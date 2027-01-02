@@ -1,8 +1,10 @@
 import blogPosts from './blog-posts.mjs';
 import contributions from './contributions.mjs';
+import contributors from './contributors.mjs';
 import githubStats from './github-stats.mjs';
 import languages from './languages.mjs';
 import profileViews from './profile-views.mjs';
+import releases from './releases.mjs';
 import repositoryCard from './repository-card.mjs';
 import starHistory from './star-history.mjs';
 import typingText from './typing-text.mjs';
@@ -17,6 +19,8 @@ export const widgets = [
   languages,
   repositoryCard,
   starHistory,
+  releases,
+  contributors,
   blogPosts,
   typingText,
 ];
@@ -68,7 +72,7 @@ export function validate(list) {
   for (const widget of list) {
     for (const key of ['id', 'path', 'name', 'category', 'description', 'width', 'height', 'load', 'render'])
       if (!widget[key]) throw new Error(`Widget "${widget.id}" is missing "${key}"`);
-    if (!['user', 'repository', 'none'].includes(widget.subject || 'user'))
+    if (!['user', 'repository', 'any', 'none'].includes(widget.subject || 'user'))
       throw new Error(`Widget "${widget.id}" has an unknown subject`);
     for (const { name } of widget.settings || [])
       if ([...styleParameters, 'username', 'sample'].includes(name))
