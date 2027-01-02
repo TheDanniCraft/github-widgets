@@ -109,14 +109,16 @@ const legalPages = {
 
 const COOKIE = 'widgetbee-login';
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
-// What the address of a widget names: a person or organization, a repository, or nothing at all.
+// What the address of a widget names: a person or organization, a repository, one of both, or nothing at all.
+const REPOSITORY = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/(?!\.{1,2}$)[a-zA-Z0-9._-]{1,100}$/;
 const subjects = {
   user: NAME,
-  repository: /^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/(?!\.{1,2}$)[a-zA-Z0-9._-]{1,100}$/,
+  repository: REPOSITORY,
+  any: new RegExp(`${NAME.source}|${REPOSITORY.source}`),
   none: /^$/,
 };
 
-const exampleNames = { user: 'octocat', repository: 'octocat/hello-world', none: '' };
+const exampleNames = { user: 'octocat', repository: 'octocat/hello-world', any: 'octocat', none: '' };
 
 export function createApp(
   store = sqliteStore(resolve(root, '../data/counters.sqlite')),
@@ -178,6 +180,7 @@ export function createApp(
     const owner = name.toLowerCase().split('/')[0];
     const ask = (...request) => github(owner, ...request);
     ask.read = (...request) => github.read(owner, ...request);
+    ask.avatars = (people) => github.avatars(people);
     const data =
       (sample && widget.sample({ name, day, options })) ||
       (await widget.load({ name, day, options, views, feeds, github: ask }));

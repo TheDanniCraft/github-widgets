@@ -1,6 +1,9 @@
 // Asks the GitHub GraphQL API. Connected people use their own token and get fresh numbers more often.
 // Everybody else shares one token and its hourly limit of 5,000 requests, so answers stay in memory longer.
 const MINUTE = 60_000;
+// Twice as large as shown, for sharp screens.
+const AVATAR_SIZE = 96;
+const MAX_AVATAR = 64 * 1024;
 
 export function githubClient(
   token,
@@ -13,9 +16,11 @@ export function githubClient(
     usableFor = 24 * 60 * MINUTE,
     requestsPerMinute = 80,
     maxEntries = 2000,
+    maxAvatars = 1000,
   } = {},
 ) {
   const cache = new Map();
+  const avatars = new Map();
   let windowStart = -Infinity;
   let used = 0;
 
@@ -63,9 +68,35 @@ export function githubClient(
       },
       signal: AbortSignal.timeout(8000),
     });
+    // GitHub does not count everything in huge repositories. That is an answer and not a failure.
+    if (response.status === 403 && /too large/i.test(await response.text())) return null;
     if (!response.ok)
       throw Object.assign(new Error(`GitHub answered with ${response.status}`), { status: response.status });
-    return response.json();
+    // An empty repository has no contributors and answers without a body.
+    return response.status === 204 ? [] : response.json();
+  }
+
+  // Profile pictures as data, because a widget can not load them itself. They are public, so no token is sent.
+  // Without a picture, a widget can show something else.
+  async function readAvatar(address) {
+    const url = URL.parse(address || '');
+    if (url?.origin !== 'https://avatars.githubusercontent.com') return undefined;
+    url.searchParams.set('s', AVATAR_SIZE);
+    const known = avatars.get(url.href);
+    if (known && now() < known.retryAt) return known.picture;
+    const response = await fetch(url.href, {
+      headers: { 'User-Agent': 'widgetbee' },
+      signal: AbortSignal.timeout(4000),
+    });
+    const type = response.headers.get('content-type')?.match(/^image\/(?:png|jpeg|gif|webp)\b/)?.[0];
+    const isSmall = Number(response.headers.get('content-length')) <= MAX_AVATAR;
+    const body = response.ok && type && isSmall && Buffer.from(await response.arrayBuffer());
+    if (!body || body.length > MAX_AVATAR) return undefined;
+    const picture = `data:${type};base64,${body.toString('base64')}`;
+    avatars.delete(url.href);
+    avatars.set(url.href, { picture, retryAt: now() + 24 * 60 * MINUTE });
+    if (avatars.size > maxAvatars) avatars.delete(avatars.keys().next().value);
+    return picture;
   }
 
   // pick turns the response into what the widget needs. Only that is kept.
@@ -86,6 +117,15 @@ export function githubClient(
       );
       return { ...answer, ...(freshFor && { freshFor }) };
     });
+
+  // Adds the picture of every person from the address in avatar.
+  github.avatars = (people) =>
+    Promise.all(
+      people.map(async ({ avatar, ...person }) => ({
+        ...person,
+        picture: await readAvatar(avatar).catch(() => undefined),
+      })),
+    );
 
   async function keep(key, pick, load) {
     const entry = cache.get(key) || {};

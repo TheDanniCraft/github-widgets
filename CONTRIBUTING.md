@@ -108,7 +108,7 @@ export default {
   description: 'One sentence about what it shows.',
   note: 'Optional. What people should know about the numbers.',
   // Optional. What the address names: 'user' (default), 'repository' for /hello/OWNER/REPOSITORY,
-  // or 'none' if everything comes from the settings, as in /hello?tone=loud.
+  // 'any' if both work, or 'none' if everything comes from the settings, as in /hello?tone=loud.
   subject: 'user',
   width: 210,
   height: 40,
@@ -148,7 +148,7 @@ export default {
 
   // For data from GitHub, set needsGithub: true and call github(query, variables, pick) here. It uses the
   // GraphQL API and keeps the result of pick for a while. The widget is hidden without a GITHUB_TOKEN.
-  // github.read(paths, pick) does the same with the REST API. Never show anything about private repositories.
+  // github.read(paths, pick) does the same with the REST API, and github.avatars(people) gets profile pictures. Never show anything about private repositories.
   // feeds(address) reads a blog. Do not open addresses from a URL in any other way, src/feeds.mjs keeps
   // them away from private networks.
 

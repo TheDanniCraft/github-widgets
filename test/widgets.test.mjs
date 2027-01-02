@@ -4,6 +4,9 @@ import { once } from 'node:events';
 import { createApp } from '../src/server.mjs';
 import { sqliteStore } from '../src/stores.mjs';
 import { fit, textWidth, wrap } from '../src/svg.mjs';
+import contributors from '../src/widgets/contributors.mjs';
+import releases from '../src/widgets/releases.mjs';
+import repositoryCard from '../src/widgets/repository-card.mjs';
 import { group, scale } from '../src/widgets/star-history.mjs';
 import { timeline } from '../src/widgets/typing-text.mjs';
 
@@ -68,7 +71,9 @@ test('repository widgets take an owner and a repository', async (t) => {
     '/repo/Alice/',
     '/repo/Alice/a/b',
     '/repo/Alice/%3Cb%3E',
-    '/languages/a/b',
+    '/languages/a/b/c',
+    '/contributions/a/b',
+    '/releases/a',
   ])
     assert.equal((await get(path)).status, 404, path);
   assert.equal((await get('/preview/repository-card.svg?username=alice')).status, 400);
@@ -154,4 +159,118 @@ test('typing goes forward in time and stops with the last line if it does not re
     assert.ok(steps.at(-1).time < duration);
     assert.equal(steps.at(-1).typed, isRepeated ? 0 : 1);
   }
+});
+
+const look = { text: '#111111', accent: '#222222', name: 'alice/hello', day: '2027-01-02' };
+function draw(widget, data, query = '') {
+  const options = widget.options(new URLSearchParams(query));
+  const svg = widget.render(data, { ...options, ...look });
+  const { width, height } = widget.size(options, data);
+  assert.ok(svg.includes(`width="${width}" height="${height}" viewBox`));
+  assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+  return svg;
+}
+
+test('the repository card can leave out zeros and show another description', () => {
+  const data = { ...repositoryCard.sample(look), forks: 0, pulls: 0 };
+  assert.match(draw(repositoryCard, data), /class="fact forks"/);
+  for (const layout of ['banner', 'card', 'compact']) {
+    const svg = draw(repositoryCard, data, `zeros=hide&layout=${layout}`);
+    assert.doesNotMatch(svg, /class="fact (forks|pulls)"/);
+    assert.match(svg, /class="fact issues"/, layout);
+  }
+  const empty = { ...data, language: null, stars: 0, issues: 0 };
+  assert.doesNotMatch(draw(repositoryCard, empty, 'zeros=hide'), /class="fact/);
+  const long = { ...data, description: 'word '.repeat(80) };
+  for (const layout of ['banner', 'card'])
+    assert.equal(draw(repositoryCard, long, `layout=${layout}`).match(/class="description"/g).length, 3);
+  const own = draw(repositoryCard, long, 'about=Short%20%3Cb%3E%00');
+  assert.match(own, />Short &#60;b&#62;</);
+  assert.doesNotMatch(own, /word/);
+});
+
+test('releases leave out drafts, repeated versions and private repositories', async () => {
+  const release = (tagName, name, publishedAt, values) => ({
+    tagName,
+    name,
+    publishedAt,
+    isDraft: false,
+    isPrerelease: false,
+    ...values,
+  });
+  const nodes = [
+    release('v1.0.0', 'v1.0.0', '2026-12-01T10:00:00Z'),
+    release('v2.0.0-beta', 'Try it', '2027-01-01T10:00:00Z', { isPrerelease: true }),
+    release('v1.1.0', '1.1.0: <Fast>', '2026-12-20T10:00:00Z'),
+    release('v3', 'Secret', null, { isDraft: true }),
+    release('v1', '100 things', '2026-11-01T10:00:00Z'),
+  ];
+  const load = (values) =>
+    releases.load({
+      name: 'Alice/Hello',
+      github: async (query, variables, pick) =>
+        pick({ repository: values && { releases: { nodes }, ...values } }),
+    });
+  const data = await load({ isPrivate: false });
+  assert.deepEqual(
+    data.releases.map(({ version, title }) => [version, title]),
+    [
+      ['v2.0.0-beta', 'Try it'],
+      ['v1.1.0', '<Fast>'],
+      ['v1.0.0', ''],
+      ['v1', '100 things'],
+    ],
+  );
+  for (const layout of ['timeline', 'list']) {
+    const svg = draw(releases, data, `layout=${layout}&count=5`);
+    assert.match(svg, /&#60;Fast&#62;/);
+    assert.match(svg, /Dec 20, 2026/);
+    assert.doesNotMatch(svg, /Secret|<Fast>/);
+    assert.doesNotMatch(draw(releases, data, `layout=${layout}&prereleases=hide`), /beta/);
+  }
+  assert.match(draw(releases, data, 'titles=hide'), /v1\.1\.0<\/text><g class="mark">.*Latest/);
+  assert.match(draw(releases, { releases: [], stable: [] }), /No releases yet/);
+  for (const values of [undefined, { isPrivate: true }])
+    assert.match(draw(releases, await load(values)), /No public repository with this name/);
+});
+
+test('contributors show who is there, without bots, and say how many are missing', async (t) => {
+  const people = Array.from({ length: 20 }, (_, index) => ({
+    login: index === 1 ? 'helper[bot]' : `person-${index}`,
+    type: index === 1 ? 'Bot' : 'User',
+    contributions: 20 - index,
+    avatar_url: `https://avatars.githubusercontent.com/u/${index}`,
+  }));
+  const state = { pictures: 0, isPrivate: false, reads: 0 };
+  const github = async (owner, query, variables, pick) =>
+    pick({ repository: { isPrivate: state.isPrivate } });
+  github.read = async (owner, paths, pick) => {
+    state.reads += 1;
+    return pick([people]);
+  };
+  github.avatars = async (shown) => {
+    state.pictures = shown.length;
+    return shown.map((person, index) => ({
+      ...person,
+      picture: index ? 'data:image/png;base64,AA' : undefined,
+    }));
+  };
+  const get = await start(t, { github });
+  const grid = (await get('/contributors/alice/hello')).text;
+  assert.equal(grid.match(/class="person"/g).length, 15);
+  assert.equal(grid.match(/<image /g).length, 14, 'without a picture there is a letter');
+  assert.match(grid, />\+4</);
+  assert.doesNotMatch(grid, /helper/);
+  assert.equal(state.pictures, 15, 'only asks for the pictures it shows');
+  const list = (await get('/contributors/alice/hello?layout=list&bots=show&count=24')).text;
+  assert.match(list, /helper\[bot\]/);
+  assert.match(list, />1 commit</);
+  assert.doesNotMatch(list, /class="more"/);
+  state.isPrivate = true;
+  state.reads = 0;
+  assert.match((await get('/contributors/alice/hello')).text, /No public repository with this name/);
+  assert.equal(state.reads, 0);
+  const sample = contributors.sample();
+  assert.match(draw(contributors, { people: [], isCut: false }), /No contributors yet/);
+  assert.match(draw(contributors, { ...sample, isCut: true }), />\d+\+</);
 });

@@ -17,7 +17,7 @@ export function ReadmePreview({
   const [attempt, setAttempt] = useState(0);
   // Layouts can have different sizes, so the picture itself says how big it is.
   const [width, setWidth] = useState(widget.width);
-  const isRepository = widget.subject === 'repository';
+  const isRepository = username.includes('/');
   const otherMode = mode === 'light' ? 'dark' : 'light';
   const src = previewUrl(widget, username, options, isLive);
 

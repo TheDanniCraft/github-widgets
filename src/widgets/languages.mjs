@@ -13,7 +13,8 @@ import {
 // The shared token only reads public repositories, even if it could see more. Connected people choose on
 // GitHub which private ones count.
 const QUERY = `query ($login: String!, $privacy: RepositoryPrivacy) {
-  user(login: $login) {
+  owner: repositoryOwner(login: $login) {
+    __typename
     repositories(
       first: 100
       ownerAffiliations: OWNER
@@ -30,16 +31,33 @@ const QUERY = `query ($login: String!, $privacy: RepositoryPrivacy) {
   }
 }`;
 
+const REPOSITORY_QUERY = `query ($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    isPrivate
+    languages(first: 50, orderBy: { field: SIZE, direction: DESC }) {
+      edges { size node { name color } }
+    }
+  }
+}`;
+
 // Only names, colors and sizes of languages are kept, never the names of repositories.
-function pickLanguages({ user }) {
-  if (!user) return {};
+const pickOwner = ({ owner }) =>
+  owner
+    ? { languages: addUp(owner.repositories.nodes), isOrganization: owner.__typename === 'Organization' }
+    : {};
+
+// The token of a connected person may see private repositories. Everyone can see the widget, so they stay out.
+const pickRepository = ({ repository }) =>
+  repository && !repository.isPrivate ? { languages: addUp([repository]) } : {};
+
+function addUp(repositories) {
   const languages = new Map();
-  for (const repository of user.repositories.nodes)
+  for (const repository of repositories)
     for (const { size, node } of repository.languages.edges) {
       const language = languages.get(node.name) || { ...node, size: 0 };
       languages.set(node.name, { ...language, size: language.size + size });
     }
-  return { languages: [...languages.values()].sort((a, b) => b.size - a.size) };
+  return [...languages.values()].sort((a, b) => b.size - a.size);
 }
 
 const layout = {
@@ -97,9 +115,11 @@ export default {
   id: 'languages',
   path: 'languages',
   name: 'Languages',
+  subject: 'any',
   category: 'Profile',
-  description: 'Shows which languages you write, as one bar, a ring or a bar for each.',
-  note: 'Counts the code in your own public repositories, without forks. If you connect GitHub, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.',
+  description:
+    'Shows the languages of a person, an organization or a single repository, as one bar, a ring or a bar for each.',
+  note: 'Enter a name for all its own public repositories, without forks, or OWNER/REPOSITORY for a single one. If you connect GitHub, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.',
   width: 440,
   height: 126,
   size: (options) => sizes[options.layout](options),
@@ -130,8 +150,12 @@ export default {
     'language',
     'percent',
   ],
-  load: ({ name, github }) =>
-    github(QUERY, { login: name.toLowerCase(), privacy: 'PUBLIC' }, pickLanguages, { privacy: null }),
+  load: ({ name, github }) => {
+    const [owner, repository] = name.toLowerCase().split('/');
+    return repository
+      ? github(REPOSITORY_QUERY, { owner, name: repository }, pickRepository)
+      : github(QUERY, { login: owner, privacy: 'PUBLIC' }, pickOwner, { privacy: null });
+  },
   sample: () => ({
     languages: [
       { name: 'TypeScript', color: '#3178c6', size: 46 },
@@ -143,10 +167,16 @@ export default {
       { name: 'Lua', color: '#000080', size: 1 },
     ],
   }),
-  render: ({ languages }, { name, text, accent, ...options }) => {
+  render: ({ languages, isOrganization }, { name, text, accent, ...options }) => {
     const { layout, count, colors, palette, hide } = options;
     const size = sizes[layout](options);
-    if (!languages) return notice(size, 'GitHub does not know this name', text);
+    const isRepository = name.includes('/');
+    if (!languages)
+      return notice(
+        size,
+        isRepository ? 'No public repository with this name' : 'GitHub does not know this name',
+        text,
+      );
     const visible = languages.filter((language) => !hide.includes(language.name.toLowerCase()));
     const total = visible.reduce((sum, language) => sum + language.size, 0);
     if (!total) return notice(size, 'No public code yet', text);
@@ -176,11 +206,14 @@ export default {
     return frame(
       size,
       {
-        title: `Languages of @${name}`,
+        title: `Languages of ${isRepository ? '' : '@'}${name}`,
         description: shown.map((language) => `${language.name} ${percent(language)}`).join(', '),
         text,
       },
-      layouts[layout](shown, text, options),
+      layouts[layout](shown, text, {
+        ...options,
+        heading: isRepository ? 'Mostly written in' : isOrganization ? 'Mostly we write' : 'Mostly I write',
+      }),
     );
   },
 };
@@ -242,7 +275,7 @@ const layouts = {
   compact: (shown, text, options) => {
     const [{ name }] = shown;
     const size = Math.min(26, 190 / (name.length * 0.61));
-    return `<text class="heading" x="10" y="18" font-size="10">Mostly I write</text><text class="name" x="10" y="45" font-size="${size.toFixed(1)}" font-weight="700">${escapeText(name)}</text>${stackedBar(shown, text, { x: 10, y: 60, width: 190, height: 14 })}${
+    return `<text class="heading" x="10" y="18" font-size="10">${options.heading}</text><text class="name" x="10" y="45" font-size="${size.toFixed(1)}" font-weight="700">${escapeText(name)}</text>${stackedBar(shown, text, { x: 10, y: 60, width: 190, height: 14 })}${
       options.legend
         ? shown
             .map((language, index) =>

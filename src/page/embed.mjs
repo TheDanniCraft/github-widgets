@@ -36,7 +36,25 @@ export const subjects = {
     invalid: 'Enter it like on GitHub, for example octocat/Hello-World.',
     missing: 'Enter your repository first, it goes into the code.',
   },
+  any: {
+    label: 'Username, organization or repository',
+    placeholder,
+    standIn: 'YOUR-USERNAME',
+    read: (text) => subjects.repository.read(text.trim().replace(/^@/, '')),
+    isValid: (name) => isUsername(name) || subjects.repository.isValid(name),
+    invalid: 'Enter it like on GitHub, for example octocat or octocat/Hello-World.',
+    missing: 'Enter a name first, it goes into the code.',
+  },
 };
+
+// The name stays while people look at other widgets. What they enter where both kinds work counts for its kind too.
+export const rememberName = (names, subject, text) => ({
+  ...names,
+  [subject]: text,
+  ...(subject === 'any' && { [subjects.any.read(text).includes('/') ? 'repository' : 'user']: text }),
+});
+export const rememberedName = (names, subject) =>
+  names[subject] ?? (subject === 'any' ? names.user : undefined) ?? '';
 
 export const placeholderFor = ({ subject }) => subjects[subject]?.placeholder || '';
 
@@ -111,7 +129,7 @@ export const previewUrl = (widget, username, options, isLive = false) =>
 
 // Where a click on the picture leads. Without a link, GitHub only opens the picture itself.
 function linkOf(widget, name, options) {
-  if (widget.subject === 'repository') return `https://github.com/${name}`;
+  if (name.includes('/')) return `https://github.com/${name}`;
   const setting = widget.settings?.find(({ isLink }) => isLink);
   const address = setting && options[setting.name];
   if (!address) return '';

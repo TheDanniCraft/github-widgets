@@ -74,7 +74,7 @@ Shows your contributions of the last months, as a calendar, dots, bars or number
 
 ### Languages
 
-Shows which languages you write, as one bar, a ring or a bar for each. `/languages/YOUR-USERNAME`
+Shows the languages of a person, an organization or a single repository, as one bar, a ring or a bar for each. `/languages/YOUR-USERNAME` or `/languages/OWNER/REPOSITORY`
 
 <a href="https://widgetbee.dev/widgets/languages"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/languages.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/languages.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Languages" width="440"></picture></a>
 
@@ -89,6 +89,18 @@ Shows a repository with its commits of the last year, newest release, stars and 
 Shows how the stars of a repository grew over time, as a curve or as bars. `/star-history/OWNER/REPOSITORY`
 
 <a href="https://widgetbee.dev/widgets/star-history"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/star-history.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/star-history.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Star history" width="440"></picture></a>
+
+### Releases
+
+Shows the newest releases of a repository with version, title and date. `/releases/OWNER/REPOSITORY`
+
+<a href="https://widgetbee.dev/widgets/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/releases.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/releases.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Releases" width="440"></picture></a>
+
+### Contributors
+
+Shows the people who contributed to a repository, with their profile pictures. `/contributors/OWNER/REPOSITORY`
+
+<a href="https://widgetbee.dev/widgets/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/contributors.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/contributors.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Contributors" width="440"></picture></a>
 
 ### Blog posts
 
@@ -191,7 +203,7 @@ Classes: `.card`, `.month`, `.cell`, `.level-0`, `.level-1`, `.level-2`, `.level
 <details>
 <summary><b>Languages</b></summary>
 
-Counts the code in your own public repositories, without forks. If you connect GitHub, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.
+Enter a name for all its own public repositories, without forks, or OWNER/REPOSITORY for a single one. If you connect GitHub, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.
 
 | Parameter | Sets                                                                                                               | Values                                                                                                              |
 | --------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
@@ -212,18 +224,20 @@ Classes: `.card`, `.heading`, `.name`, `.segment`, `.segment-1`, `.segment-2`, `
 
 Works for public repositories. The description and the numbers come from GitHub and update regularly, not right away.
 
-| Parameter     | Sets                     | Values                                                                      |
-| ------------- | ------------------------ | --------------------------------------------------------------------------- |
-| `layout`      | Layout                   | `banner` Banner for the top of your README (default)<br>`card`<br>`compact` |
-| `activity`    | Commits of the last year | `show` (default)<br>`hide`                                                  |
-| `release`     | Newest release           | `show` (default)<br>`hide`                                                  |
-| `owner`       | Owner                    | `show` (default)<br>`hide`                                                  |
-| `description` | Description              | `show` (default)<br>`hide`                                                  |
-| `language`    | Language                 | `show` (default)<br>`hide`                                                  |
-| `stars`       | Stars                    | `show` (default)<br>`hide`                                                  |
-| `forks`       | Forks                    | `show` (default)<br>`hide`                                                  |
-| `issues`      | Open issues              | `show` (default)<br>`hide`                                                  |
-| `pulls`       | Open pull requests       | `show` (default)<br>`hide`                                                  |
+| Parameter     | Sets                                                                                                                      | Values                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `layout`      | Layout                                                                                                                    | `banner` Banner for the top of your README (default)<br>`card`<br>`compact` |
+| `activity`    | Commits of the last year                                                                                                  | `show` (default)<br>`hide`                                                  |
+| `release`     | Newest release                                                                                                            | `show` (default)<br>`hide`                                                  |
+| `owner`       | Owner                                                                                                                     | `show` (default)<br>`hide`                                                  |
+| `description` | Description                                                                                                               | `show` (default)<br>`hide`                                                  |
+| `about`       | Own description. Replaces the one from GitHub, for example because that one is too long.                                  | For example `about=What%20it%20does,in%20one%20sentence`                    |
+| `language`    | Language                                                                                                                  | `show` (default)<br>`hide`                                                  |
+| `stars`       | Stars                                                                                                                     | `show` (default)<br>`hide`                                                  |
+| `forks`       | Forks                                                                                                                     | `show` (default)<br>`hide`                                                  |
+| `issues`      | Open issues                                                                                                               | `show` (default)<br>`hide`                                                  |
+| `pulls`       | Open pull requests                                                                                                        | `show` (default)<br>`hide`                                                  |
+| `zeros`       | Numbers that are zero. Hide them for a new project. Each number appears by itself as soon as there is something to count. | `show` (default)<br>`hide`                                                  |
 
 Classes: `.card`, `.name`, `.owner`, `.archived`, `.description`, `.release`, `.activity`, `.bar`, `.commits`, `.icon`, `.dot`, `.fact`, `.language`, `.stars`, `.forks`, `.issues`, `.pulls`
 
@@ -242,6 +256,38 @@ Works for public repositories. GitHub only says how many stars came on a day, no
 | `axes`    | Scale and dates | `show` (default)<br>`hide`                                          |
 
 Classes: `.card`, `.total`, `.label`, `.area`, `.line`, `.bar`, `.grid`, `.scale`, `.date`
+
+</details>
+
+<details>
+<summary><b>Releases</b></summary>
+
+Works for public repositories. Drafts never appear. A title that only repeats the version is left out. New releases appear within half an hour.
+
+| Parameter     | Sets                        | Values                                             |
+| ------------- | --------------------------- | -------------------------------------------------- |
+| `layout`      | Layout                      | `timeline` (default)<br>`list` List, one line each |
+| `count`       | Releases. How many to show. | `1`<br>`2`<br>`3` (default)<br>`4`<br>`5`          |
+| `titles`      | Titles                      | `show` (default)<br>`hide`                         |
+| `dates`       | Dates                       | `show` (default)<br>`hide`                         |
+| `prereleases` | Pre-releases                | `show` (default)<br>`hide`                         |
+
+Classes: `.card`, `.release`, `.version`, `.title`, `.date`, `.mark`, `.dot`, `.line`
+
+</details>
+
+<details>
+<summary><b>Contributors</b></summary>
+
+Works for public repositories. Who has the most commits comes first, and only people with a GitHub account appear. GitHub updates its list every few hours.
+
+| Parameter | Sets                                                                               | Values                                                     |
+| --------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `layout`  | Layout                                                                             | `grid` Pictures (default)<br>`list` With names and commits |
+| `count`   | People. How many to show at most. If there are more, the last place says how many. | `8`<br>`16` (default)<br>`24`<br>`32`<br>`40`              |
+| `bots`    | Bots                                                                               | `show`<br>`hide` (default)                                 |
+
+Classes: `.card`, `.person`, `.picture`, `.name`, `.commits`, `.more`
 
 </details>
 
@@ -297,8 +343,8 @@ Style the card as `.card` and the parts of a widget with the classes above. Ever
 - Counting starts with the first embed. Earlier profile visits cannot be recovered.
 - Days are counted in UTC.
 - The app stores only daily totals per name. No IP addresses, no cookies and nothing about the people who read your README. If you connect GitHub, it also stores your username and an encrypted access token until you disconnect.
-- GitHub stats, contributions and languages come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
-- Repository card and Star history only work for public repositories. Private ones look like unknown ones, even if you connect GitHub. Star history adds up the new stars per week that GitHub reports. GitHub does not say who gave them.
+- GitHub stats, contributions, languages, releases and contributors come from the public GitHub API. They are kept in memory for a while before they update. If you connect GitHub, they update more often.
+- Repository card, Star history, Releases, Contributors and Languages of a single repository only work for public repositories. Private ones look like unknown ones, even if you connect GitHub. Star history adds up the new stars per week that GitHub reports. GitHub does not say who gave them.
 - Blog posts come from the RSS or Atom feed of the blog and are kept in memory for about 30 minutes. This works with Ghost, WordPress, Medium, DEV and every other blog with a feed. If the feed has no picture for a post, the one that the post shows when people share it is used.
 - Names are not protected: anyone can request a counter and raise its count.
 
@@ -367,7 +413,7 @@ Good to know:
 
 ### Data from GitHub
 
-GitHub stats, Contributions, Languages, Repository card and Star history need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
+GitHub stats, Contributions, Languages, Repository card, Star history, Releases and Contributors need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
 
 On an instance for many people, you can also let them connect their own GitHub account. Their widgets then use their own limit and update more often. To offer this:
 

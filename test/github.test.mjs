@@ -188,7 +188,7 @@ test('widgets with GitHub data need a token and answer for unknown names', async
   const asked = [];
   const github = async (owner, query, variables, pick) => {
     asked.push(variables.login);
-    return pick({ user: null });
+    return pick({ owner: null });
   };
   const withToken = await start({ github });
   try {
@@ -230,4 +230,60 @@ test('REST requests all count, and a page that fails keeps the old result', asyn
   state.time = 60_000;
   state.isDown = true;
   assert.equal(await read(), '1,2');
+});
+
+test('languages work for people, organizations and single repositories', async () => {
+  const edges = (size) => ({ languages: { edges: [{ size, node: { name: 'C', color: '#555555' } }] } });
+  const load = (name, answer) =>
+    languages.load({ name, github: async (query, variables, pick) => pick(answer, variables) });
+  const render = (name, data) =>
+    languages.render(data, {
+      ...languages.options(new URLSearchParams('layout=compact')),
+      ...look,
+      name,
+    });
+  const person = { __typename: 'User', repositories: { nodes: [edges(1), edges(2)] } };
+  const data = await load('Alice', { owner: person });
+  assert.deepEqual(data.languages, [{ name: 'C', color: '#555555', size: 3 }]);
+  assert.match(render('Alice', data), /Languages of @Alice.*Mostly I write/);
+  const organization = { ...person, __typename: 'Organization' };
+  assert.match(render('acme', await load('acme', { owner: organization })), /Mostly we write/);
+  const project = await load('acme/app', { repository: { isPrivate: false, ...edges(5) } });
+  assert.match(render('acme/app', project), /Languages of acme\/app.*Mostly written in/);
+  for (const repository of [null, { isPrivate: true, ...edges(5) }])
+    assert.match(
+      render('acme/app', await load('acme/app', { repository })),
+      /No public repository with this name/,
+    );
+});
+
+test('a list that GitHub does not make for a huge repository is no failure', async () => {
+  let body = 'The history or contributor list is too large to list contributors for this repository';
+  const github = githubClient('secret', { fetch: async () => new Response(body, { status: 403 }) });
+  assert.equal(await github.read('a', ['/a'], ([answer]) => answer), null);
+  body = 'API rate limit exceeded';
+  await assert.rejects(github.read('a', ['/b'], ([answer]) => answer));
+});
+
+test('profile pictures only come from GitHub, without a token, and are kept for a day', async () => {
+  const state = { time: 0, calls: [], type: 'image/png' };
+  const github = githubClient('secret', {
+    now: () => state.time,
+    fetch: async (url, init) => {
+      state.calls.push([url, init.headers.Authorization]);
+      return new Response('picture', { headers: { 'content-type': state.type, 'content-length': '7' } });
+    },
+  });
+  const avatar = 'https://avatars.githubusercontent.com/u/1?v=4';
+  const ask = (address) => github.avatars([{ name: 'alice', avatar: address }]);
+  const [alice] = await ask(avatar);
+  assert.deepEqual(alice, { name: 'alice', picture: 'data:image/png;base64,cGljdHVyZQ==' });
+  await ask(avatar);
+  assert.deepEqual(state.calls, [[`${avatar}&s=96`, undefined]]);
+  for (const address of ['https://example.com/a.png', 'http://127.0.0.1/', undefined])
+    assert.equal((await ask(address))[0].picture, undefined);
+  assert.equal(state.calls.length, 1, 'other servers are never asked');
+  state.time = 24 * 60 * 60_000;
+  state.type = 'text/html';
+  assert.equal((await ask(avatar))[0].picture, undefined, 'only pictures');
 });

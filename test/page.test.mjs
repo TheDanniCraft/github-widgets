@@ -10,6 +10,8 @@ import {
   noStyle,
   previewUrl,
   styleQuery,
+  rememberedName,
+  rememberName,
   subjects,
 } from '../src/page/embed.mjs';
 import { chosenValues } from '../src/settings.mjs';
@@ -130,6 +132,26 @@ test('repositories can be pasted as an address and are linked in the code', () =
     embedCode(card, 'a/b', {}, { theme: 'dracula' }, origin),
     /^<a href="https:\/\/github\.com\/a\/b">[^]+<\/a>$/,
   );
+});
+
+test('some widgets take a name or a repository and remember both', () => {
+  const { read, isValid } = subjects.any;
+  for (const [text, name] of [
+    [' @octocat', 'octocat'],
+    ['https://github.com/octocat', 'octocat'],
+    ['github.com/octocat/Hello-World.git', 'octocat/Hello-World'],
+  ]) {
+    assert.equal(read(text), name);
+    assert.ok(isValid(name));
+  }
+  for (const name of ['', 'a/', 'a/b/c', 'a b']) assert.ok(!isValid(name), name);
+  assert.equal(rememberedName({ user: 'alice' }, 'any'), 'alice');
+  assert.equal(rememberedName({ user: 'alice' }, 'repository'), '');
+  const names = rememberName({ user: 'alice' }, 'any', 'alice/hello');
+  assert.deepEqual(names, { user: 'alice', any: 'alice/hello', repository: 'alice/hello' });
+  const languages = { path: 'languages', name: 'Languages', subject: 'any' };
+  assert.match(embedCode(languages, 'a/b', {}, {}, origin), /\]\(https:\/\/github\.com\/a\/b\)$/);
+  assert.match(embedCode(languages, 'a', {}, {}, origin), /^!/);
 });
 
 test('widgets without a name link to the address in their settings', () => {
