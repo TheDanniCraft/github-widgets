@@ -2,13 +2,15 @@
 
 <a href="https://widgetbee.dev"><img src="docs/banner.png" alt="Widgetbee: Widgets for your README" width="100%"></a>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/releases) [![MIT license](https://img.shields.io/github/license/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](LICENSE)
+<a href="https://donate.thedannicraft.de/top/widgetbee/visit"><img src="https://donate.thedannicraft.de/readme/top.svg?project=widgetbee" alt="Sponsor of the month"></a>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/TheDanniCraft/widgetbee/ci.yml?branch=master&label=CI&style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/TheDanniCraft/widgetbee?style=flat-square&labelColor=241a02&color=ffc21a)](https://github.com/TheDanniCraft/widgetbee/releases) [![MIT license](https://img.shields.io/badge/license-MIT-ffc21a?style=flat-square&labelColor=241a02)](LICENSE)
 
 **[Create your widget](https://widgetbee.dev)** · [Widgets](#widgets) · [Themes](#themes) · [Options](#options) · [Self-hosting](#self-hosting) · [Contributing](#contributing)
 
 </div>
 
-Eight SVG widgets for your GitHub profile or project, all with the same themes. Free, open source, no tracking. Use the hosted version or run your own.
+SVG widgets for your GitHub profile or project, all with the same themes. Free, open source, no tracking. Use the hosted version or run your own.
 
 These are live, with the numbers of a real profile and the views of this README:
 
@@ -50,55 +52,59 @@ Or write it yourself and replace `YOUR-USERNAME`:
 
 ## Widgets
 
-### Repository card
-
-A banner for the top of your README: commits of the last year, newest release, stars and more. Also as a small card. `/repo/OWNER/REPOSITORY`
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/repository-card.svg?username=octocat/hello-world&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/repository-card.svg?username=octocat/hello-world&amp;sample=true&amp;theme=catppuccin-latte" alt="Repository card with example numbers" width="560"></picture>
+<!-- widgets:start -->
 
 ### Profile views
 
-Views of the last seven days, the weekly sum and the all-time total. `/stats/YOUR-USERNAME`
+Shows how often your profile was opened over the last seven days, plus the all-time total. `/stats/YOUR-USERNAME`
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/profile-views.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/profile-views.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte" alt="Profile views with example numbers" width="210"></picture>
+<a href="https://widgetbee.dev/widgets/profile-views"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/profile-views.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/profile-views.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Profile views" width="210"></picture></a>
 
 ### GitHub stats
 
-Stars, commits, pull requests and more, for a person or an organization. `/github-stats/NAME`
+Shows stars, commits, pull requests and more, for people and organizations. `/github-stats/YOUR-USERNAME`
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/github-stats.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/github-stats.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte" alt="GitHub stats with example numbers" width="400"></picture>
+<a href="https://widgetbee.dev/widgets/github-stats"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/github-stats.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/github-stats.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of GitHub stats" width="438"></picture></a>
 
 ### Contributions
 
-Your contributions as a calendar, dots, one bar per week or as numbers. `/contributions/YOUR-USERNAME`
+Shows your contributions of the last months, as a calendar, dots, bars or numbers. `/contributions/YOUR-USERNAME`
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/contributions.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/contributions.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte" alt="Contributions with example numbers" width="560"></picture>
+<a href="https://widgetbee.dev/widgets/contributions"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/contributions.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/contributions.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Contributions" width="560"></picture></a>
 
 ### Languages
 
-The languages in your repositories as one bar, a ring, one bar each or compact. `/languages/YOUR-USERNAME`
+Shows which languages you write, as one bar, a ring or a bar for each. `/languages/YOUR-USERNAME`
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/languages.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/languages.svg?username=octocat&amp;sample=true&amp;theme=catppuccin-latte" alt="Languages with example numbers" width="400"></picture>
+<a href="https://widgetbee.dev/widgets/languages"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/languages.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/languages.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Languages" width="440"></picture></a>
+
+### Repository card
+
+Shows a repository with its commits of the last year, newest release, stars and more. `/repo/OWNER/REPOSITORY`
+
+<a href="https://widgetbee.dev/widgets/repository-card"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/repository-card.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/repository-card.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Repository card" width="560"></picture></a>
 
 ### Star history
 
-How the stars of a public repository grew, as a curve or new stars as bars. `/star-history/OWNER/REPOSITORY`
+Shows how the stars of a repository grew over time, as a curve or as bars. `/star-history/OWNER/REPOSITORY`
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/star-history.svg?username=octocat/hello-world&amp;sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/star-history.svg?username=octocat/hello-world&amp;sample=true&amp;theme=catppuccin-latte" alt="Star history with example numbers" width="400"></picture>
+<a href="https://widgetbee.dev/widgets/star-history"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/star-history.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/star-history.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Star history" width="440"></picture></a>
 
 ### Blog posts
 
-The newest posts of your blog with pictures, as a list or only the newest one. `/blog-posts?blog=YOUR-BLOG`
+Shows the newest posts of your blog, with their pictures. `/blog-posts?blog=YOUR-BLOG`
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/blog-posts.svg?sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/blog-posts.svg?sample=true&amp;theme=catppuccin-latte" alt="Blog posts with examples" width="400"></picture>
+<a href="https://widgetbee.dev/widgets/blog-posts"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/blog-posts.svg?sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/blog-posts.svg?sample=true&#38;theme=catppuccin-latte" alt="Example of Blog posts" width="420"></picture></a>
 
 ### Typing text
 
-Your own lines, typed one after the other. `/typing?lines=ONE;TWO`
+Types your own lines, one after the other. `/typing?lines=YOUR-LINES`
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/typing-text.svg?sample=true&amp;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/typing-text.svg?sample=true&amp;theme=catppuccin-latte" alt="Typing text with example lines" width="400"></picture>
+<a href="https://widgetbee.dev/widgets/typing-text"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/typing-text.svg?sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/typing-text.svg?sample=true&#38;theme=catppuccin-latte" alt="Example of Typing text" width="375"></picture></a>
 
-The pictures show example numbers.
+<!-- widgets:end -->
+
+The pictures show example numbers. Click one to make it yours.
 
 ## Themes
 
@@ -391,14 +397,11 @@ npm run dev
 | `src/page/`         | The page, built with React and HeroUI             |
 | `test/`             | Tests                                             |
 | `docs/generate.mjs` | Regenerates the theme pictures                    |
+| `docs/readme.mjs`   | Writes the widget list of this README             |
 
 ## Sponsors
 
 Widgetbee is free. If you like it, you can support it once or every month.
-
-<p align="center">
-  <a href="https://donate.thedannicraft.de/top/widgetbee/visit"><img src="https://donate.thedannicraft.de/readme/top.svg?project=widgetbee" alt="Sponsor of the month"></a>
-</p>
 
 <p align="center">
   <a href="https://donate.thedannicraft.de/?project=widgetbee"><img src="https://donate.thedannicraft.de/readme/join.svg?background=ffc21a&amp;border=241a02&amp;text=241a02" alt="Support Widgetbee" title="Support Widgetbee" height="40"></a>

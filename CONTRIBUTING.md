@@ -33,15 +33,15 @@ Open http://localhost:3000. The server restarts when you change a file. Counts a
 
 To work on the page itself, keep the server running and start `npm run dev:page` in a second terminal. It shows your changes in `src/page/` without a new build. The page uses the free [HeroUI](https://heroui.com) components. Do not use HeroUI Pro: everyone has to be able to build the project without a paid license.
 
-| Command            | Purpose                                 |
-| ------------------ | --------------------------------------- |
-| `npm run dev`      | Start the server and restart on changes |
-| `npm run dev:page` | Start the page with live changes        |
-| `npm run build`    | Build the page into `dist/`             |
-| `npm test`         | Run the tests, without the Redis test   |
-| `npm run lint`     | Check code and formatting               |
-| `npm run format`   | Fix the formatting                      |
-| `npm run docs`     | Regenerate the images in the README     |
+| Command            | Purpose                                                 |
+| ------------------ | ------------------------------------------------------- |
+| `npm run dev`      | Start the server and restart on changes                 |
+| `npm run dev:page` | Start the page with live changes                        |
+| `npm run build`    | Build the page into `dist/`                             |
+| `npm test`         | Run the tests, without the Redis test                   |
+| `npm run lint`     | Check code, formatting and the README                   |
+| `npm run format`   | Fix the formatting                                      |
+| `npm run docs`     | Regenerate the images and the widget list in the README |
 
 The Redis test needs Docker:
 
@@ -93,7 +93,8 @@ You are responsible for everything you submit. Pull requests that an AI tool ope
 
 1. Create `src/widgets/your-widget.mjs` with a default export as shown below.
 2. Add it to the `widgets` list in `src/widgets/index.mjs`.
-3. Add a test in `test/`.
+3. Describe its settings in the README under "Options". The widget list there updates itself when you commit, or with `npm run docs`.
+4. Add a test in `test/`.
 
 The embed URL, the preview and the settings on the page come from this definition.
 

@@ -1,0 +1,4 @@
+# After a change to the widgets, their list in the README is updated and becomes part of the same commit.
+if ! git diff --cached --quiet -- src/widgets docs/readme.mjs; then
+  node docs/readme.mjs && git add README.md
+fi
