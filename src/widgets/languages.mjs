@@ -10,7 +10,7 @@ import {
   visibility,
 } from '../svg.mjs';
 
-// The shared token only reads public repositories, even if it could see more. Connected people choose on
+// The shared token only reads public repositories, even if it could see more. Connected accounts choose on
 // GitHub which private ones count.
 const QUERY = `query ($login: String!, $privacy: RepositoryPrivacy) {
   owner: repositoryOwner(login: $login) {
@@ -46,7 +46,7 @@ const pickOwner = ({ owner }) =>
     ? { languages: addUp(owner.repositories.nodes), isOrganization: owner.__typename === 'Organization' }
     : {};
 
-// The token of a connected person may see private repositories. Everyone can see the widget, so they stay out.
+// The token of a connected account may see private repositories. Everyone can see the widget, so they stay out.
 const pickRepository = ({ repository }) =>
   repository && !repository.isPrivate ? { languages: addUp([repository]) } : {};
 
@@ -119,7 +119,7 @@ export default {
   category: 'Profile',
   description:
     'Shows the languages of a person, an organization or a single repository, as one bar, a ring or a bar for each.',
-  note: 'Enter a name for all its own public repositories, without forks, or OWNER/REPOSITORY for a single one. If you connect GitHub, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.',
+  note: 'Enter a name for all its own public repositories, without forks, or OWNER/REPOSITORY for a single one. If you connect your profile or organization, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.',
   width: 440,
   height: 126,
   size: (options) => sizes[options.layout](options),

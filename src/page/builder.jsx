@@ -151,7 +151,7 @@ function SwitchSetting({ setting, value, onChange, isDisabled }) {
 const fields = { text: TextSetting, switch: SwitchSetting, found: FoundSetting };
 
 // The page of one widget: settings, preview and code.
-export function Builder({ widget, themes, name: typed, setName, login, canChoose, onExplain }) {
+export function Builder({ widget, themes, name: typed, setName, login, connectUrl, onExplain }) {
   const [mode, setMode] = useState('light');
   const [picked, setPicked] = useState({ light: 'catppuccin-latte', dark: 'catppuccin-mocha' });
   const [values, setValues] = useState({});
@@ -290,8 +290,8 @@ export function Builder({ widget, themes, name: typed, setName, login, canChoose
             </TextField>
           )}
 
-          {login && widget.needsGithub && (
-            <Connect widget={widget} login={login} canChoose={canChoose} onExplain={onExplain} />
+          {connectUrl && widget.needsGithub && (
+            <Connect widget={widget} login={login} url={connectUrl} onExplain={onExplain} />
           )}
 
           {useful.filter(({ section }) => !section).map(showSetting)}

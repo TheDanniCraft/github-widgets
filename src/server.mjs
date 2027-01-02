@@ -107,7 +107,6 @@ const legalPages = {
   '/privacy': ['Privacy', 'Which data Widgetbee needs, why and for how long.'],
 };
 
-const COOKIE = 'widgetbee-login';
 const NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 // What the address of a widget names: a person or organization, a repository, one of both, or nothing at all.
 const REPOSITORY = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/(?!\.{1,2}$)[a-zA-Z0-9._-]{1,100}$/;
@@ -152,8 +151,7 @@ export function createApp(
     hasGithub: Boolean(github),
     countsPage: usage.countsPage,
     countsWidgets: usage.countsWidgets,
-    canConnect: Boolean(connections),
-    canChoose: Boolean(connections?.canChoose),
+    connectUrl: connections?.url,
   });
   const files = readPage(page);
   const origin = readPublicUrl(publicUrl);
@@ -231,59 +229,22 @@ export function createApp(
       return draw(await Promise.all(cards));
     });
 
-  const redirect = (res, location, cookie) => {
-    res.writeHead(303, { Location: location, 'Cache-Control': 'no-store', 'Set-Cookie': cookie });
+  // GitHub sends people here after they chose a profile or an organization. The state is the widget they came from.
+  async function finishConnecting(res, { searchParams }) {
+    const widget = searchParams.get('state');
+    const isRequest = searchParams.get('setup_action') === 'request';
+    const installed = !isRequest && (await connections.installed(searchParams.get('installation_id')));
+    const { login } = installed || {};
+    if (login) github?.refresh(login.toLowerCase());
+    const values = {
+      github: isRequest ? 'requested' : installed ? 'connected' : 'failed',
+      ...(login && { username: login }),
+    };
+    res.writeHead(303, {
+      Location: `${byId.has(widget) ? `/widgets/${widget}` : '/'}?${new URLSearchParams(values)}`,
+      'Cache-Control': 'no-store',
+    });
     res.end();
-  };
-  // The only cookie. It protects the way to GitHub and back, and is gone after an hour at most.
-  const loginCookie = (req, value, seconds) =>
-    `${COOKIE}=${value}; Path=/auth/github; Max-Age=${seconds}; HttpOnly; SameSite=Lax${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`;
-
-  // Only a button on our own page starts this. Otherwise other websites could disconnect people.
-  function startLogin(req, res, url) {
-    const { url: location, state, verifier } = connections.start();
-    const action = url.searchParams.get('action') === 'disconnect' ? 'disconnect' : 'connect';
-    const widget = byId.has(url.searchParams.get('widget')) ? url.searchParams.get('widget') : '';
-    redirect(res, location, loginCookie(req, [state, verifier, action, widget].join('.'), 600));
-  }
-
-  const readLoginCookie = (req) =>
-    (req.headers.cookie?.match(new RegExp(`(?:^|; )${COOKIE}=([^;]*)`))?.[1] || '').split('.');
-
-  const backToPage = (res, widget, values, cookie) =>
-    redirect(res, `${byId.has(widget) ? `/widgets/${widget}` : '/'}?${new URLSearchParams(values)}`, cookie);
-
-  // Connected people can choose private repositories for an hour. GitHub sends them to /installed afterwards.
-  // Their token then already sees these repositories, so they do not have to log in again.
-  function chooseRepositories(req, res, isDone) {
-    const [, , action, widget, saved] = readLoginCookie(req);
-    const person = action === 'choose' && connections.canChoose && connections.readPerson(saved);
-    if (!person) return redirect(res, '/', loginCookie(req, '', 0));
-    const cookie = loginCookie(req, ['', '', 'choose', widget, saved].join('.'), 3600);
-    if (!isDone) return redirect(res, connections.repositoriesUrl(person), cookie);
-    github?.refresh(person.login.toLowerCase());
-    backToPage(res, widget, { github: 'connected', username: person.login }, cookie);
-  }
-
-  async function finishLogin(req, res, url) {
-    const [state, verifier, action, widget] = readLoginCookie(req);
-    const back = (values, cookie = loginCookie(req, '', 0)) => backToPage(res, widget, values, cookie);
-    const code = url.searchParams.get('code');
-    if (!state || state !== url.searchParams.get('state') || !code) return back({ github: 'failed' });
-    try {
-      const person = await connections.identify(code, verifier);
-      await connections[action === 'disconnect' ? 'disconnect' : 'connect'](person);
-      github?.refresh(person.login.toLowerCase());
-      if (action === 'disconnect') return back({ github: 'disconnected', username: person.login });
-      const saved = connections.canChoose && connections.rememberPerson(person);
-      back(
-        { github: 'connected', username: person.login },
-        saved ? loginCookie(req, ['', '', 'choose', widget, saved].join('.'), 3600) : undefined,
-      );
-    } catch {
-      console.error('GitHub login failed');
-      back({ github: 'failed' });
-    }
   }
 
   const server = createServer(async (req, res) => {
@@ -314,10 +275,6 @@ export function createApp(
         : send(404, 'text/plain', 'Not found');
     try {
       const url = new URL(req.url, 'http://localhost');
-      if (connections && url.pathname === '/auth/github' && req.method === 'POST')
-        return req.headers['sec-fetch-site'] === 'same-origin'
-          ? startLogin(req, res, url)
-          : send(403, 'text/plain', 'Please use the button on the page');
       if (!['GET', 'HEAD'].includes(req.method)) {
         res.setHeader('Allow', 'GET, HEAD');
         return send(405, 'text/plain', 'Method not allowed');
@@ -326,12 +283,8 @@ export function createApp(
         await store.healthy();
         return send(200, 'application/json', '{"status":"ok"}');
       }
-      if (connections && url.pathname === '/auth/github/callback' && req.method === 'GET')
-        return await finishLogin(req, res, url);
       if (connections && url.pathname === '/auth/github/installed' && req.method === 'GET')
-        return chooseRepositories(req, res, true);
-      if (connections && url.pathname === '/auth/github/repositories' && req.method === 'GET')
-        return chooseRepositories(req, res, false);
+        return await finishConnecting(res, url);
       if (url.pathname === '/api/themes') return send(200, 'application/json', JSON.stringify(themes));
       if (url.pathname === '/api/site') return send(200, 'application/json', site);
       const [, first, second, ...rest] = url.pathname.split('/');
@@ -426,12 +379,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     GITHUB_TOKEN: token,
     GITHUB_APP_CLIENT_ID: clientId,
     GITHUB_APP_SLUG: slug,
-    GITHUB_APP_CLIENT_SECRET: clientSecret,
+    GITHUB_APP_PRIVATE_KEY: privateKey,
   } = process.env;
-  const connections =
-    token && clientId && clientSecret
-      ? githubConnections({ clientId, clientSecret, slug, store })
-      : undefined;
+  let connections;
+  if (token && clientId && slug && privateKey)
+    try {
+      connections = githubConnections({ clientId, slug, privateKey });
+    } catch (error) {
+      // All widgets work without it.
+      console.error(`Nobody can connect GitHub: ${error.message}`);
+    }
+  // Earlier versions kept access tokens of people. They are no longer needed.
+  await store.deleteConnections();
   const server = createApp(store, {
     newCountersPerMinute: Number(process.env.NEW_COUNTERS_PER_MINUTE) || 0,
     connections,

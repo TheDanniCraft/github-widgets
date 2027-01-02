@@ -67,7 +67,9 @@ test(
     const store = await redisStore(process.env.TEST_REDIS_URL);
     await store.writeConnection('test-alice', 'secret');
     assert.equal(await store.readConnection('test-alice'), 'secret');
-    await store.deleteConnection('test-alice');
+    await store.writeConnection(':test', 'kept');
+    await store.deleteConnections();
+    assert.equal(await store.readConnection(':test'), 'kept');
     assert.equal(await store.readConnection('test-alice'), undefined);
     const summary = async (...args) => {
       const { total, today } = await store.hit(...args);
@@ -236,8 +238,6 @@ test('footer links are only published when configured with valid URLs', async ()
         hasGithub: false,
         countsPage: false,
         countsWidgets: false,
-        canConnect: false,
-        canChoose: false,
       });
     } finally {
       await new Promise((resolve) => app.close(resolve));

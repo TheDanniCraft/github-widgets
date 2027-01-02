@@ -127,7 +127,7 @@ export default {
   classes: ['person', 'picture', 'name', 'commits', 'more'],
   load: async ({ name, github, options }) => {
     const [owner, repository] = name.toLowerCase().split('/');
-    // The token of a connected person may see private repositories. Everyone can see the widget, so they stay out.
+    // The token of a connected account may see private repositories. Everyone can see the widget, so they stay out.
     const isPublic = await github(QUERY, { owner, name: repository }, ({ repository }) =>
       Boolean(repository && !repository.isPrivate),
     );

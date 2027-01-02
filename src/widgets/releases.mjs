@@ -24,7 +24,7 @@ function titleOf({ name, tagName }) {
   return title;
 }
 
-// The token of a connected person may see private repositories. Everyone can see the widget, so they stay out.
+// The token of a connected account may see private repositories. Everyone can see the widget, so they stay out.
 function pickReleases({ repository }) {
   if (!repository || repository.isPrivate) return {};
   const published = repository.releases.nodes
