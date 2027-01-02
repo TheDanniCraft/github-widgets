@@ -4,8 +4,6 @@ on:
   pull_request:
   push:
     branches: [master]
-  # Started by readme.yml, because its own commits do not start any checks.
-  workflow_dispatch:
 
 permissions:
   contents: read

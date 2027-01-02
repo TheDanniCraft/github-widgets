@@ -35,21 +35,20 @@ jobs:
       - id: readme
         run: git diff --quiet -- README.md || echo "content=$(base64 -w0 README.md)" >> "$GITHUB_OUTPUT"
 
-  # Only this job can write, and it runs no code from the pull request.
+  # Only this job can write, and it runs no code from the pull request. GitHub holds the checks of its commit back
+  # until a maintainer clicks "Approve workflows to run" in the pull request.
   commit:
     name: Commit it
     needs: write
     if: needs.write.outputs.readme
     runs-on: ubuntu-latest
     permissions:
-      actions: write
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       BRANCH: ${{ github.head_ref }}
       HEAD: ${{ github.event.pull_request.head.sha }}
-      TITLE: ${{ github.event.pull_request.title }}
       README: ${{ needs.write.outputs.readme }}
     steps:
       - name: Add the README to the pull request
@@ -63,7 +62,3 @@ jobs:
               fileChanges: { additions: [{ path: "README.md", contents: env.README }] }
             } }
           }' | gh api graphql --input -
-      - name: Start the checks for the new commit
-        run: |
-          gh workflow run ci.yml --ref "$BRANCH"
-          gh workflow run commitlint.yml --ref "$BRANCH" -f title="$TITLE"

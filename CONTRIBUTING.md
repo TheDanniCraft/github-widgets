@@ -95,7 +95,7 @@ You are responsible for everything you submit. Pull requests that an AI tool ope
 2. Add it to the `widgets` list in `src/widgets/index.mjs`.
 3. Add a test in `test/`.
 
-That is all. The page, the sitemap and the README take everything else from the definition. The README updates itself when you commit, and a workflow does it if that did not happen. Do not edit the parts between `<!-- widgets:start -->` and `<!-- widgets:end -->`, or the same for `options`, by hand.
+That is all. The page, the sitemap and the README take everything else from the definition. The README updates itself when you commit, and a workflow does it if that did not happen. After a commit of this workflow, a maintainer has to approve the checks once in the pull request. Do not edit the parts between `<!-- widgets:start -->` and `<!-- widgets:end -->`, or the same for `options`, by hand.
 
 The embed URL, the preview and the settings on the page come from this definition.
 

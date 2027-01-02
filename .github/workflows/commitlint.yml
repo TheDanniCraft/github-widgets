@@ -3,12 +3,6 @@ name: Commitlint
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
-  # Started by readme.yml, because its own commits do not start any checks.
-  workflow_dispatch:
-    inputs:
-      title:
-        description: Title of the pull request
-        required: true
 
 permissions:
   contents: read
@@ -33,12 +27,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Check the title
         env:
-          TITLE: ${{ inputs.title || github.event.pull_request.title }}
+          TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$TITLE" | npx --no -- commitlint --verbose
 
   commits:
     name: Commits
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
