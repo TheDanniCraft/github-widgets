@@ -2,15 +2,23 @@ import { escapeText, fit, frame, isShown, notice, number, pickChoice, visibility
 import { avatar, grid, gridHeight, pattern } from '../people.mjs';
 
 // Only people who sponsor in public. includePrivate also keeps them out for the token of a connected account.
+// Actor is a person or an organization. Asking for an Organization needs a token with more rights.
 const QUERY = `query ($login: String!) {
   owner: repositoryOwner(login: $login) {
     ... on Sponsorable {
       sponsorshipsAsMaintainer(first: 100, activeOnly: true, includePrivate: false, orderBy: { field: CREATED_AT, direction: ASC }) {
         totalCount
-        nodes { sponsorEntity { ... on User { login avatarUrl } ... on Organization { login avatarUrl } } }
+        nodes { sponsorEntity { ... on Actor { login avatarUrl } } }
       }
-      sponsorsListing { activeGoal { title percentComplete } }
     }
+  }
+}`;
+
+// Needs a token with read:user, and the token of a connected account may not read it. So it is a request of its
+// own, and without the right only the goal is missing.
+const GOAL = `query ($login: String!) {
+  owner: repositoryOwner(login: $login) {
+    ... on Sponsorable { sponsorsListing { activeGoal { title percentComplete } } }
   }
 }`;
 
@@ -21,12 +29,13 @@ const pickSponsors = ({ owner }) =>
         people: (owner.sponsorshipsAsMaintainer?.nodes || [])
           .filter((sponsorship) => sponsorship?.sponsorEntity)
           .map(({ sponsorEntity: { login, avatarUrl } }) => ({ name: login, avatar: avatarUrl })),
-        goal: owner.sponsorsListing?.activeGoal && {
-          title: owner.sponsorsListing.activeGoal.title,
-          share: owner.sponsorsListing.activeGoal.percentComplete / 100,
-        },
       }
     : {};
+
+const pickGoal = ({ owner }) => {
+  const goal = owner?.sponsorsListing?.activeGoal;
+  return { goal: goal && { title: goal.title, share: goal.percentComplete / 100 } };
+};
 
 const layout = {
   name: 'layout',
@@ -82,11 +91,15 @@ export default {
   }),
   classes: ['person', 'picture', 'name', 'more', 'goal', 'track', 'progress'],
   load: async ({ name, github, options }) => {
-    const data = await github(QUERY, { login: name.toLowerCase() }, pickSponsors);
+    const login = name.toLowerCase();
+    const [data, { goal }] = await Promise.all([
+      github(QUERY, { login }, pickSponsors),
+      options.goal ? github(GOAL, { login }, pickGoal).catch(() => ({})) : {},
+    ]);
     if (!data.people) return {};
     const { shown } = choose(options, data);
     const people = await github.avatars(shown);
-    return { ...data, people: [...people, ...data.people.slice(shown.length)] };
+    return { ...data, goal, people: [...people, ...data.people.slice(shown.length)] };
   },
   sample: () => ({
     all: 52,
