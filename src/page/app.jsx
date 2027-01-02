@@ -47,8 +47,9 @@ function Questions({ widget, connectUrl, countsWidgets, open, setOpen }) {
               </p>
               <p>
                 On GitHub, you choose your profile or an organization and which repositories Widgetbee may
-                see. Private ones then count in Languages. Everyone can see your widget, but it only shows
-                languages and percentages. Widgetbee cannot read your code.
+                see. Private ones then count in GitHub stats and Languages. Everyone can see your widget, but
+                it only shows numbers and languages, never the names of private repositories. Widgetbee cannot
+                read your code.
               </p>
               <p>
                 You can change the repositories or disconnect at any time. Open{' '}

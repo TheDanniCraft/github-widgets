@@ -1,13 +1,15 @@
 import { escapeText, frame, isShown, notice, number, pickChoice, short, visibility } from '../svg.mjs';
 
 // Works for people and organizations. Stars and forks count the 100 repositories with the most stars.
-const QUERY = `query ($login: String!, $pulls: String!, $issues: String!) {
+// The shared token only counts public repositories. Connected accounts choose on GitHub which private ones count.
+// The app can not see private pull requests and issues.
+const QUERY = `query ($login: String!, $privacy: RepositoryPrivacy, $pulls: String!, $issues: String!) {
   owner: repositoryOwner(login: $login) {
     repositories(
       first: 100
       ownerAffiliations: OWNER
       isFork: false
-      privacy: PUBLIC
+      privacy: $privacy
       orderBy: { field: STARGAZERS, direction: DESC }
     ) {
       totalCount
@@ -120,7 +122,7 @@ export default {
   name: 'GitHub stats',
   category: 'Activity',
   description: 'Shows stars, commits, pull requests and more, for people and organizations.',
-  note: 'Counts public repositories, without forks. Stars and forks come from the 100 repositories with the most stars, commits from the last year. For organizations, pull requests and issues are those in their repositories. The numbers update regularly, not right away.',
+  note: 'Counts public repositories, without forks. If you connect your profile or organization, the private ones you choose count too, with their stars and commits. Pull requests and issues are always the public ones. Stars and forks come from the 100 repositories with the most stars, commits from the last year. For organizations, pull requests and issues are those in their repositories. The numbers update regularly, not right away.',
   width: 438,
   height: 124,
   size: measure,
@@ -135,10 +137,11 @@ export default {
     const login = name.toLowerCase();
     const variables = {
       login,
+      privacy: 'PUBLIC',
       pulls: `org:${login} is:pr is:public`,
       issues: `org:${login} is:issue is:public`,
     };
-    return github(QUERY, variables, pickStats);
+    return github(QUERY, variables, pickStats, { privacy: null });
   },
   sample: () => ({ stars: 1284, commits: 967, pulls: 342, issues: 128, repos: 46, followers: 573 }),
   render: (stats, { name, text, accent, layout, shown }) => {

@@ -6,6 +6,7 @@ import { githubConnections } from '../src/connections.mjs';
 import { githubClient } from '../src/github.mjs';
 import { createApp } from '../src/server.mjs';
 import { sqliteStore } from '../src/stores.mjs';
+import githubStats from '../src/widgets/github-stats.mjs';
 import languages from '../src/widgets/languages.mjs';
 
 const MINUTE = 60_000;
@@ -258,6 +259,26 @@ test('without a secret there is no webhook', async () => {
   } finally {
     await new Promise((resolve) => app.close(resolve));
   }
+});
+
+test('stats count private repositories only with the own token of an account', async () => {
+  const { connections, install, now } = setup();
+  const asked = [];
+  const fetch = async (url, { headers, body }) => {
+    const { privacy, pulls } = JSON.parse(body).variables;
+    asked.push([headers.Authorization, privacy, pulls]);
+    return json({ data: { owner: null } });
+  };
+  const github = githubClient('shared', { connections, fetch, now });
+  const load = (owner) =>
+    githubStats.load({ name: owner, github: (...request) => github(owner.toLowerCase(), ...request) });
+  install(1, 'Acme');
+  await load('Bob');
+  await load('Acme');
+  assert.deepEqual(asked, [
+    ['Bearer shared', 'PUBLIC', 'org:bob is:pr is:public'],
+    ['Bearer token-1', null, 'org:acme is:pr is:public'],
+  ]);
 });
 
 test('without a GitHub App there is nothing to connect', async () => {

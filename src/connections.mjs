@@ -1,7 +1,8 @@
 import { createPrivateKey, sign } from 'node:crypto';
 
 // People install a GitHub App on their profile or an organization, and GitHub asks them where. The widgets of
-// that account then use its own rate limit, and the private repositories that were chosen count in Languages.
+// that account then use its own rate limit, and the private repositories that were chosen count
+// in GitHub stats and Languages.
 // The app can not read code. Nothing is stored: GitHub knows where the app is installed.
 const API = 'https://api.github.com';
 const MINUTE = 60_000;
