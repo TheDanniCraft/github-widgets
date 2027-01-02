@@ -8,7 +8,7 @@ import { feedClient } from './feeds.mjs';
 import { githubClient } from './github.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
 import { allPictures, socialPicture } from './social.mjs';
-import { applyStyle, styleOptions } from './style.mjs';
+import { applyStyle, cardSpace, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
 import { usageStats } from './usage.mjs';
 
@@ -174,6 +174,8 @@ export function createApp(
     const views = async (key) => store.hit(key, day, count && (await mayCount(key, day)));
     const { theme, accent, text, ...style } = styleOptions(params);
     const options = widget.options?.(params) || {};
+    const fixed = ['width', 'height'].filter((side) => options[side]);
+    for (const side of fixed) options[side] -= cardSpace(style);
     // For a repository, its owner is the one who may be connected.
     const owner = name.toLowerCase().split('/')[0];
     const ask = (...request) => github(owner, ...request);
@@ -191,7 +193,8 @@ export function createApp(
       name,
       day,
     });
-    return applyStyle(svg, widget.size?.(options, data) || widget, style);
+    const size = widget.size?.(options, data) || widget;
+    return applyStyle(svg, { ...size, isFixed: fixed.length > 0 }, style);
   };
 
   // The pictures for link previews and the README show the examples of the widgets, so each one is drawn only once.

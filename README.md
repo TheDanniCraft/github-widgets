@@ -238,6 +238,8 @@ Works for public repositories. The description and the numbers come from GitHub 
 | `issues`      | Open issues                                                                                                               | `show` (default)<br>`hide`                                                  |
 | `pulls`       | Open pull requests                                                                                                        | `show` (default)<br>`hide`                                                  |
 | `zeros`       | Numbers that are zero. Hide them for a new project. Each number appears by itself as soon as there is something to count. | `show` (default)<br>`hide`                                                  |
+| `width`       | Width. From 250 to 1000 pixels. Without it, the content decides.                                                          | For example `width=460`                                                     |
+| `height`      | Height. From 120 to 600 pixels. Without it, the content decides.                                                          | For example `height=212`                                                    |
 
 Classes: `.card`, `.name`, `.owner`, `.archived`, `.description`, `.release`, `.activity`, `.bar`, `.commits`, `.icon`, `.dot`, `.fact`, `.language`, `.stars`, `.forks`, `.issues`, `.pulls`
 
@@ -264,13 +266,15 @@ Classes: `.card`, `.total`, `.label`, `.area`, `.line`, `.bar`, `.grid`, `.scale
 
 Works for public repositories. Drafts never appear. A title that only repeats the version is left out. New releases appear within half an hour.
 
-| Parameter     | Sets                        | Values                                             |
-| ------------- | --------------------------- | -------------------------------------------------- |
-| `layout`      | Layout                      | `timeline` (default)<br>`list` List, one line each |
-| `count`       | Releases. How many to show. | `1`<br>`2`<br>`3` (default)<br>`4`<br>`5`          |
-| `titles`      | Titles                      | `show` (default)<br>`hide`                         |
-| `dates`       | Dates                       | `show` (default)<br>`hide`                         |
-| `prereleases` | Pre-releases                | `show` (default)<br>`hide`                         |
+| Parameter     | Sets                                                             | Values                                             |
+| ------------- | ---------------------------------------------------------------- | -------------------------------------------------- |
+| `layout`      | Layout                                                           | `timeline` (default)<br>`list` List, one line each |
+| `count`       | Releases. How many to show.                                      | `1`<br>`2`<br>`3` (default)<br>`4`<br>`5`          |
+| `titles`      | Titles                                                           | `show` (default)<br>`hide`                         |
+| `dates`       | Dates                                                            | `show` (default)<br>`hide`                         |
+| `prereleases` | Pre-releases                                                     | `show` (default)<br>`hide`                         |
+| `width`       | Width. From 250 to 1000 pixels. Without it, the content decides. | For example `width=460`                            |
+| `height`      | Height. From 120 to 600 pixels. Without it, the content decides. | For example `height=212`                           |
 
 Classes: `.card`, `.release`, `.version`, `.title`, `.date`, `.mark`, `.dot`, `.line`
 

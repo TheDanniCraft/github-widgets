@@ -1,4 +1,14 @@
-import { escapeText, fit, frame, isShown, notice, pickChoice, visibility } from '../svg.mjs';
+import {
+  escapeText,
+  fit,
+  frame,
+  isShown,
+  notice,
+  pickChoice,
+  readSize,
+  sizeSettings,
+  visibility,
+} from '../svg.mjs';
 
 // Drafts and pre-releases can be in between, so more are asked for than shown.
 const QUERY = `query ($owner: String!, $name: String!) {
@@ -68,13 +78,27 @@ const hasTitle = (options, release) => options.titles && release.title;
 const rowHeight = (options, release) =>
   options.layout === 'list' ? 30 : hasTitle(options, release) ? 54 : 36;
 
-// Without any release, there is room for a short message.
-const measure = (options, data = {}) => ({
-  width: WIDTH,
-  height:
-    choose(options, data).reduce((sum, release) => sum + rowHeight(options, release), 0) ||
-    options.count * 30,
-});
+// What is shown, where, and how large it gets. Without any release, there is room for a short message.
+function arrange(options, data = {}) {
+  const { width = WIDTH, height } = options;
+  const arranged = { ...options, width, gap: 0, shown: choose(options, data) };
+  // Next to a date, a narrow card has no room for the version.
+  if (width < 320) arranged.dates = false;
+  const { shown } = arranged;
+  const count = () => shown.reduce((sum, release) => sum + rowHeight(arranged, release), 0);
+  if (!height) return { ...arranged, height: count() || options.count * 30 };
+  // In a fixed height, the releases move together a little, then titles go and then the oldest releases.
+  // Space that is left goes between them.
+  const isTooHigh = () => count() - shown.length * 5 > height;
+  if (isTooHigh() && options.layout === 'timeline') arranged.titles = false;
+  while (shown.length > 1 && isTooHigh()) shown.pop();
+  arranged.gap = shown.length > 1 ? Math.min(40, (height - count()) / (shown.length - 1)) : 0;
+  return { ...arranged, height };
+}
+const measure = (options, data) => {
+  const { width, height } = arrange(options, data);
+  return { width, height };
+};
 
 const day = (date) =>
   new Date(date).toLocaleDateString('en-US', {
@@ -86,7 +110,7 @@ const day = (date) =>
 
 const dateText = ({ date }, y, options) =>
   options.dates
-    ? `<text class="date" x="${WIDTH - 4}" y="${y}" font-size="11" text-anchor="end" opacity=".75">${day(date)}</text>`
+    ? `<text class="date" x="${options.width - 4}" y="${y}" font-size="11" text-anchor="end" opacity=".75">${day(date)}</text>`
     : '';
 
 // A small word in a frame behind the version.
@@ -106,8 +130,11 @@ const layouts = {
     let top = 0;
     const rows = shown.map((release, index) => {
       const y = top + 20;
-      const next = (top += rowHeight(options, release));
-      const version = fit(release.version, 24);
+      const next = (top += rowHeight(options, release) + options.gap);
+      const version = fit(
+        release.version,
+        Math.min(24, Math.floor((options.width - (options.dates ? 206 : 122)) / 9)),
+      );
       const isLast = index === shown.length - 1;
       const dot =
         release === newest
@@ -119,7 +146,7 @@ const layouts = {
           : `<path class="line" d="M12 ${y + 6}V${next + 6}" stroke="${options.accent}" stroke-width="2" opacity=".35"/>`
       }${dot}<text class="version" x="32" y="${y}" font-size="15" font-weight="700">${escapeText(version)}</text>${marked(release, newest, 42 + version.length * 9, y, options)}${dateText(release, y, options)}${
         hasTitle(options, release)
-          ? `<text class="title" x="32" y="${y + 19}" font-size="12" opacity=".85">${escapeText(fit(release.title, 55))}</text>`
+          ? `<text class="title" x="32" y="${y + 19}" font-size="12" opacity=".85">${escapeText(fit(release.title, Math.floor((options.width - 44) / 7.2)))}</text>`
           : ''
       }</g>`;
     });
@@ -127,12 +154,13 @@ const layouts = {
   },
   list: (shown, newest, options) => {
     // All titles start at the same place.
-    const column = Math.max(...shown.map(({ version }) => fit(version, 16).length)) * 8.4 + 14;
-    const room = Math.floor((WIDTH - column - (options.dates ? 96 : 8)) / 7.2);
+    const most = options.width < 320 ? 10 : 16;
+    const column = Math.max(...shown.map(({ version }) => fit(version, most).length)) * 8.4 + 14;
+    const room = Math.floor((options.width - column - (options.dates ? 96 : 8)) / 7.2);
     return shown
       .map((release, index) => {
-        const y = index * 30 + 20;
-        return `<g class="release"><text class="version" x="4" y="${y}" font-size="14" font-weight="700" fill="${release === newest ? options.accent : options.text}">${escapeText(fit(release.version, 16))}</text>${
+        const y = index * (30 + options.gap) + 20;
+        return `<g class="release"><text class="version" x="4" y="${y}" font-size="14" font-weight="700" fill="${release === newest ? options.accent : options.text}">${escapeText(fit(release.version, most))}</text>${
           hasTitle(options, release)
             ? `<text class="title" x="${column.toFixed(1)}" y="${y}" font-size="12" opacity=".85">${escapeText(fit(release.title, room))}</text>`
             : marked(release, newest, column, y, options)
@@ -154,13 +182,14 @@ export default {
   height: 162,
   size: measure,
   needsGithub: true,
-  settings: [layout, count, titles, dates, prereleases],
+  settings: [layout, count, titles, dates, prereleases, ...sizeSettings()],
   options: (params) => ({
     layout: pickChoice(params, layout),
     count: Number(pickChoice(params, count)),
     titles: isShown(params, titles),
     dates: isShown(params, dates),
     prereleases: isShown(params, prereleases),
+    ...readSize(params),
   }),
   classes: ['release', 'version', 'title', 'date', 'mark', 'dot', 'line'],
   load: ({ name, github }) => {
@@ -189,7 +218,8 @@ export default {
   render: (data, { name, text, accent, ...options }) => {
     const size = measure(options, data);
     if (!data.releases) return notice(size, 'No public repository with this name', text);
-    const shown = choose(options, data);
+    const arranged = arrange(options, data);
+    const { shown } = arranged;
     if (!shown.length) return notice(size, 'No releases yet', text);
     return frame(
       size,
@@ -199,7 +229,7 @@ export default {
         text,
       },
       // The newest one that is not only a test.
-      layouts[options.layout](shown, data.stable[0], { ...options, text, accent }),
+      layouts[options.layout](shown, data.stable[0], { ...arranged, text, accent }),
     );
   },
 };

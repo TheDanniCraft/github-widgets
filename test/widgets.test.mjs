@@ -189,6 +189,50 @@ test('the repository card can leave out zeros and show another description', () 
   assert.doesNotMatch(own, /word/);
 });
 
+test('cards next to each other can have the same size', async (t) => {
+  const request = await start(t, { github: fakeGithub().github });
+  const sizeOf = (svg) =>
+    svg
+      .match(/width="(\d+)" height="(\d+)"/)
+      .slice(1)
+      .map(Number);
+  const preview = async (id, query) =>
+    (await request(`/preview/${id}.svg?username=alice/hello&sample=true&${query}`)).text;
+  for (const look of ['', '&border=888888', '&theme=ambient_gradient', '&theme=dracula&background=101010'])
+    for (const [width, height] of [
+      [460, 212],
+      [461, 213],
+      [250, 120],
+      [1000, 600],
+    ])
+      for (const [id, query] of [
+        ['repository-card', 'layout=card'],
+        ['repository-card', `layout=banner&about=${'word+'.repeat(40)}`],
+        ['releases', 'count=5'],
+        ['releases', 'count=1&layout=list'],
+      ]) {
+        const svg = await preview(id, `${query}&width=${width}&height=${height}${look}`);
+        assert.deepEqual(sizeOf(svg), [width, height], `${id} ${query}${look}`);
+        assert.doesNotMatch(svg, /NaN|undefined|(?:width|height|rx)="-/, `${id} ${query}${look}`);
+      }
+  // Anything else than a number is ignored, and numbers stay within their limits.
+  const normal = await preview('releases', '');
+  for (const value of ['abc', '-5', '1e3', '99999', '%22%3E', ''])
+    assert.equal(await preview('releases', `width=${value}&height=${value}`), normal, value);
+  assert.deepEqual(sizeOf(await preview('releases', 'width=9000&height=1')), [1000, 120]);
+  // The compact layout keeps its size.
+  const compact = await preview('repository-card', 'layout=compact');
+  assert.equal(await preview('repository-card', 'layout=compact&width=460&height=212'), compact);
+  // All five releases stay, a long description is cut.
+  const five = await preview('releases', 'count=5&width=460&height=212&theme=ambient_gradient');
+  assert.equal(five.match(/class="version"/g).length, 5);
+  const long = await preview(
+    'repository-card',
+    `layout=card&width=460&height=212&about=${'word+'.repeat(48)}`,
+  );
+  assert.match(long, /…<\/text>/);
+});
+
 test('releases leave out drafts, repeated versions and private repositories', async () => {
   const release = (tagName, name, publishedAt, values) => ({
     tagName,
