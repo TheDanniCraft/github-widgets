@@ -11,6 +11,7 @@ import { allPictures, socialPicture } from './social.mjs';
 import { applyStyle, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
 import { usageStats } from './usage.mjs';
+import { receiveWebhook } from './webhook.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -127,6 +128,7 @@ export function createApp(
     github,
     feeds = feedClient(),
     connections,
+    webhookSecret,
     operator: operatorData,
     publicUrl,
     usage = usageStats({}),
@@ -275,6 +277,13 @@ export function createApp(
         : send(404, 'text/plain', 'Not found');
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (webhookSecret && url.pathname === '/webhooks/github' && req.method === 'POST') {
+        const status = await receiveWebhook(req, webhookSecret);
+        if (status === 204) connections?.outdated();
+        // The rest of a message that is too large is not read.
+        if (status === 413) res.setHeader('Connection', 'close');
+        return send(status, 'text/plain');
+      }
       if (!['GET', 'HEAD'].includes(req.method)) {
         res.setHeader('Allow', 'GET, HEAD');
         return send(405, 'text/plain', 'Method not allowed');
@@ -394,6 +403,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const server = createApp(store, {
     newCountersPerMinute: Number(process.env.NEW_COUNTERS_PER_MINUTE) || 0,
     connections,
+    webhookSecret: process.env.GITHUB_WEBHOOK_SECRET,
     github: token ? githubClient(token, { connections }) : undefined,
     operator: {
       name: process.env.OPERATOR_NAME,

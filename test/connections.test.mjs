@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { generateKeyPairSync, verify } from 'node:crypto';
+import { createHmac, generateKeyPairSync, verify } from 'node:crypto';
 import { githubConnections } from '../src/connections.mjs';
 import { githubClient } from '../src/github.mjs';
 import { createApp } from '../src/server.mjs';
@@ -211,6 +211,53 @@ test('only the own token of an account reads private repositories', async () => 
     ['Bearer token-1', null],
     ['Bearer shared', 'PUBLIC'],
   ]);
+});
+
+test('GitHub can tell that an installation changed, others can not', async () => {
+  const { state, connections, install } = setup();
+  const app = createApp(sqliteStore(':memory:'), { connections, webhookSecret: 'secret' });
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
+  const url = `http://127.0.0.1:${app.address().port}/webhooks/github`;
+  const signed = (body, secret = 'secret') =>
+    `sha256=${createHmac('sha256', secret).update(body).digest('hex')}`;
+  const send = async (body, signature) =>
+    (
+      await fetch(url, {
+        method: 'POST',
+        body,
+        headers: signature ? { 'X-Hub-Signature-256': signature } : {},
+      })
+    ).status;
+  try {
+    assert.equal(await connections.token('acme'), undefined);
+    install(1, 'Acme');
+    const body = '{"action":"purchased"}';
+    assert.equal(await send(body), 401);
+    assert.equal(await send(body, signed(body, 'wrong')), 401);
+    assert.equal(await send(`${body} `, signed(body)), 401);
+    assert.equal(await connections.token('acme'), undefined, 'the list is still fresh');
+    assert.equal(await send(body, signed(body)), 204);
+    assert.equal(await connections.token('acme'), 'token-1');
+    assert.equal(state.calls.filter((path) => path === '/app/installations').length, 2);
+    const large = 'x'.repeat(1_000_001);
+    assert.equal(await send(large, signed(large)), 413);
+    assert.equal((await fetch(url)).status, 404);
+  } finally {
+    await new Promise((resolve) => app.close(resolve));
+  }
+});
+
+test('without a secret there is no webhook', async () => {
+  const app = createApp(sqliteStore(':memory:'));
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
+  try {
+    const url = `http://127.0.0.1:${app.address().port}/webhooks/github`;
+    assert.equal((await fetch(url, { method: 'POST', body: '{}' })).status, 405);
+  } finally {
+    await new Promise((resolve) => app.close(resolve));
+  }
 });
 
 test('without a GitHub App there is nothing to connect', async () => {
