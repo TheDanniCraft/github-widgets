@@ -10,13 +10,16 @@ const names = (id, values) => usefulSettings(byId[id].settings, values).map(({ n
 // These settings only change something with fitting numbers.
 const dataFor = { zeros: { forks: 0, pulls: 0 }, pulls: { pulls: 2 } };
 
-function draw(widget, values, data) {
+async function draw(widget, values, data) {
   const name = widget.subject === 'repository' ? 'octocat/Hello-World' : 'octocat';
   const options = { ...widget.options(new URLSearchParams(values)), text: '#111111', accent: '#ff0000' };
-  return widget.render({ ...widget.sample({ name, day, options }), ...data }, { ...options, name, day });
+  return widget.render(
+    { ...(await widget.sample({ name, day, options })), ...data },
+    { ...options, name, day },
+  );
 }
 
-test('every setting on the page changes the picture, whatever else is chosen', () => {
+test('every setting on the page changes the picture, whatever else is chosen', async () => {
   for (const widget of widgets.filter(({ settings }) => settings)) {
     const withChoices = widget.settings.filter(({ choices }) => choices);
     for (const other of withChoices)
@@ -24,8 +27,10 @@ test('every setting on the page changes the picture, whatever else is chosen', (
         const values = { [other.name]: value };
         for (const setting of usefulSettings(widget.settings, values)) {
           if (!setting.choices || setting.name === other.name) continue;
-          const pictures = setting.choices.map((choice) =>
-            draw(widget, { ...values, [setting.name]: choice.value }, dataFor[setting.name]),
+          const pictures = await Promise.all(
+            setting.choices.map((choice) =>
+              draw(widget, { ...values, [setting.name]: choice.value }, dataFor[setting.name]),
+            ),
           );
           assert.equal(
             new Set(pictures).size,

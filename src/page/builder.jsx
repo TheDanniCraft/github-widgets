@@ -1,154 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  Button,
-  Description,
-  Disclosure,
-  FieldError,
-  InputGroup,
-  Input,
-  Label,
-  ListBox,
-  Select,
-  Switch,
-  TextField,
-} from '@heroui/react';
+import { useRef, useState } from 'react';
+import { Button, Disclosure, FieldError, InputGroup, Label, TextField } from '@heroui/react';
 import { embedCode, isReadable, neededBackground, noStyle, styleQuery, subjects } from './embed.mjs';
-import { chosenValues, isLastPart, shownValue, usefulSettings } from '../settings.mjs';
+import { chosenValues, usefulSettings } from '../settings.mjs';
+import { CodeBox } from './code-box.jsx';
 import { Connect } from './connect.jsx';
+import { Setting, useDelayed, useInspection } from './fields.jsx';
 import { ReadmePreview } from './readme-preview.jsx';
 import { PageLink } from './route.jsx';
 import { StyleSettings } from './style-settings.jsx';
 import { ThemePicker } from './theme-picker.jsx';
-
-// The preview follows the typing with a short delay.
-function useDelayed(value, delay = 250) {
-  const [delayed, setDelayed] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDelayed(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return delayed;
-}
-
-function SelectSetting({ setting, value, onChange }) {
-  return (
-    <Select value={value} onChange={onChange} fullWidth>
-      <Label>{setting.label}</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {setting.choices.map((choice) => (
-            <ListBox.Item key={choice.value} id={choice.value} textValue={choice.label}>
-              {choice.label}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  );
-}
-
-function TextSetting({ setting, value, onChange, error, hint, inputRef }) {
-  return (
-    <TextField
-      value={value}
-      onChange={onChange}
-      isInvalid={Boolean(error)}
-      autoComplete="off"
-      autoCapitalize="none"
-      fullWidth
-    >
-      <Label>{setting.label}</Label>
-      <Input
-        ref={inputRef}
-        placeholder={setting.placeholder}
-        maxLength={setting.maxLength}
-        spellCheck="false"
-      />
-      {hint && !error && <Description>{hint}</Description>}
-      <FieldError>{error}</FieldError>
-    </TextField>
-  );
-}
-
-// Choices that the server found in what people entered, each with an example from it.
-function FoundSetting({ setting, value, onChange, choices = [] }) {
-  const automatic = 'automatic';
-  return (
-    <Select value={value || automatic} onChange={(id) => onChange(id === automatic ? '' : id)} fullWidth>
-      <Label>{setting.label}</Label>
-      <Select.Trigger className="found-trigger">
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {choices.map((choice) => (
-            <ListBox.Item key={choice.value} id={choice.value || automatic} textValue={choice.label}>
-              <span className="found">
-                {choice.sample?.startsWith('data:image/') ? (
-                  <img src={choice.sample} alt="" />
-                ) : (
-                  <strong>{choice.sample || 'Nothing found'}</strong>
-                )}
-                <small>{choice.label}</small>
-              </span>
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
-  );
-}
-
-// Asks the server what it finds in the required settings, once people stop typing.
-function useInspection(widget, settings, values) {
-  const entered = Object.fromEntries(
-    settings.filter(({ isRequired }) => isRequired).map(({ name }) => [name, values[name] || '']),
-  );
-  const isComplete = widget.canInspect && Object.values(entered).every(Boolean);
-  const address = useDelayed(
-    isComplete ? `/api/inspect/${widget.id}?${new URLSearchParams(entered)}` : '',
-    700,
-  );
-  const [found, setFound] = useState({});
-  useEffect(() => {
-    if (!address) return;
-    const controller = new AbortController();
-    fetch(address, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(response.status))))
-      .then((result) => setFound({ address, ...result }))
-      .catch(() => controller.signal.aborted || setFound({ address }));
-    return () => controller.abort();
-  }, [address]);
-  if (!isComplete) return {};
-  return found.address === address ? found : { message: 'Looking …' };
-}
-
-function SwitchSetting({ setting, value, onChange, isDisabled }) {
-  const [on, off] = setting.choices;
-  return (
-    <Switch
-      isDisabled={isDisabled}
-      isSelected={value === on.value}
-      onChange={(isOn) => onChange((isOn ? on : off).value)}
-    >
-      <Switch.Content>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-        <Label>{setting.label}</Label>
-      </Switch.Content>
-    </Switch>
-  );
-}
-
-const fields = { text: TextSetting, switch: SwitchSetting, found: FoundSetting };
 
 // The page of one widget: settings, preview and code.
 export function Builder({ widget, themes, name: typed, setName, login, connectUrl, onExplain }) {
@@ -161,7 +21,6 @@ export function Builder({ widget, themes, name: typed, setName, login, connectUr
   const [copied, setCopied] = useState('');
   const input = useRef(null);
   const requiredInput = useRef(null);
-  const code = useRef(null);
 
   const settings = widget.settings.filter(({ type }) => type !== 'theme');
   const chosen = chosenValues(settings, values);
@@ -186,7 +45,7 @@ export function Builder({ widget, themes, name: typed, setName, login, connectUr
   const withTheme = (mode, style = own, query = chosen) => ({
     ...query,
     theme: picked[mode],
-    ...styleQuery(withBackground(mode, style)),
+    ...styleQuery(withBackground(mode, style), widget.drawsCard),
   });
   const readable = isReadable(theme, mode, withBackground(mode, own));
 
@@ -214,46 +73,35 @@ export function Builder({ widget, themes, name: typed, setName, login, connectUr
         .filter(Boolean),
     ),
   ];
-  const showSetting = (setting) => {
-    const Setting = fields[setting.type] || SelectSetting;
-    return (
-      <Setting
-        key={setting.name}
-        setting={setting}
-        {...(setting.isRequired && {
-          inputRef: requiredInput,
-          error:
-            asked && required === setting
-              ? 'Fill this in first, it goes into the code.'
-              : inspection.isProblem && inspection.message,
-          hint: inspection.message,
-        })}
-        {...(setting.type === 'found' && { choices: inspection.choices?.[setting.name] })}
-        {...(setting.type === 'switch' && { isDisabled: isLastPart(setting, settings, values) })}
-        value={shownValue(setting, values)}
-        onChange={(value) => {
-          // What was found in the old entry does not fit the new one.
-          const found = setting.isRequired ? settings.filter(({ type }) => type === 'found') : [];
-          const cleared = Object.fromEntries(found.map(({ name }) => [name, '']));
-          setValues({ ...values, ...cleared, [setting.name]: value });
-        }}
-      />
-    );
-  };
+  const showSetting = (setting) => (
+    <Setting
+      key={setting.name}
+      setting={setting}
+      settings={settings}
+      values={values}
+      {...(setting.isRequired && {
+        inputRef: requiredInput,
+        error:
+          asked && required === setting
+            ? 'Fill this in first, it goes into the code.'
+            : inspection.isProblem && inspection.message,
+        hint: inspection.message,
+      })}
+      {...(setting.type === 'found' && { choices: inspection.choices?.[setting.name] })}
+      onChange={(value) => {
+        // What was found in the old entry does not fit the new one.
+        const found = setting.isRequired ? settings.filter(({ type }) => type === 'found') : [];
+        const cleared = Object.fromEntries(found.map(({ name }) => [name, '']));
+        setValues({ ...values, ...cleared, [setting.name]: value });
+      }}
+    />
+  );
 
-  async function copy() {
-    if (!valid) {
-      setAsked(true);
-      (isNamed ? requiredInput : input).current?.focus();
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopied(snippet);
-      window.umami?.track('Copy code', { widget: widget.id });
-    } catch {
-      getSelection().selectAllChildren(code.current);
-    }
+  function mayCopy() {
+    if (valid) return true;
+    setAsked(true);
+    (isNamed ? requiredInput : input).current?.focus();
+    return false;
   }
 
   return (
@@ -262,6 +110,11 @@ export function Builder({ widget, themes, name: typed, setName, login, connectUr
         <PageLink href="/">All widgets</PageLink>
         <h1>{widget.name}</h1>
         <p>{widget.description}</p>
+        {widget.creator && (
+          <PageLink href={widget.creator.path} className="creator-link">
+            {widget.creator.label}
+          </PageLink>
+        )}
       </div>
       <div className="builder">
         <div className="controls">
@@ -333,6 +186,7 @@ export function Builder({ widget, themes, name: typed, setName, login, connectUr
             classes={widget.classes}
             theme={theme}
             background={needed}
+            alwaysCard={widget.drawsCard}
             value={own}
             onChange={setOwn}
           />
@@ -359,14 +213,13 @@ export function Builder({ widget, themes, name: typed, setName, login, connectUr
                 })
               }
             />
-            <div className="code">
-              <pre ref={code} tabIndex={0} aria-label="Code for your README">
-                <code>{snippet}</code>
-              </pre>
-              <Button size="lg" className="copy" onPress={copy}>
-                {copied === snippet ? 'Copied' : 'Copy code'}
-              </Button>
-            </div>
+            <CodeBox
+              code={snippet}
+              isCopied={copied === snippet}
+              onCopied={setCopied}
+              mayCopy={mayCopy}
+              tracked={widget.id}
+            />
           </div>
           <p className="hint" role="status">
             {copied === snippet

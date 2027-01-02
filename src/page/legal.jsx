@@ -103,6 +103,19 @@ function Privacy({ operator, connectUrl, countsPage, countsWidgets, hasGithub })
         <li>
           Blog posts loads the feed and the pictures of the blog and keeps them in memory for up to a day.
         </li>
+        <li>
+          Badges can ask Shields (img.shields.io) for their text. Your own icons are loaded from the address
+          you enter. Widgetbee asks for both itself, so they do not learn who looks at the README, and keeps
+          them in memory for up to a day.
+        </li>
+        <li>
+          README repair loads your public README from GitHub if you enter a name there. Your browser does the
+          rest. Nothing from the README is saved, and what you paste stays in your browser.
+        </li>
+        <li>
+          The README creator and the badge creator keep your draft in the storage of your own browser. It is
+          not sent to Widgetbee as a whole and stays until you clear the data of this website.
+        </li>
         {countsWidgets && (
           <li>
             To see which widgets are used and how often, the self-hosted Umami gets a report each time GitHub

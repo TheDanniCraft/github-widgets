@@ -348,6 +348,21 @@ const sharedImage = (html, base) =>
 
 const imageTypes = /^image\/(?:png|jpeg|webp|gif)\b/i;
 
+// The page of a file on GitHub is not the file itself.
+const fileOnGithub = (url) =>
+  url.replace(
+    /^https:\/\/github\.com\/([^/]+\/[^/]+)\/(?:blob|raw)\//,
+    'https://raw.githubusercontent.com/$1/',
+  );
+
+// Some servers, like GitHub, send SVG files as plain text.
+function iconType({ type, body }) {
+  const known = type.match(/^image\/(?:png|jpeg|webp|gif|svg\+xml)\b/i)?.[0].toLowerCase();
+  if (known) return known;
+  const start = body.subarray(0, 1000).toString();
+  return /^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[^]*?-->\s*)*<svg[\s>]/i.test(start) ? 'image/svg+xml' : undefined;
+}
+
 export function feedClient({
   lookup = systemLookup,
   request = httpsRequest,
@@ -459,6 +474,19 @@ export function feedClient({
     };
   }
 
+  // A small picture, for example a logo. Nothing of it is saved except in the memory for a while.
+  async function loadIcon(address) {
+    const answer = await get(fileOnGithub(address), 100 * 1024, AbortSignal.timeout(timeout));
+    const type = answer.status === 200 && !answer.isCut && iconType(answer);
+    return type ? { isFound: true, image: `data:${type};base64,${answer.body.toString('base64')}` } : {};
+  }
+
+  async function loadJson(address) {
+    const answer = await get(address, 50 * 1024, AbortSignal.timeout(timeout));
+    if (answer.status >= 500 || answer.status === 429) throw new Error('Not available right now');
+    return answer.status === 200 ? { isFound: true, json: JSON.parse(answer.body.toString()) } : {};
+  }
+
   function save(key, values) {
     bytes -= cache.get(key)?.size || 0;
     cache.delete(key);
@@ -469,14 +497,18 @@ export function feedClient({
     while (bytes > maxBytes && cache.size > 1) save(cache.keys().next().value);
   }
 
-  async function keep(key, load) {
+  async function keep(key, load, fresh = freshFor) {
     const entry = cache.get(key) || {};
     if (entry.pending) return entry.pending;
     if (now() < entry.retryAt) return entry.value;
     const pending = load().then(
       (value) => {
         // A missing feed may appear soon, for example when somebody corrects a setting of the blog.
-        save(key, { value, loadedAt: now(), retryAt: now() + (value.posts ? freshFor : MINUTE) });
+        save(key, {
+          value,
+          loadedAt: now(),
+          retryAt: now() + (value.posts || value.isFound ? fresh : MINUTE),
+        });
         return value;
       },
       () => {
@@ -495,5 +527,7 @@ export function feedClient({
   const feeds = (address, options = {}) =>
     keep(JSON.stringify([address, options.imageWidth, options.fields]), () => load(address, options));
   feeds.inspect = (address) => keep(JSON.stringify(['inspect', address]), () => inspect(address));
+  feeds.icon = (address) => keep(JSON.stringify(['icon', address]), () => loadIcon(address));
+  feeds.json = (address) => keep(JSON.stringify(['json', address]), () => loadJson(address), 5 * MINUTE);
   return feeds;
 }

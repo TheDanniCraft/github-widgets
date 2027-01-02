@@ -1,0 +1,41 @@
+{
+  "title": "Minimal",
+  "by": "TheDanniCraft",
+  "kind": "organization",
+  "themes": {
+    "light": "catppuccin-latte",
+    "dark": "catppuccin-mocha"
+  },
+  "blocks": [
+    {
+      "type": "widget",
+      "widget": "header",
+      "values": {
+        "title": "YOUR-NAME"
+      },
+      "center": true
+    },
+    {
+      "type": "text",
+      "text": "",
+      "hint": "What do you build, in one sentence?",
+      "center": true
+    },
+    {
+      "type": "links",
+      "text": "",
+      "hint": "Website · Blog · LinkedIn",
+      "center": true
+    },
+    {
+      "type": "heading",
+      "text": "Projects",
+      "level": 2
+    },
+    {
+      "type": "text",
+      "text": "",
+      "hint": "Your most important repositories, each with a link and one sentence"
+    }
+  ]
+}

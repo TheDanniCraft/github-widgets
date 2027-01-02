@@ -1,12 +1,23 @@
+import activity from './activity.mjs';
+import arcade from './arcade.mjs';
+import awards from './awards.mjs';
+import badge from './badge.mjs';
 import blogPosts from './blog-posts.mjs';
+import codingHours from './coding-hours.mjs';
 import contributions from './contributions.mjs';
 import contributors from './contributors.mjs';
 import githubStats from './github-stats.mjs';
+import header from './header.mjs';
 import languages from './languages.mjs';
 import profileViews from './profile-views.mjs';
 import releases from './releases.mjs';
 import repositoryCard from './repository-card.mjs';
+import repositories from './repositories.mjs';
+import roadmap from './roadmap.mjs';
+import sponsors from './sponsors.mjs';
 import starHistory from './star-history.mjs';
+import techStack from './tech-stack.mjs';
+import trophies from './trophies.mjs';
 import typingText from './typing-text.mjs';
 import { styleParameters } from '../style.mjs';
 import { themes } from '../themes.mjs';
@@ -16,11 +27,22 @@ export const widgets = [
   profileViews,
   githubStats,
   contributions,
+  arcade,
+  trophies,
+  awards,
+  activity,
+  codingHours,
   languages,
   repositoryCard,
+  repositories,
   starHistory,
   releases,
+  roadmap,
   contributors,
+  sponsors,
+  header,
+  badge,
+  techStack,
   blogPosts,
   typingText,
 ];
@@ -45,6 +67,9 @@ export function describe({
   classes = [],
   settings = [],
   needsGithub = false,
+  drawsCard = false,
+  creator,
+  link,
   subject = 'user',
 }) {
   return {
@@ -59,6 +84,9 @@ export function describe({
     hasSample: Boolean(sample),
     canInspect: Boolean(inspect),
     needsGithub,
+    drawsCard,
+    creator,
+    link,
     subject,
     classes: ['card', ...classes],
     settings: [themeSetting, ...settings],
@@ -67,7 +95,17 @@ export function describe({
 
 // Fails at startup instead of serving a half-working widget.
 export function validate(list) {
-  const reserved = ['api', 'assets', 'preview', 'healthz', 'widgets', 'webhooks'];
+  const reserved = [
+    'api',
+    'assets',
+    'preview',
+    'healthz',
+    'widgets',
+    'webhooks',
+    'badges',
+    'readme',
+    'repair',
+  ];
   const seen = new Set();
   for (const widget of list) {
     for (const key of ['id', 'path', 'name', 'category', 'description', 'width', 'height', 'load', 'render'])

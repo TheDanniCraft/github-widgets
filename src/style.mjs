@@ -36,7 +36,7 @@ const escapeCss = (css) =>
     .replaceAll('<', '&lt;');
 
 // How much smaller the widget has to be, so that it has a fixed size together with its card.
-export const cardSpace = (style) => (hasCard(style) ? 2 * (PADDING + EDGE) : 0);
+export const cardSpace = (style) => (!style.hasOwnCard && hasCard(style) ? 2 * (PADDING + EDGE) : 0);
 
 // Puts a finished widget on a card. Without own styles, the widget stays exactly as it is.
 export function applyStyle(svg, { width, height, isFixed }, style) {
@@ -44,7 +44,7 @@ export function applyStyle(svg, { width, height, isFixed }, style) {
   // An own background replaces the gradient of a theme.
   const gradient = !background && style.gradient;
   if (!background && !gradient && !border && !rotate && !css) return svg;
-  const withCard = hasCard(style);
+  const withCard = !style.hasOwnCard && hasCard(style);
   const padding = withCard ? PADDING : 0;
   const edge = withCard ? EDGE : 0;
   const card = [width + 2 * padding, height + 2 * padding];

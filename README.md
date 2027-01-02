@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://widgetbee.dev"><img src="https://widgetbee.dev/banner.png" alt="Widgetbee: Widgets for your README" width="100%"></a>
+<a href="https://widgetbee.dev"><img src="https://widgetbee.dev/banner.svg" alt="Widgetbee: Widgets for your README" width="100%"></a>
 
 <a href="https://donate.thedannicraft.de/top/widgetbee/visit"><img src="https://donate.thedannicraft.de/readme/top.svg?project=widgetbee" alt="Sponsor of the month"></a>
 
@@ -26,6 +26,10 @@ These are live, with the numbers of a real profile and the views of this README:
 1. Open **[widgetbee.dev](https://widgetbee.dev)** and pick a widget.
 2. Enter your username, repository or blog and choose a theme for light mode and one for dark mode.
 3. Copy the code into your README.
+
+Starting from scratch? The **[README creator](https://widgetbee.dev/readme)** has templates for profiles, projects and organizations. Click a part to change it, then copy the whole README. The **[badge creator](https://widgetbee.dev/badges)** puts all badges of a project into one theme and takes over the ones you already have.
+
+Widgets in your README are broken? GitHub Readme Stats, OSSInsight, GitHub Profile Trophy and some visitor counters do not answer any more. The **[README repair](https://widgetbee.dev/repair)** finds them, shows what can take their place and gives you the new README. One button copies it and opens the editor on GitHub.
 
 Or write it yourself and replace `YOUR-USERNAME`:
 
@@ -72,6 +76,36 @@ Shows your contributions of the last months, as a calendar, dots, bars or number
 
 <a href="https://widgetbee.dev/widgets/contributions"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/contributions.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/contributions.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Contributions" width="560"></picture></a>
 
+### Arcade
+
+Plays a small game with your contributions: snake, a dot muncher with ghosts or a brick breaker. `/arcade/YOUR-USERNAME`
+
+<a href="https://widgetbee.dev/widgets/arcade"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/arcade.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/arcade.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Arcade" width="560"></picture></a>
+
+### Trophies
+
+Shows what you reached on GitHub as trophies, ranked from C to SSS. `/trophies/YOUR-USERNAME`
+
+<a href="https://widgetbee.dev/widgets/trophies"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/trophies.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/trophies.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Trophies" width="440"></picture></a>
+
+### Awards
+
+Small awards for your time on GitHub, a hit project, a long streak and more. You only see what you earned. `/awards/YOUR-USERNAME`
+
+<a href="https://widgetbee.dev/widgets/awards"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/awards.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/awards.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Awards" width="480"></picture></a>
+
+### Activity
+
+Shows how many issues and pull requests came in lately, compared to the time before. For a repository, a person or a whole organization. `/activity/YOUR-USERNAME` or `/activity/OWNER/REPOSITORY`
+
+<a href="https://widgetbee.dev/widgets/activity"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/activity.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/activity.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Activity" width="440"></picture></a>
+
+### Coding hours
+
+Shows on which days and at what time the commits are made, for a person, a repository or an organization. `/coding-hours/YOUR-USERNAME` or `/coding-hours/OWNER/REPOSITORY`
+
+<a href="https://widgetbee.dev/widgets/coding-hours"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/coding-hours.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/coding-hours.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Coding hours" width="440"></picture></a>
+
 ### Languages
 
 Shows the languages of a person, an organization or a single repository, as one bar, a ring or a bar for each. `/languages/YOUR-USERNAME` or `/languages/OWNER/REPOSITORY`
@@ -83,6 +117,12 @@ Shows the languages of a person, an organization or a single repository, as one 
 Shows a repository with its commits of the last year, newest release, stars and more. `/repo/OWNER/REPOSITORY`
 
 <a href="https://widgetbee.dev/widgets/repository-card"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/repository-card.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/repository-card.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Repository card" width="560"></picture></a>
+
+### Repositories
+
+Lists your best or latest repositories, or the projects of others that you helped. `/repositories/YOUR-USERNAME`
+
+<a href="https://widgetbee.dev/widgets/repositories"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/repositories.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/repositories.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Repositories" width="440"></picture></a>
 
 ### Star history
 
@@ -96,11 +136,41 @@ Shows the newest releases of a repository with version, title and date. `/releas
 
 <a href="https://widgetbee.dev/widgets/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/releases.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/releases.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Releases" width="440"></picture></a>
 
+### Roadmap
+
+Shows the open milestones of a repository and how much of each is done. `/roadmap/OWNER/REPOSITORY`
+
+<a href="https://widgetbee.dev/widgets/roadmap"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/roadmap.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/roadmap.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Roadmap" width="440"></picture></a>
+
 ### Contributors
 
-Shows the people who contributed to a repository, with their profile pictures. `/contributors/OWNER/REPOSITORY`
+Shows the people who contributed to a repository or to all projects of an organization, with their profile pictures. `/contributors/YOUR-USERNAME` or `/contributors/OWNER/REPOSITORY`
 
-<a href="https://widgetbee.dev/widgets/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/contributors.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/contributors.svg?username=octocat%2Fhello-world&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Contributors" width="440"></picture></a>
+<a href="https://widgetbee.dev/widgets/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/contributors.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/contributors.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Contributors" width="440"></picture></a>
+
+### Sponsors
+
+Thanks the people who sponsor you on GitHub, with their pictures and your current goal. `/sponsors/YOUR-USERNAME`
+
+<a href="https://widgetbee.dev/widgets/sponsors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/sponsors.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/sponsors.svg?username=octocat&#38;sample=true&#38;theme=catppuccin-latte" alt="Example of Sponsors" width="440"></picture></a>
+
+### Header
+
+Starts your README with a large title in your theme, and nothing else. `/header?title=YOUR-TITLE`
+
+<a href="https://widgetbee.dev/widgets/header"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/header.svg?sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/header.svg?sample=true&#38;theme=catppuccin-latte" alt="Example of Header" width="560"></picture></a>
+
+### Badge
+
+Shows a badge in your theme, with your own text or from any badge on Shields. `/badge?content=YOUR-CONTENT`
+
+<a href="https://widgetbee.dev/widgets/badge"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/badge.svg?sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/badge.svg?sample=true&#38;theme=catppuccin-latte" alt="Example of Badge" width="150"></picture></a>
+
+### Tech stack
+
+Shows what you work with, with the logos of more than 3,000 tools and your own. `/tech-stack?items=YOUR-ITEMS`
+
+<a href="https://widgetbee.dev/widgets/tech-stack"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/tech-stack.svg?sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/tech-stack.svg?sample=true&#38;theme=catppuccin-latte" alt="Example of Tech stack" width="440"></picture></a>
 
 ### Blog posts
 
@@ -201,6 +271,83 @@ Classes: `.card`, `.month`, `.cell`, `.level-0`, `.level-1`, `.level-2`, `.level
 </details>
 
 <details>
+<summary><b>Arcade</b></summary>
+
+It is always up to date, you need no GitHub Action for it. The numbers come from your public GitHub profile. People who turned off animations on their device see one picture of the game without movement.
+
+| Parameter | Sets                       | Values                                                                           |
+| --------- | -------------------------- | -------------------------------------------------------------------------------- |
+| `game`    | Game                       | `snake` (default)<br>`muncher` Dot muncher with ghosts<br>`bricks` Brick breaker |
+| `empty`   | Days without contributions | `open` The ball flies through (default)<br>`solid` Are bricks too                |
+| `range`   | Time                       | `year` Full year (default)<br>`half` Half a year                                 |
+| `speed`   | Speed                      | `slow`<br>`normal` (default)<br>`fast`                                           |
+
+Classes: `.card`, `.cell`, `.level-0`, `.level-1`, `.level-2`, `.level-3`, `.level-4`, `.player`, `.ghost`, `.paddle`, `.wall`
+
+</details>
+
+<details>
+<summary><b>Trophies</b></summary>
+
+Counts public activity. Stars come from your 100 repositories with the most stars. The ranks go from C over B, A, AA, AAA, S and SS to SSS. The bar shows how far it is to the next one. The numbers update regularly, not right away.
+
+| Parameter | Sets                                | Values                                               |
+| --------- | ----------------------------------- | ---------------------------------------------------- |
+| `layout`  | Layout                              | `cups` (default)<br>`goals` List with the next goals |
+| `count`   | Trophies. The best ones come first. | `4` (default)<br>`6`<br>`8`                          |
+
+Classes: `.card`, `.trophy`, `.cup`, `.base`, `.rank`, `.value`, `.label`, `.goal`, `.track`, `.progress`
+
+</details>
+
+<details>
+<summary><b>Awards</b></summary>
+
+There are twelve awards, all from public activity. GitHub Star, Campus Expert and Bug hunter come from GitHub itself. They update regularly, not right away.
+
+| Parameter | Sets                                                     | Values                                                                                      |
+| --------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `layout`  | Layout                                                   | `names` With names (default)<br>`reasons` With what they are for<br>`icons` Only the awards |
+| `count`   | Awards. How many to show at most. The rarest come first. | `3`<br>`4`<br>`6` (default)<br>`8`<br>`12`                                                  |
+
+Classes: `.card`, `.award`, `.medal`, `.icon`, `.name`, `.reason`
+
+</details>
+
+<details>
+<summary><b>Activity</b></summary>
+
+Enter OWNER/REPOSITORY for a single repository, or a name for all public repositories of a person or an organization. The numbers update regularly, not right away.
+
+| Parameter | Sets                        | Values                                                                                                                                                                |
+| --------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layout`  | Layout                      | `area` Filled curve (default)<br>`line`<br>`bars`<br>`numbers` Only numbers                                                                                           |
+| `curve`   | Curve                       | `straight` Straight lines (default)<br>`smooth`                                                                                                                       |
+| `show`    | What to show                | `both` New issues and pull requests (default)<br>`all` With merged pull requests<br>`issues` New issues<br>`pulls` New pull requests<br>`merged` Merged pull requests |
+| `range`   | Time                        | `quarter` Last 12 weeks (default)<br>`month` Last 4 weeks<br>`year` Last year                                                                                         |
+| `change`  | Compared to the time before | `show` (default)<br>`hide`                                                                                                                                            |
+
+Classes: `.card`, `.label`, `.value`, `.change`, `.area`, `.line`, `.bar`
+
+</details>
+
+<details>
+<summary><b>Coding hours</b></summary>
+
+Counts public commits of the last year, up to 100 for each of the eight most active repositories, in the time zone of whoever made them. Commits of bots are left out. It updates regularly, not right away.
+
+| Parameter | Sets                                                                                                               | Values                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `layout`  | Layout                                                                                                             | `week` Every hour of the week (default)<br>`hours` Bar per hour<br>`days` Bar per day |
+| `labels`  | Hours and days                                                                                                     | `show` (default)<br>`hide`                                                            |
+| `summary` | Busiest time                                                                                                       | `show` (default)<br>`hide`                                                            |
+| `palette` | Own colors, separated by commas. Up to twelve hex colors without `#`. They replace the shades of the accent color. | For example `palette=ffcb2e,74ddd0,ff93c4`                                            |
+
+Classes: `.card`, `.label`, `.cell`, `.bar`, `.summary`
+
+</details>
+
+<details>
 <summary><b>Languages</b></summary>
 
 Enter a name for all its own public repositories, without forks, or OWNER/REPOSITORY for a single one. If you connect your profile or organization, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.
@@ -246,6 +393,22 @@ Classes: `.card`, `.name`, `.owner`, `.archived`, `.description`, `.release`, `.
 </details>
 
 <details>
+<summary><b>Repositories</b></summary>
+
+Only public repositories appear. Projects you helped are those of others where you made commits or opened pull requests, the ones with the most stars first. Organizations only have repositories of their own. The list updates regularly, not right away.
+
+| Parameter  | Sets               | Values                                                                                                                            |
+| ---------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `source`   | Which repositories | `stars` Your own with the most stars (default)<br>`active` Your own with the latest changes<br>`helped` Other projects you helped |
+| `layout`   | Layout             | `list` With description (default)<br>`compact` Two columns, only names                                                            |
+| `count`    | Repositories       | `2`<br>`4` (default)<br>`6`<br>`8`                                                                                                |
+| `pictures` | Pictures           | `show` (default)<br>`hide`                                                                                                        |
+
+Classes: `.card`, `.repository`, `.picture`, `.name`, `.description`, `.stars`, `.language`
+
+</details>
+
+<details>
 <summary><b>Star history</b></summary>
 
 Works for public repositories. GitHub only says how many stars came on a day, not from whom. Stars that people took back do not count. The curve updates a few times a day.
@@ -253,6 +416,7 @@ Works for public repositories. GitHub only says how many stars came on a day, no
 | Parameter | Sets            | Values                                                              |
 | --------- | --------------- | ------------------------------------------------------------------- |
 | `layout`  | Layout          | `area` Filled curve (default)<br>`line`<br>`bars` New stars as bars |
+| `curve`   | Curve           | `straight` Straight lines (default)<br>`smooth`                     |
 | `range`   | Time            | `all` Since the beginning (default)<br>`year` Last year             |
 | `total`   | Total           | `show` (default)<br>`hide`                                          |
 | `axes`    | Scale and dates | `show` (default)<br>`hide`                                          |
@@ -281,9 +445,24 @@ Classes: `.card`, `.release`, `.version`, `.title`, `.date`, `.mark`, `.dot`, `.
 </details>
 
 <details>
+<summary><b>Roadmap</b></summary>
+
+Add milestones on GitHub, under Issues and then Milestones, and put issues or pull requests into them. Every closed one moves the bar. Works for public repositories.
+
+| Parameter | Sets                                       | Values                                           |
+| --------- | ------------------------------------------ | ------------------------------------------------ |
+| `layout`  | Layout                                     | `bars` (default)<br>`rings`                      |
+| `count`   | Milestones. What is due first comes first. | `1`<br>`2`<br>`3` (default)<br>`4`<br>`5`<br>`6` |
+| `dates`   | Dates                                      | `show` (default)<br>`hide`                       |
+
+Classes: `.card`, `.milestone`, `.name`, `.date`, `.percent`, `.track`, `.progress`
+
+</details>
+
+<details>
 <summary><b>Contributors</b></summary>
 
-Works for public repositories. Who has the most commits comes first, and only people with a GitHub account appear. GitHub updates its list every few hours.
+Works for public repositories. Who has the most commits comes first, and only people with a GitHub account appear. Enter only a name instead of OWNER/REPOSITORY to see who was active in the repositories of an organization or a person in the last year. The list updates every few hours.
 
 | Parameter | Sets                                                                               | Values                                                     |
 | --------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -292,6 +471,69 @@ Works for public repositories. Who has the most commits comes first, and only pe
 | `bots`    | Bots                                                                               | `show`<br>`hide` (default)                                 |
 
 Classes: `.card`, `.person`, `.picture`, `.name`, `.commits`, `.more`
+
+</details>
+
+<details>
+<summary><b>Sponsors</b></summary>
+
+Shows only people who sponsor you in public. Everyone who wants to stay private does not appear and is not counted. A click leads to your page on GitHub Sponsors.
+
+| Parameter | Sets                                                                               | Values                                         |
+| --------- | ---------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `layout`  | Layout                                                                             | `grid` Pictures (default)<br>`list` With names |
+| `count`   | People. How many to show at most. If there are more, the last place says how many. | `8`<br>`16` (default)<br>`24`<br>`32`<br>`40`  |
+| `goal`    | Goal                                                                               | `show` (default)<br>`hide`                     |
+
+Classes: `.card`, `.person`, `.picture`, `.name`, `.more`, `.goal`, `.track`, `.progress`
+
+</details>
+
+<details>
+<summary><b>Header</b></summary>
+
+| Parameter | Sets                  | Values                                                                     |
+| --------- | --------------------- | -------------------------------------------------------------------------- |
+| `title`   | Title                 | For example `title=Your%20name%20or%20project`                             |
+| `line`    | One sentence below it | For example `line=I%20build%20things%20for%20the%20web`                    |
+| `look`    | Look                  | `plain` Only the text (default)<br>`glow` Soft glow<br>`filled` Full color |
+| `align`   | Alignment             | `center` Centered (default)<br>`left`                                      |
+
+Classes: `.card`, `.title`, `.line`, `.ground`
+
+</details>
+
+<details>
+<summary><b>Badge</b></summary>
+
+Widgetbee asks Shields only for the text of a badge, so everything that works there works here too. New values appear after a few minutes. Your own icons are loaded from their address and not saved.
+
+| Parameter | Sets                                                                                                                                 | Values                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `content` | Your text or a badge from Shields. For example `docs: online`, or the address of any badge on shields.io. Its text stays up to date. | For example `content=docs:%20online`                                      |
+| `icon`    | Icon. A name from Simple Icons, such as `npm`, or the address of a small picture.                                                    | For example `icon=npm`                                                    |
+| `layout`  | Look                                                                                                                                 | `split` Two parts (default)<br>`filled`<br>`outline`<br>`plain` Only text |
+| `size`    | Size                                                                                                                                 | `small`<br>`medium` (default)<br>`large`                                  |
+| `colors`  | Color of the value                                                                                                                   | `theme` Theme, but red for problems (default)<br>`badge` Like on Shields  |
+| `label`   | Other name on the left. Replaces the name that comes from Shields.                                                                   | For example `label=version`                                               |
+
+Classes: `.card`, `.label-part`, `.value-part`, `.label`, `.value`, `.icon`
+
+</details>
+
+<details>
+<summary><b>Tech stack</b></summary>
+
+The logos come from Simple Icons and belong to their brands. Some brands do not allow their logo there. Then you can enter any name, with the address of a picture if you have one. Pictures are not saved.
+
+| Parameter | Sets                                                                                                                                | Values                                                                           |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `items`   | What do you use?. Names from Simple Icons, separated by commas. Anything else gets its first letter, or your own picture with `Name | https://example.com/logo.svg`.                                                   | For example `items=typescript,react,docker` |
+| `layout`  | Layout                                                                                                                              | `chips` Next to each other (default)<br>`grid` Large logos<br>`icons` Only logos |
+| `colors`  | Colors of the logos                                                                                                                 | `brand` Of the brands (default)<br>`theme` Of the theme                          |
+| `boxes`   | Boxes behind the logos                                                                                                              | `show` (default)<br>`hide`                                                       |
+
+Classes: `.card`, `.item`, `.box`, `.icon`, `.name`
 
 </details>
 
@@ -417,7 +659,7 @@ Good to know:
 
 ### Data from GitHub
 
-GitHub stats, Contributions, Languages, Repository card, Star history, Releases and Contributors need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
+All widgets with data from GitHub need a `GITHUB_TOKEN`, for example GitHub stats, Trophies and Releases. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
 
 On an instance for many people, you can also let them connect their profile or organization. Its widgets then use their own limit and update more often, and private repositories can count in GitHub stats and Languages. People install your GitHub App, and GitHub asks them where and for which repositories. To offer this:
 
@@ -463,6 +705,10 @@ Public instances often need both. Set `OPERATOR_NAME`, `OPERATOR_ADDRESS` and `O
 | `GET /api/counters/:name`                                   | no            | Total, today and the last seven days as JSON       |
 | `GET /api/widgets`                                          | no            | All widgets with their settings as JSON            |
 | `GET /api/inspect/blog-posts?blog=:address`                 | no            | The blog system and the fields of its feed as JSON |
+| `GET /api/icons?search=:name`                               | no            | Logos with this name as JSON                       |
+| `GET /api/readmes/:name`                                    | no            | The public README of a profile or repository       |
+| `GET /api/names/:kind/:number`                              | no            | The name behind an account or repository number    |
+| `GET /banner.svg`, `/banner.png`, `/showcase.png`           | no            | Pictures with all widgets                          |
 | `GET /api/themes`                                           | no            | All themes as JSON                                 |
 | `GET /healthz`                                              | no            | Health status, including the database connection   |
 
@@ -490,8 +736,11 @@ npm run dev
 | `src/settings.mjs`  | Rules for the settings on the page                         |
 | `src/social.mjs`    | Banner, overview and link previews, drawn from the widgets |
 | `src/usage.mjs`     | Optional statistics with Umami                             |
+| `src/icons.mjs`     | The logos of Simple Icons                                  |
+| `templates/`        | Templates of the README creator                            |
 | `src/page/`         | The page, built with React and HeroUI                      |
 | `test/`             | Tests                                                      |
+| `docs/icons.mjs`    | Part of the build, puts all logos into one file            |
 | `docs/generate.mjs` | Regenerates the theme pictures                             |
 | `docs/readme.mjs`   | Writes the widgets and options into this README            |
 
@@ -512,6 +761,7 @@ Widgetbee is free. If you like it, you can support it once or every month.
 - Chart design inspired by the simplicity of WidgetBite.
 - Community palettes adapted from [GitHub Readme Stats](https://github.com/anuraghazra/github-readme-stats), see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 - Further palettes based on [Dracula](https://draculatheme.com/spec), [Catppuccin](https://catppuccin.com/palette/) and [Nord](https://www.nordtheme.com/docs/colors-and-palettes/). These are adaptations, not official ports.
+- Logos from [Simple Icons](https://github.com/simple-icons/simple-icons), texts of badges from [Shields](https://shields.io).
 
 ## License
 

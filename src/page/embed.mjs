@@ -1,5 +1,8 @@
 // Pure helpers for the page. Tested in test/page.test.mjs.
+import { contrast } from '../colors.mjs';
 import { defaultRadius, hasCard } from '../style-limits.mjs';
+
+export { contrast };
 
 // Shown until somebody enters a name.
 export const placeholder = 'octocat';
@@ -72,19 +75,6 @@ export function findWidgets(widgets, search, category) {
 // Backgrounds of a README on GitHub.
 export const modes = { light: '#ffffff', dark: '#0d1117' };
 
-const luminance = (hex) => {
-  const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex;
-  const [r, g, b] = [1, 3, 5]
-    .map((index) => parseInt(full.slice(index, index + 2), 16) / 255)
-    .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-export function contrast(first, second) {
-  const [dark, light] = [luminance(first), luminance(second)].sort((a, b) => a - b);
-  return (light + 0.05) / (dark + 0.05);
-}
-
 // Most themes are made for one background and nearly disappear on the other. Own colors count first.
 export function isReadable(theme, mode, { text, accent, background } = {}) {
   const ground = background || theme.gradient?.[1] || modes[mode];
@@ -106,14 +96,14 @@ export const noStyle = {
 };
 
 // Only what differs from the theme goes into the URL.
-export function styleQuery({ background, border, text, accent, radius, rotate, css }) {
+export function styleQuery({ background, border, text, accent, radius, rotate, css }, alwaysCard) {
   const colors = Object.entries({ background, border, text, accent })
     .filter(([, value]) => value)
     .map(([name, value]) => [name, value.slice(1)]);
   const rules = css.replace(/\s+/g, ' ').trim();
   return {
     ...Object.fromEntries(colors),
-    ...(hasCard({ background, border, css }) && radius !== defaultRadius && { radius }),
+    ...((alwaysCard || hasCard({ background, border, css })) && radius !== defaultRadius && { radius }),
     ...(rotate && { rotate }),
     ...(rules && { css: rules }),
   };
@@ -124,17 +114,26 @@ const query = (options) => {
   return text && `?${text}`;
 };
 
+// Some settings, such as the link of a badge, are only for the code.
+const forPicture = (widget, options) =>
+  Object.fromEntries(
+    Object.entries(options).filter(
+      ([name]) => !widget.settings?.some((setting) => setting.name === name && setting.staysInCode),
+    ),
+  );
+
 export const previewUrl = (widget, username, options, isLive = false) =>
-  `/preview/${widget.id}.svg${query({ ...(username && { username }), ...(widget.hasSample && !isLive && { sample: true }), ...options })}`;
+  `/preview/${widget.id}.svg${query({ ...(username && { username }), ...(widget.hasSample && !isLive && { sample: true }), ...forPicture(widget, options) })}`;
 
 // Where a click on the picture leads. Without a link, GitHub only opens the picture itself.
 function linkOf(widget, name, options) {
+  if (widget.link && name) return widget.link.replace('{name}', name);
   if (name.includes('/')) return `https://github.com/${name}`;
   const setting = widget.settings?.find(({ isLink }) => isLink);
   const address = setting && options[setting.name];
   if (!address) return '';
   try {
-    const url = new URL(/^https?:\/\//i.test(address) ? address : `https://${address}`);
+    const url = new URL(/^(?:https?:\/\/|mailto:)/i.test(address) ? address : `https://${address}`);
     // These characters would end the link in the code.
     return url.href.replace(/[()"'<>]/g, (character) => `%${character.charCodeAt(0).toString(16)}`);
   } catch {
@@ -143,14 +142,16 @@ function linkOf(widget, name, options) {
 }
 
 // With options for dark mode, GitHub switches the image together with its own light and dark mode.
-export function embedCode(widget, username, options, darkOptions, origin) {
+// asHtml is for pictures inside of other HTML, where GitHub reads no Markdown.
+export function embedCode(widget, username, options, darkOptions, origin, { alt: ownAlt, asHtml } = {}) {
   const path = [widget.path, username].filter(Boolean).join('/');
-  const url = (values) => `${origin}/${path}${query(values)}`;
-  const alt = username ? `${widget.name} of ${username}` : widget.name;
+  const url = (values) => `${origin}/${path}${query(forPicture(widget, values))}`;
+  const alt = ownAlt || (username ? `${widget.name} of ${username}` : widget.name);
   const link = linkOf(widget, username, options);
   const image = `![${alt}](${url(options)})`;
   // The same in both modes needs only one image.
-  if (JSON.stringify(options) === JSON.stringify(darkOptions)) return link ? `[${image}](${link})` : image;
+  const isSame = JSON.stringify(options) === JSON.stringify(darkOptions);
+  if (isSame && !asHtml) return link ? `[${image}](${link})` : image;
   // Ampersands separate the query parameters and have to be escaped in HTML.
   const html = (values) => url(values).replaceAll('&', '&amp;');
   const picture = [
