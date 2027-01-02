@@ -98,7 +98,7 @@ Shows the newest posts of your blog, with their pictures. `/blog-posts?blog=YOUR
 
 ### Typing text
 
-Types your own lines, one after the other. `/typing?lines=YOUR-LINES`
+Old text. `/typing?lines=YOUR-LINES`
 
 <a href="https://widgetbee.dev/widgets/typing-text"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/typing-text.svg?sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/typing-text.svg?sample=true&#38;theme=catppuccin-latte" alt="Example of Typing text" width="375"></picture></a>
 
@@ -140,109 +140,151 @@ Colors are six hex digits without `#`, for example `accent=ff79c6`. Invalid valu
 
 Some widgets have more. Open one to see its options and its classes for `css`:
 
-<details>
-<summary><b>Repository card</b></summary>
-
-| Parameter                                                                                      | Values                                                                                              |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `layout`                                                                                       | `banner` (default) for the top of a README, `card`, `compact`. `compact` shows up to three numbers. |
-| `activity`, `release`, `owner`, `description`, `language`, `stars`, `forks`, `issues`, `pulls` | `hide` removes that part                                                                            |
-
-Classes: `.name`, `.owner`, `.archived`, `.description`, `.release`, `.activity`, `.bar`, `.commits`, `.icon`, `.dot`, `.fact`, and one for each part, for example `.stars`
-
-</details>
+<!-- options:start -->
 
 <details>
 <summary><b>Profile views</b></summary>
 
+Your count starts when the widget is in your README. It counts how often the image is loaded, so it is an estimate and not the number of different people.
+
 No further options.
 
-Classes: `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`
+Classes: `.card`, `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`
 
 </details>
 
 <details>
 <summary><b>GitHub stats</b></summary>
 
-| Parameter                                                   | Values                                                                                                   |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `layout`                                                    | `grid` (default), `list`, `row`                                                                          |
-| `stars`, `commits`, `pulls`, `issues`, `repos`, `followers` | `hide` removes that number. For organizations, `commits` stands for forks and `followers` for languages. |
+Counts public repositories, without forks. Stars and forks come from the 100 repositories with the most stars, commits from the last year. For organizations, pull requests and issues are those in their repositories. The numbers update regularly, not right away.
 
-Classes: `.entry`, `.icon`, `.value`, `.label`, and one for each number, for example `.stars`
+| Parameter   | Sets                                      | Values                                      |
+| ----------- | ----------------------------------------- | ------------------------------------------- |
+| `layout`    | Layout                                    | `grid` (default)<br>`list`<br>`row` One row |
+| `stars`     | Stars                                     | `show` (default)<br>`hide`                  |
+| `commits`   | Commits (1 year), forks for organizations | `show` (default)<br>`hide`                  |
+| `pulls`     | Pull requests                             | `show` (default)<br>`hide`                  |
+| `issues`    | Issues                                    | `show` (default)<br>`hide`                  |
+| `repos`     | Repositories                              | `show` (default)<br>`hide`                  |
+| `followers` | Followers, languages for organizations    | `show` (default)<br>`hide`                  |
+
+Classes: `.card`, `.entry`, `.stars`, `.commits`, `.forks`, `.pulls`, `.issues`, `.repos`, `.followers`, `.languages`, `.icon`, `.value`, `.label`
 
 </details>
 
 <details>
 <summary><b>Contributions</b></summary>
 
-| Parameter         | Values                                                                                                                                       |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `palette`         | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
-| `layout`          | `calendar` (default), `dots`, `weeks`, `numbers`                                                                                             |
-| `months`, `total` | `hide` removes the month names or the total. `numbers` always has its total.                                                                 |
+The numbers come from your public GitHub profile and update regularly, not right away. Private contributions count if you turn them on in your GitHub profile. Streaks look back one year.
 
-Classes: `.month`, `.cell`, `.level-0` to `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`
+| Parameter | Sets                                                                                                               | Values                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `layout`  | Layout                                                                                                             | `calendar` Calendar, full year (default)<br>`dots` Dots, half a year<br>`weeks` Bar per week<br>`numbers` Total and streaks |
+| `months`  | Month names                                                                                                        | `show` (default)<br>`hide`                                                                                                  |
+| `total`   | Total                                                                                                              | `show` (default)<br>`hide`                                                                                                  |
+| `palette` | Own colors, separated by commas. Up to twelve hex colors without `#`. They replace the shades of the accent color. | For example `palette=ffcb2e,74ddd0,ff93c4`                                                                                  |
+
+Classes: `.card`, `.month`, `.cell`, `.level-0`, `.level-1`, `.level-2`, `.level-3`, `.level-4`, `.bar`, `.total`, `.label`, `.streak`, `.longest`
 
 </details>
 
 <details>
 <summary><b>Languages</b></summary>
 
-| Parameter           | Values                                                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `palette`           | Your own colors, for example `palette=ffcb2e,74ddd0,ff93c4`. They follow the languages, the weeks of the year, or few to many contributions. |
-| `layout`            | `bar` (default), `compact`, `ring`, `bars`                                                                                                   |
-| `count`             | How many languages to show, `1` to `6`. Default: `6`. `compact` shows up to three. The rest is listed as Other.                              |
-| `legend`, `percent` | `hide` removes the legend or only the percentages                                                                                            |
-| `colors`            | `theme` (default) for shades of the accent color, or `github` for the colors GitHub uses                                                     |
-| `hide`              | Languages to leave out, for example `hide=HTML,CSS`. The percentages then count without them.                                                |
+Counts the code in your own public repositories, without forks. If you connect GitHub, the private ones you choose count too. With more than 100 repositories, the most recently updated ones count. The numbers update regularly, not right away.
 
-Classes: `.heading`, `.name`, `.segment`, `.segment-1` to `.segment-6`, `.segment-other`, `.track`, `.dot`, `.language`, `.percent`
+| Parameter | Sets                                                                                                               | Values                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `layout`  | Layout                                                                                                             | `bar` One bar with a legend (default)<br>`compact` Compact, top language first<br>`ring`<br>`bars` Bar per language |
+| `count`   | Languages. How many to show. The rest is listed as Other, and `compact` has room for three.                        | `1`<br>`2`<br>`3`<br>`4`<br>`5`<br>`6` (default)                                                                    |
+| `legend`  | Legend                                                                                                             | `show` (default)<br>`hide`                                                                                          |
+| `percent` | Percentages                                                                                                        | `show` (default)<br>`hide`                                                                                          |
+| `colors`  | Language colors                                                                                                    | `theme` From the theme (default)<br>`github` Like on GitHub                                                         |
+| `palette` | Own colors, separated by commas. Up to twelve hex colors without `#`. They replace the shades of the accent color. | For example `palette=ffcb2e,74ddd0,ff93c4`                                                                          |
+| `hide`    | Languages to hide. The percentages then count without them.                                                        | For example `hide=HTML,CSS`                                                                                         |
+
+Classes: `.card`, `.heading`, `.name`, `.segment`, `.segment-1`, `.segment-2`, `.segment-3`, `.segment-4`, `.segment-5`, `.segment-6`, `.segment-other`, `.track`, `.dot`, `.language`, `.percent`
+
+</details>
+
+<details>
+<summary><b>Repository card</b></summary>
+
+Works for public repositories. The description and the numbers come from GitHub and update regularly, not right away.
+
+| Parameter     | Sets                     | Values                                                                      |
+| ------------- | ------------------------ | --------------------------------------------------------------------------- |
+| `layout`      | Layout                   | `banner` Banner for the top of your README (default)<br>`card`<br>`compact` |
+| `activity`    | Commits of the last year | `show` (default)<br>`hide`                                                  |
+| `release`     | Newest release           | `show` (default)<br>`hide`                                                  |
+| `owner`       | Owner                    | `show` (default)<br>`hide`                                                  |
+| `description` | Description              | `show` (default)<br>`hide`                                                  |
+| `language`    | Language                 | `show` (default)<br>`hide`                                                  |
+| `stars`       | Stars                    | `show` (default)<br>`hide`                                                  |
+| `forks`       | Forks                    | `show` (default)<br>`hide`                                                  |
+| `issues`      | Open issues              | `show` (default)<br>`hide`                                                  |
+| `pulls`       | Open pull requests       | `show` (default)<br>`hide`                                                  |
+
+Classes: `.card`, `.name`, `.owner`, `.archived`, `.description`, `.release`, `.activity`, `.bar`, `.commits`, `.icon`, `.dot`, `.fact`, `.language`, `.stars`, `.forks`, `.issues`, `.pulls`
 
 </details>
 
 <details>
 <summary><b>Star history</b></summary>
 
-| Parameter       | Values                                               |
-| --------------- | ---------------------------------------------------- |
-| `layout`        | `area` (default), `line`, `bars`                     |
-| `range`         | `all` (default), `year`                              |
-| `total`, `axes` | `hide` removes the total, or the scale and the dates |
+Works for public repositories. GitHub only says how many stars came on a day, not from whom. Stars that people took back do not count. The curve updates a few times a day.
 
-Classes: `.total`, `.label`, `.area`, `.line`, `.bar`, `.grid`, `.scale`, `.date`
+| Parameter | Sets            | Values                                                              |
+| --------- | --------------- | ------------------------------------------------------------------- |
+| `layout`  | Layout          | `area` Filled curve (default)<br>`line`<br>`bars` New stars as bars |
+| `range`   | Time            | `all` Since the beginning (default)<br>`year` Last year             |
+| `total`   | Total           | `show` (default)<br>`hide`                                          |
+| `axes`    | Scale and dates | `show` (default)<br>`hide`                                          |
+
+Classes: `.card`, `.total`, `.label`, `.area`, `.line`, `.bar`, `.grid`, `.scale`, `.date`
 
 </details>
 
 <details>
 <summary><b>Blog posts</b></summary>
 
-| Parameter                | Values                                                                                                                       |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `blog`                   | Address of your blog or its feed, for example `blog=blog.example.com`                                                        |
-| `layout`                 | `cards` (default) with pictures, `list`, `featured` for only the newest post                                                 |
-| `count`                  | How many posts to show, `1` to `5`. Default: `3`.                                                                            |
-| `heading`, `dates`       | `hide` removes the name of the blog or the dates                                                                             |
-| `title`, `image`, `date` | The field of the feed to use, for example `image=enclosure@url`. Found automatically, and the page lists what your feed has. |
+Enter the address of your blog, Widgetbee recognizes the blog system and finds titles and pictures itself. This works with Ghost, WordPress, Medium, DEV and every other blog with an RSS or Atom feed. New posts appear within an hour.
 
-Classes: `.heading`, `.post`, `.picture`, `.title`, `.date`, `.dot`
+| Parameter | Sets                                                                                                                     | Values                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `blog`    | Address of your blog. The blog itself or its feed.                                                                       | For example `blog=blog.example.com`                                        |
+| `layout`  | Layout                                                                                                                   | `cards` With pictures (default)<br>`list`<br>`featured` Newest post, large |
+| `count`   | Posts                                                                                                                    | `1`<br>`2`<br>`3` (default)<br>`4`<br>`5`                                  |
+| `heading` | Name of the blog                                                                                                         | `show` (default)<br>`hide`                                                 |
+| `dates`   | Dates                                                                                                                    | `show` (default)<br>`hide`                                                 |
+| `title`   | Title. The field of the feed, for example `enclosure@url`. Found automatically, and the page lists what your feed has.   | Text                                                                       |
+| `image`   | Picture. The field of the feed, for example `enclosure@url`. Found automatically, and the page lists what your feed has. | Text                                                                       |
+| `date`    | Date. The field of the feed, for example `enclosure@url`. Found automatically, and the page lists what your feed has.    | Text                                                                       |
+
+Classes: `.card`, `.heading`, `.post`, `.picture`, `.title`, `.date`, `.dot`
 
 </details>
 
 <details>
 <summary><b>Typing text</b></summary>
 
-| Parameter                | Values                                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `lines`                  | Up to six lines with 60 letters each, separated by `;` and URL-encoded                               |
-| `size`, `align`, `speed` | `small`, `medium` (default), `large`; `left` (default), `center`; `slow`, `normal` (default), `fast` |
-| `color`                  | `text` (default) or `accent`                                                                         |
-| `cursor`, `repeat`       | `hide` removes the cursor, or stops after the last line                                              |
+Up to six lines with 60 letters each. People who turned off animations on their device see your first line without movement.
 
-Classes: `.line`, `.cursor`
+| Parameter | Sets                                                                                    | Values                                                       |
+| --------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `lines`   | Your lines, separated by semicolons. Up to six lines with 60 letters each, URL-encoded. | For example `lines=Hi,I%20build%20things;%20I%20like%20bees` |
+| `size`    | Size                                                                                    | `small`<br>`medium` (default)<br>`large`                     |
+| `align`   | Alignment                                                                               | `left` (default)<br>`center` Centered                        |
+| `speed`   | Speed                                                                                   | `slow`<br>`normal` (default)<br>`fast`                       |
+| `color`   | Color                                                                                   | `text` Text color (default)<br>`accent` Accent color         |
+| `cursor`  | Cursor                                                                                  | `show` (default)<br>`hide`                                   |
+| `repeat`  | Start again at the end                                                                  | `show` (default)<br>`hide`                                   |
+
+Classes: `.card`, `.line`, `.cursor`
 
 </details>
+
+<!-- options:end -->
 
 ### Your own CSS
 
@@ -397,7 +439,7 @@ npm run dev
 | `src/page/`         | The page, built with React and HeroUI             |
 | `test/`             | Tests                                             |
 | `docs/generate.mjs` | Regenerates the theme pictures                    |
-| `docs/readme.mjs`   | Writes the widget list of this README             |
+| `docs/readme.mjs`   | Writes the widgets and options into this README   |
 
 ## Sponsors
 

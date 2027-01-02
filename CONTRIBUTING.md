@@ -39,7 +39,7 @@ To work on the page itself, keep the server running and start `npm run dev:page`
 | `npm run dev:page` | Start the page with live changes                        |
 | `npm run build`    | Build the page into `dist/`                             |
 | `npm test`         | Run the tests, without the Redis test                   |
-| `npm run lint`     | Check code, formatting and the README                   |
+| `npm run lint`     | Check code and formatting                               |
 | `npm run format`   | Fix the formatting                                      |
 | `npm run docs`     | Regenerate the images and the widget list in the README |
 
@@ -93,8 +93,9 @@ You are responsible for everything you submit. Pull requests that an AI tool ope
 
 1. Create `src/widgets/your-widget.mjs` with a default export as shown below.
 2. Add it to the `widgets` list in `src/widgets/index.mjs`.
-3. Describe its settings in the README under "Options". The widget list there updates itself when you commit, or with `npm run docs`.
-4. Add a test in `test/`.
+3. Add a test in `test/`.
+
+That is all. The page, the sitemap and the README take everything else from the definition. The README updates itself when you commit, and a workflow does it if that did not happen. Do not edit the parts between `<!-- widgets:start -->` and `<!-- widgets:end -->`, or the same for `options`, by hand.
 
 The embed URL, the preview and the settings on the page come from this definition.
 
@@ -115,6 +116,7 @@ export default {
   // Optional. Each setting becomes a select field and a query parameter.
   // The default stays out of the URL, so never change it after a release. It is the first choice, or the one
   // in standard: 'nice'. Sort choices the way people expect, for example small, medium, large.
+  // help: 'One more sentence' explains it in the README, where the label is not enough.
   // A setting or choice with uselessIf: { layout: 'compact' } disappears where it would change nothing.
   // Themes, colors, the card and CSS are there for every widget, do not add them here.
   settings: [

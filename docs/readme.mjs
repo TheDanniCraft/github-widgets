@@ -1,12 +1,13 @@
-// Writes the widget list of the README from the widgets themselves: node docs/readme.mjs
-// With --check, it only fails if the README does not match the widgets.
+// Writes the widget list and the options of the README from the widgets themselves: node docs/readme.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { format, resolveConfig } from 'prettier';
+import { standardOf } from '../src/settings.mjs';
 import { escapeText } from '../src/svg.mjs';
 import { widgets } from '../src/widgets/index.mjs';
 
 const site = 'https://widgetbee.dev';
 const file = new URL('../README.md', import.meta.url);
-const [start, end] = ['<!-- widgets:start -->', '<!-- widgets:end -->'];
 const MAX_WIDTH = 560;
 
 const names = { user: 'YOUR-USERNAME', repository: 'OWNER/REPOSITORY' };
@@ -37,22 +38,53 @@ ${description} \`${addressOf(widget)}\`
 `;
 };
 
-const readme = readFileSync(file, 'utf8');
-const [before, after] = [readme.indexOf(start), readme.indexOf(end)];
-if (before < 0 || after < before) throw new Error(`The README needs ${start} and ${end}`);
-const updated = `${readme.slice(0, before + start.length)}\n\n${widgets.map(entry).join('\n')}\n${readme.slice(after)}`;
+// What people can write behind a setting. The default comes first in the address, so it is marked.
+const valuesOf = (setting) => {
+  const { name, choices, placeholder } = setting;
+  if (choices)
+    return choices
+      .map(({ value, label }) => {
+        const isObvious = label.toLowerCase() === value;
+        return `\`${value}\`${isObvious ? '' : ` ${label}`}${value === standardOf(setting) ? ' (default)' : ''}`;
+      })
+      .join('<br>');
+  return placeholder ? `For example \`${name}=${encodeURI(placeholder.replaceAll(', ', ','))}\`` : 'Text';
+};
 
-if (process.argv.includes('--check')) {
-  const problems = updated === readme ? [] : ['The widget list is out of date. Run "npm run docs".'];
-  // The options are written by hand, so that they can explain more. Nothing may be missing there.
-  for (const { name, settings = [] } of widgets) {
-    const options = readme.split(`<summary><b>${name}</b></summary>`)[1]?.split('</details>')[0];
-    if (!options) problems.push(`"${name}" is missing under Options.`);
-    else
-      for (const setting of settings)
-        if (!options.includes(`\`${setting.name}\``))
-          problems.push(`The setting "${setting.name}" of "${name}" is missing under Options.`);
-  }
-  for (const problem of problems) console.error(`README.md: ${problem}`);
-  process.exitCode = problems.length ? 1 : 0;
-} else writeFileSync(file, updated);
+const options = ({ name, note, settings = [], classes = [] }) => `<details>
+<summary><b>${name}</b></summary>
+
+${note ? `${note}\n` : ''}
+${
+  settings.length
+    ? `| Parameter | Sets | Values |
+| --- | --- | --- |
+${settings
+  .map((setting) => {
+    const { name, label, help } = setting;
+    return `| \`${name}\` | ${label}${help ? `. ${help}` : ''} | ${valuesOf(setting)} |`;
+  })
+  .join('\n')}`
+    : 'No further options.'
+}
+
+Classes: ${['card', ...classes].map((name) => `\`.${name}\``).join(', ')}
+
+</details>
+`;
+
+// Replaces everything between <!-- name:start --> and <!-- name:end -->.
+const fill = (text, name, content) => {
+  const [start, end] = [`<!-- ${name}:start -->`, `<!-- ${name}:end -->`];
+  const [before, after] = [text.indexOf(start), text.indexOf(end)];
+  if (before < 0 || after < before) throw new Error(`The README needs ${start} and ${end}`);
+  return `${text.slice(0, before + start.length)}\n\n${content}\n${text.slice(after)}`;
+};
+
+const readme = readFileSync(file, 'utf8');
+const updated = [
+  ['widgets', entry],
+  ['options', options],
+].reduce((text, [name, write]) => fill(text, name, widgets.map(write).join('\n')), readme);
+const path = fileURLToPath(file);
+writeFileSync(file, await format(updated, { ...(await resolveConfig(path)), filepath: path }));

@@ -17,7 +17,7 @@
     "dev": "node --watch src/server.mjs",
     "dev:page": "vite",
     "test": "node --test",
-    "lint": "eslint . && prettier --check . && node docs/readme.mjs --check",
+    "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "docs": "node docs/generate.mjs && node docs/readme.mjs",
     "prepare": "husky || true"

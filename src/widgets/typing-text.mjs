@@ -6,6 +6,7 @@ const MAX_LETTERS = 60;
 const lines = {
   name: 'lines',
   label: 'Your lines, separated by semicolons',
+  help: 'Up to six lines with 60 letters each, URL-encoded.',
   type: 'text',
   placeholder: 'Hi, I build things; I like bees',
   maxLength: 300,

@@ -104,6 +104,7 @@ export const isShown = (params, setting) => pickChoice(params, setting) === 'sho
 export const paletteSetting = {
   name: 'palette',
   label: 'Own colors, separated by commas',
+  help: 'Up to twelve hex colors without `#`. They replace the shades of the accent color.',
   type: 'text',
   placeholder: 'ffcb2e, 74ddd0, ff93c4',
   maxLength: 100,
