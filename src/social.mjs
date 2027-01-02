@@ -90,24 +90,31 @@ const looks = [
   { theme: 'shadow_red', background: '#fff' },
   { theme: 'catppuccin-mocha', background: '#0d1117' },
 ];
-export const lookOf = (index) => looks[index % looks.length];
+const wallCards = (widgets) => {
+  // After all widgets, the ones with several layouts come again in their second one.
+  const others = widgets.flatMap((widget) => {
+    const layout = widget.settings?.find(({ name }) => name === 'layout')?.choices[1]?.value;
+    return layout ? { widget, layout } : [];
+  });
+  return [...widgets.map((widget) => ({ widget })), ...others].map(({ widget, layout }, index) => {
+    const { theme, background } = looks[index % looks.length];
+    return { widget, background, style: { theme, ...(layout && { layout }) } };
+  });
+};
 
 // Every widget gets a card. Small and tall widgets stay small, otherwise one of them would fill the picture.
-const cardsFor = (widgets, { width, padding, heading = 0 }) =>
-  widgets.map(({ name, widget: original }, index) => {
+const cardsFor = (widgets, { width, padding }) =>
+  widgets.map(({ widget: original, background }, index) => {
     const widget = withOwnIds(original, `w${index}`);
     const size = sizeOf(widget);
     const inner = width - 2 * padding;
     const scale = Math.min(inner / size.width, (inner * 0.62) / size.height);
     const left = padding + (inner - size.width * scale) / 2;
-    const { background } = lookOf(index);
+    const height = size.height * scale + 2 * padding;
     return {
-      height: size.height * scale + 2 * padding + heading,
-      draw: (x, y, extra = 0) => {
-        const label = `<g fill="${background === '#fff' ? '#241a02' : '#fff'}">${text(name, x + padding, y + padding + 16, 21)}</g>`;
-        const height = size.height * scale + 2 * padding + heading + extra;
-        return `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${padding}" fill="${background}"/>${heading ? label : ''}${place(widget, x + left, y + padding + heading + extra / 2, scale)}`;
-      },
+      height,
+      draw: (x, y) =>
+        `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${padding}" fill="${background}"/>${place(widget, x + left, y + padding, scale)}`,
     };
   });
 
@@ -146,40 +153,72 @@ function wallPicture(widgets, { width, height, zoom, top, card, left }) {
   );
 }
 
-// Every widget in full, in columns that end at the same height. The picture grows with the collection.
-function overviewPicture(widgets) {
-  const [columns, width, gap, margin] = [3, 384, 24, 40];
-  const lists = Array.from({ length: columns }, () => ({ cards: [], height: -gap }));
-  // With the tallest cards first, all columns get about the same height.
-  const cards = cardsFor(
-    widgets.filter(({ isRepeated }) => !isRepeated),
-    { width, padding: 24, heading: 38 },
-  ).sort((a, b) => b.height - a.height);
-  for (const item of cards) {
-    const column = lists.reduce((shortest, list) => (list.height < shortest.height ? list : shortest));
-    column.cards.push(item);
-    column.height += item.height + gap;
-  }
-  const height = Math.max(0, ...lists.map((list) => list.height));
-  const content = lists.map((list, column) => {
-    // What is left over goes into the cards.
-    const extra = (height - list.height) / list.cards.length;
-    let y = margin;
-    return list.cards.map((item) => {
-      const drawn = item.draw(margin + column * (width + gap), y, extra);
-      y += item.height + extra + gap;
-      return drawn;
-    });
+// Every widget where people use it: in the README of a profile and in the one of a project. The picture grows with them.
+const readmes = [
+  {
+    file: 'octocat / README.md',
+    theme: 'catppuccin-latte',
+    colors: { page: '#fff', text: '#1f2328', line: '#d1d9e0' },
+    hasPlaceFor: ({ subject = 'user' }) => ['user', 'none'].includes(subject),
+  },
+  {
+    file: 'hello-world / README.md',
+    theme: 'catppuccin-mocha',
+    colors: { page: '#0d1117', text: '#f0f6fc', line: '#3d444d' },
+    hasPlaceFor: ({ subject }) => ['repository', 'any'].includes(subject),
+  },
+];
+const readmeCards = (widgets) =>
+  readmes.flatMap(({ hasPlaceFor, theme }, readme) =>
+    widgets.filter(hasPlaceFor).map((widget) => ({ widget, readme, style: { theme } })),
+  );
+
+function readmePicture(widgets) {
+  const [margin, gap, width, padding, top, heading] = [48, 32, 576, 36, 88, 52];
+  const inner = width - 2 * padding;
+  const pages = readmes.map((readme, index) => {
+    const sections = widgets
+      .map((widget, number) => ({ ...widget, widget: withOwnIds(widget.widget, `w${number}`) }))
+      .filter((widget) => widget.readme === index)
+      .map(({ name, widget }) => {
+        const size = sizeOf(widget);
+        const scale = Math.min(inner / size.width, 1.3);
+        return { name, widget, scale, height: size.height * scale + heading };
+      });
+    return { ...readme, sections, height: sections.reduce((sum, { height }) => sum + height, 0) };
   });
-  return draw(1280, Math.ceil(height) + 2 * margin, content.flat().join(''), 2);
+  const SPACE = 26;
+  const height = Math.max(...pages.map((page) => top + page.height + page.sections.length * SPACE + 12));
+  const content = pages.map(({ file, colors, sections, height: used }, index) => {
+    const x = margin + index * (width + gap);
+    const left = x + padding;
+    const line = (y, from = left, to = left + inner) =>
+      `<path d="M${from} ${y}H${to}" stroke="${colors.line}"/>`;
+    // Both pages end at the same height, what is left over goes between the sections.
+    const space = (height - top - 12 - used) / sections.length;
+    let y = margin + top;
+    const drawn = sections.map(({ name, widget, scale, height }) => {
+      const section = `${text(name, left, y + 20, 22)}${line(y + 32.5)}${place(widget, left, y + heading, scale)}`;
+      y += height + space;
+      return section;
+    });
+    return `<g fill="${colors.text}"><rect x="${x}" y="${margin}" width="${width}" height="${height}" rx="24" fill="${colors.page}"/>${text(file, left, margin + 36, 17)}${line(margin + 56.5, x, x + width)}${drawn.join('')}</g>`;
+  });
+  return draw(2 * (margin + width) + gap, Math.ceil(height) + 2 * margin, content.join(''), 2);
 }
 
 export const allPictures = {
   // The top of the README and of the GitHub App.
-  '/banner.png': (widgets) =>
-    wallPicture(widgets, { width: 1280, height: 420, zoom: 2, top: 196, card: 214, left: 606 }),
+  '/banner.png': {
+    choose: wallCards,
+    draw: (cards) =>
+      wallPicture(cards, { width: 1280, height: 420, zoom: 2, top: 196, card: 214, left: 606 }),
+  },
   // Link previews of the page.
-  '/social.png': (widgets) =>
-    wallPicture(widgets, { width: 1200, height: 630, zoom: 1, top: 302, card: 250, left: 622 }),
-  '/showcase.png': overviewPicture,
+  '/social.png': {
+    choose: wallCards,
+    draw: (cards) =>
+      wallPicture(cards, { width: 1200, height: 630, zoom: 1, top: 302, card: 250, left: 622 }),
+  },
+  '/showcase.png': { choose: readmeCards, draw: readmePicture },
 };

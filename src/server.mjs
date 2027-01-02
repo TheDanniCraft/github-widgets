@@ -7,7 +7,7 @@ import { githubConnections } from './connections.mjs';
 import { feedClient } from './feeds.mjs';
 import { githubClient } from './github.mjs';
 import { sqliteStore, redisStore } from './stores.mjs';
-import { allPictures, lookOf, socialPicture } from './social.mjs';
+import { allPictures, socialPicture } from './social.mjs';
 import { applyStyle, styleOptions } from './style.mjs';
 import { themes } from './themes.mjs';
 import { usageStats } from './usage.mjs';
@@ -222,20 +222,13 @@ export function createApp(
     });
   const pictureOfAll = (path) =>
     drawOnce(path, async () => {
-      const shown = widgets.filter(({ sample }) => sample);
-      // After all widgets, the ones with several layouts come again in their second one.
-      const others = shown.flatMap((widget) => {
-        const layout = widget.settings?.find(({ name }) => name === 'layout')?.choices[1]?.value;
-        return layout ? { widget, layout } : [];
-      });
-      const cards = [...shown.map((widget) => ({ widget })), ...others].map(
-        async ({ widget, layout }, index) => ({
-          name: widget.name,
-          isRepeated: Boolean(layout),
-          widget: await exampleOf(widget, { theme: lookOf(index).theme, ...(layout && { layout }) }),
-        }),
-      );
-      return allPictures[path](await Promise.all(cards));
+      const { choose, draw } = allPictures[path];
+      const cards = choose(widgets.filter(({ sample }) => sample)).map(async ({ widget, ...look }) => ({
+        ...look,
+        name: widget.name,
+        widget: await exampleOf(widget, look.style),
+      }));
+      return draw(await Promise.all(cards));
     });
 
   const redirect = (res, location, cookie) => {
