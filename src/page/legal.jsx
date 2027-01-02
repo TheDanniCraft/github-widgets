@@ -124,8 +124,8 @@ function Privacy({ operator, connectUrl, countsPage, countsWidgets, hasGithub })
             You install the Widgetbee app on your profile or organization on GitHub. GitHub then tells
             Widgetbee the name of the account and lets it read public data and the repositories you chose, but
             not your code. Widgetbee keeps the name and a token that is valid for an hour in memory and saves
-            neither. If you chose private repositories, it reads their languages, and everyone who sees your
-            widget can see the sum of them.
+            neither. If you chose private repositories, it reads their languages and numbers such as commits
+            and stars, and everyone who sees your widgets can see the sum of them.
           </p>
           <p>
             You can disconnect at any time by uninstalling the app <Link href={connectUrl}>on GitHub</Link>.

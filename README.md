@@ -168,7 +168,7 @@ Classes: `.card`, `.name`, `.heading`, `.count`, `.bar`, `.day`, `.total`
 <details>
 <summary><b>GitHub stats</b></summary>
 
-Counts public repositories, without forks. Stars and forks come from the 100 repositories with the most stars, commits from the last year. For organizations, pull requests and issues are those in their repositories. The numbers update regularly, not right away.
+Counts public repositories, without forks. If you connect your profile or organization, the private ones you choose count too, with their stars and commits. Pull requests and issues are always the public ones. Stars and forks come from the 100 repositories with the most stars, commits from the last year. For organizations, pull requests and issues are those in their repositories. The numbers update regularly, not right away.
 
 | Parameter   | Sets                                      | Values                                      |
 | ----------- | ----------------------------------------- | ------------------------------------------- |
@@ -419,7 +419,7 @@ Good to know:
 
 GitHub stats, Contributions, Languages, Repository card, Star history, Releases and Contributors need a `GITHUB_TOKEN`. All widgets share its limit of 5,000 requests per hour, so numbers are kept for a while. If the limit is used up, people see their last numbers, and new names get no widget until it is free again. For your own profile, the token is all you need.
 
-On an instance for many people, you can also let them connect their profile or organization. Its widgets then use their own limit and update more often, and private repositories can count in Languages. People install your GitHub App, and GitHub asks them where and for which repositories. To offer this:
+On an instance for many people, you can also let them connect their profile or organization. Its widgets then use their own limit and update more often, and private repositories can count in GitHub stats and Languages. People install your GitHub App, and GitHub asks them where and for which repositories. To offer this:
 
 1. [Create a GitHub App](https://github.com/settings/apps/new) without a webhook. Allow it for any account. It only needs read access to the repository metadata.
 2. Set the setup URL to `https://your-domain/auth/github/installed` and turn on "Redirect on update". Leave "Request user authorization (OAuth) during installation" off.

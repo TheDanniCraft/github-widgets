@@ -31,7 +31,7 @@ export function Connect({ widget, login, url, onExplain }) {
           {login.status ? messages[login.status](login.username) : 'Connect your profile or organization'}
         </h2>
       </div>
-      {!login.status && <p>Faster updates, your own rate limit and private repositories in Languages.</p>}
+      {!login.status && <p>Faster updates, your own rate limit and private repositories in your numbers.</p>}
       <div className="connect-actions">
         <a
           className={buttonVariants(isConnected ? { variant: 'outline' } : { size: 'lg' })}
