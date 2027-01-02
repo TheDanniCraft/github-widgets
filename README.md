@@ -98,7 +98,7 @@ Shows the newest posts of your blog, with their pictures. `/blog-posts?blog=YOUR
 
 ### Typing text
 
-Old text. `/typing?lines=YOUR-LINES`
+Types your own lines, one after the other. `/typing?lines=YOUR-LINES`
 
 <a href="https://widgetbee.dev/widgets/typing-text"><picture><source media="(prefers-color-scheme: dark)" srcset="https://widgetbee.dev/preview/typing-text.svg?sample=true&#38;theme=catppuccin-mocha"><img src="https://widgetbee.dev/preview/typing-text.svg?sample=true&#38;theme=catppuccin-latte" alt="Example of Typing text" width="375"></picture></a>
 
